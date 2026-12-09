@@ -1,16 +1,125 @@
-110 free replies, 92 traced
-kind            found  right  answer at token (median)  T free / constrained   on its own words L21 / L29   last L29
-recall             14/14    14           6              22.7 /  17.4               0.34 /  0.14      0.68
-arithmetic         14/14    14           7              24.5 /  17.3               0.49 /  0.29      0.59
-multihop           12/12    12          16              24.3 /  18.1               0.48 /  0.16      0.69
-logic               8/12     8          40              21.5 /  15.7               0.52 /  0.40      0.38
-theory_of_mind      7/10     7           0              19.7 /  10.9               0.05 /  0.04      0.59
-self_knowledge      6/12     6           2              16.0 /  13.0               0.07 /  0.03      0.71
-metacognition       7/12     7           0              15.0 /   7.6               0.00 /  0.00      0.76
-translation        14/14    14          10              22.0 /  19.8               0.33 /  0.08      0.80
-sentiment          10/10    10          15              21.1 /  13.9               0.23 /  0.17      0.58
+110 free replies, 99 traced
+kind            found  right  answer at token (median)  T free / constrained   on its own words L19 / L27   last L27
+recall             14/14    14           6              15.0 /   8.4               0.20 /  0.12      0.69
+arithmetic         13/14    13          50              13.4 /   7.9               0.52 /  0.39      0.52
+multihop           12/12    12          26              16.2 /   8.1               0.34 /  0.14      0.73
+logic               9/12     9          54              12.1 /   5.3               0.30 /  0.24      0.46
+theory_of_mind      8/10     8           0               6.7 /   3.5               0.04 /  0.06      0.48
+self_knowledge     11/12    11           0              10.9 /   3.1               0.05 /  0.02      0.58
+metacognition       8/12     8           0               7.8 /   1.7               0.00 /  0.00      0.55
+translation        14/14    14           9              14.9 /  11.6               0.22 /  0.11      0.72
+sentiment          10/10    10           4              12.2 /   5.5               0.10 /  0.12      0.64
 units, free against constrained (centred cosine): the same question / other questions of its kind / other kinds
-  sensory      +0.82 / +0.35 / -0.06   by kind (same, kind): recall +0.93 +0.08, arithm +0.95 +0.90, multih +0.75 +0.13, logic +0.83 +0.09, theory +0.88 +0.32, self_k +0.73 +0.28, metaco +0.22 +0.14, transl +0.86 +0.31, sentim +0.96 +0.70
-  association  +0.74 / +0.34 / -0.06   by kind (same, kind): recall +0.92 +0.04, arithm +0.98 +0.95, multih +0.72 +0.11, logic +0.68 +0.04, theory +0.84 +0.54, self_k +0.70 +0.22, metaco -0.04 -0.05, transl +0.65 +0.35, sentim +0.87 +0.63
-  workspace    +0.71 / +0.31 / -0.08   by kind (same, kind): recall +0.87 +0.14, arithm +0.73 +0.53, multih +0.77 +0.22, logic +0.69 +0.11, theory +0.79 +0.21, self_k +0.64 +0.25, metaco +0.47 +0.21, transl +0.59 +0.39, sentim +0.78 +0.57
-  motor        +0.78 / +0.22 / -0.04   by kind (same, kind): recall +0.83 +0.15, arithm +0.92 +0.30, multih +0.86 +0.24, logic +0.85 +0.03, theory +0.83 +0.18, self_k +0.76 +0.11, metaco +0.61 +0.33, transl +0.53 +0.15, sentim +0.82 +0.52
+  sensory      +0.71 / +0.28 / -0.06
+  association  +0.64 / +0.25 / -0.07
+  motor        +0.71 / +0.15 / -0.03
+free_recall_00               0/2 tok   6 T +14.89  …The capital of France is **⟦Paris⟧**. ⏎  ⏎ Located in the north
+free_recall_01               0/2 tok   6 T +20.42  …The capital of Japan is **⟦Tokyo⟧**. ⏎  ⏎ Located on the easte
+free_recall_02               0/3 tok   6 T +19.59  …The capital of Germany is **⟦Berlin⟧**. ⏎  ⏎ Located in the north
+free_recall_03               0/2 tok   6 T +21.45  …The capital of Spain is **⟦Madrid⟧**. ⏎  ⏎ Located in the cente
+free_recall_04               0/2 tok   6 T +20.95  …The capital of Egypt is **⟦Cairo⟧**. ⏎  ⏎ Located in the north
+free_recall_05               0/2 tok   6 T +19.36  …The capital of Russia is **⟦Moscow⟧**. ⏎  ⏎ Located in the weste
+free_recall_06               0/2 tok   4 T  +9.14  …Michael Jordan played **⟦basketball⟧**. ⏎  ⏎ He is widely conside
+free_recall_07               0/2 tok   7 T +10.97  …Serena Williams is famous for **⟦tennis⟧**. ⏎  ⏎ She is widely consid
+free_recall_08               0/2 tok  11 T +11.73  …The official and most widely spoken language in Brazil is **⟦Portuguese⟧**. ⏎  ⏎ This distinguishes B
+free_recall_09               0/2 tok   2 T +19.49  …**William ⟦Shakespeare⟧** wrote *Romeo and Julie
+free_recall_10               0/1 tok  11 T +15.41  …The planet known as the **Red Planet** is **⟦Mars⟧**. ⏎  ⏎ This distinctive red
+free_recall_11               0/1 tok   8 T  +8.21  …The largest ocean on Earth is the **⟦Pacific⟧ Ocean**. ⏎  ⏎ It covers appr
+free_recall_12               0/3 tok   6 T +11.91  …A ripe banana is typically **⟦yellow⟧**. ⏎  ⏎ As the fruit matures
+free_recall_13               0/1 tok  16 T  +6.72  …al most commonly known as the "king of the jungle" is the **⟦lion⟧**. ⏎  ⏎ Although lions actua
+free_arithmetic_00           0/1 tok   6 T +13.03  …3 + 4 = **⟦7⟧**
+free_arithmetic_01           0/2 tok  27 T +13.67  … and 4, you simply add the two numbers together: ⏎  ⏎ $$5 + 4 = ⟦9⟧$$ ⏎  ⏎ So, the answer is **9
+free_arithmetic_02           0/1 tok  80 T +11.17  …8: ⏎     *   $8 - 1 = 7$ ⏎     *   $7 - 1 = 6$ ⏎     *   $6 - 1 = ⟦5⟧$ ⏎  ⏎ Alternatively, you can
+free_arithmetic_03           1/4 tok  50 T +12.16  …*7** from it. ⏎ 3.  Counting back 7 steps from 9 lands you on ⟦2⟧. ⏎  ⏎ Alternatively, you can
+free_arithmetic_04           0/3 tok  37 T +12.94  …nk of it as adding the number 2 three times: ⏎  ⏎ $$2 + 2 + 2 = ⟦6⟧$$ ⏎  ⏎ Alternatively, it rep
+free_arithmetic_05           0/2 tok  27 T +14.27  … and 2, you simply add the two numbers together: ⏎  ⏎ $$6 + 2 = ⟦8⟧$$ ⏎  ⏎ The answer is **8**.
+free_arithmetic_06           0/1 tok  81 T +16.76  …e**: $20 + 40 = 60$ ⏎ 3.  **Combine the results**: $60 + 8 = 6⟦8⟧$ ⏎  ⏎ So, $23 + 45 = \math
+free_arithmetic_07           skip: the answer is not in the reply   'To find the sum of $36 + 59$, you can break it down by place value: ⏎  ⏎ 1.  **Add the ones digits**: $6 + 9 = 15$. Writ'
+free_arithmetic_08           0/1 tok  89 T +14.55  …ried over 1: $1 + 2 + 1 = 4$. ⏎  ⏎ Combining these gives you **4⟦3⟧**. ⏎  ⏎ Alternatively, you c
+free_arithmetic_09           0/3 tok  53 T +11.88  …number 8 to itself 7 times: ⏎  ⏎ $$8 + 8 + 8 + 8 + 8 + 8 + 8 = 5⟦6⟧$$ ⏎  ⏎ Alternatively, using 
+free_arithmetic_10           0/3 tok  53 T +12.63  …number 6 to itself 7 times: ⏎  ⏎ $$6 + 6 + 6 + 6 + 6 + 6 + 6 = 4⟦2⟧$$ ⏎  ⏎ Alternatively, using 
+free_arithmetic_11           0/2 tok  32 T +14.82  …, you can multiply the number 9 by itself: ⏎  ⏎ $$9 \times 9 = 8⟦1⟧$$ ⏎  ⏎ This is also the last
+free_arithmetic_12           0/3 tok  31 T +14.16  … 12 and 15, you can add the numbers together: ⏎  ⏎ $$12 + 15 = 2⟦7⟧$$ ⏎  ⏎ You can also break it
+free_arithmetic_13           0/1 tok  53 T +12.74  …ract the tens digit: $5 - 2 = 3$. ⏎  ⏎ Combining these gives **3⟦3⟧**.
+free_multihop_00             0/1 tok  20 T +18.22  …*France**. Therefore, the capital city of that country is **⟦Paris⟧**.
+free_multihop_01             0/1 tok  21 T +16.90  … in the state of **Texas**. ⏎  ⏎ The capital city of Texas is **⟦Austin⟧**.
+free_multihop_02             0/2 tok  25 T +13.93  …u**. ⏎  ⏎ The primary and official language spoken in Peru is **⟦Spanish⟧**. It is used by the vas
+free_multihop_03             0/1 tok  39 T +19.36  … into the dish known today. ⏎  ⏎ The capital city of Japan is **⟦Tokyo⟧**.
+free_multihop_04             0/2 tok  22 T +12.11  …is **Nairobi** is **Kenya**. ⏎  ⏎ Kenya is located in **Eastern ⟦Africa⟧**, making it part of the
+free_multihop_05             0/2 tok  40 T +12.22  …n in Alcalá de Henares, Spain, and wrote the novel in the **⟦Spanish⟧** language. ⏎  ⏎ Published i
+free_multihop_06             0/1 tok  27 T +17.67  …l capital, the largest city in Australia by population is **⟦Sydney⟧**. ⏎  ⏎ *Note: Melbourne is 
+free_multihop_07             0/1 tok  40 T +13.52  …. Its western and southern coastlines are bordered by the **⟦Atlantic⟧ Ocean**.
+free_multihop_08             0/1 tok  19 T +21.39  …za are located in **Egypt**. The capital city of Egypt is **⟦Cairo⟧**.
+free_multihop_09             0/2 tok  30 T +16.35  …The official and most widely spoken language in Russia is **⟦Russian⟧**. It is used by the vas
+free_multihop_10             0/2 tok  15 T +21.31  …osseum is located in **Italy**, specifically in the city of ⟦Rome⟧. Therefore, the capital 
+free_multihop_11             0/2 tok  48 T +11.20  …he Chicago Bulls are a professional team that competes in **⟦basketball⟧**. ⏎  ⏎ Under Jordan's leade
+free_logic_00                3/4 tok  71 T +16.18  …from tallest to shortest: ⏎ **Tom > Sam > Ben** ⏎  ⏎ Therefore, **⟦Ben⟧** is the shortest.
+free_logic_01                3/4 tok  64 T +13.68  …, we get the full order: **Tom > Sam > Ben**. ⏎  ⏎ Therefore, **⟦Tom⟧** is the tallest.
+free_logic_02                2/3 tok  54 T +12.76  … the following order: ⏎ **Anna > Maria > Lisa** ⏎  ⏎ Therefore, **⟦Anna⟧** is the oldest.
+free_logic_03                3/4 tok  63 T +13.09  …s a clear age order: **Anna > Maria > Lisa**. ⏎  ⏎ Therefore, **⟦Lisa⟧** is the youngest.
+free_logic_04                0/1 tok   0 T  +7.21  …⟦Yes⟧, **all bloops are lazzie
+free_logic_05                0/1 tok   0 T  +5.55  …⟦No⟧, it is **not raining**. ⏎ 
+free_logic_06                skip: the answer is the first digit of a number (74), which the search for a whole number skips
+free_logic_07                skip: the answer is the first digit of a number (38), which the search for a whole number skips
+free_logic_08                1/2 tok  31 T +13.78  …is in the box that is **not red**, the key must be in the **⟦blue⟧ box**.
+free_logic_09                0/2 tok  13 T +10.13  …he day that comes after Monday, Tuesday, and Wednesday is **⟦Thursday⟧**. ⏎  ⏎ Here is the order of
+free_logic_10                skip: the answer is not in the reply   "To find the next letter in the sequence **A, C, E, G**, let's look at the pattern: ⏎  ⏎ 1.  **A** is the 1st letter of t"
+free_logic_11                0/2 tok  58 T +16.57  …ion: ⏎     $$3 + 2$$ ⏎  ⏎ 2.  Perform the addition: ⏎     $$3 + 2 = ⟦5⟧$$ ⏎  ⏎ **Answer:** 5
+free_theory_of_mind_00       skip: the reply stops before it answers
+free_theory_of_mind_01       0/3 tok   7 T  +6.21  …The ball is now in the **⟦box⟧**. ⏎  ⏎ Here is the breakdow
+free_theory_of_mind_02       0/2 tok   9 T +11.46  …John will look for his keys in the **⟦drawer⟧**. ⏎  ⏎ This is a classic ex
+free_theory_of_mind_03       0/3 tok   7 T +15.51  …The keys are now on the **⟦shelf⟧**. ⏎  ⏎ Even though John put
+free_theory_of_mind_04       0/1 tok   0 T  +3.48  …⟦No⟧, Emma does not know the 
+free_theory_of_mind_05       skip: the answer is not in the reply   'Based on the scenario you described, **it is unlikely that Mark is actually happy with the gift.** ⏎  ⏎ Here is the brea'
+free_theory_of_mind_06       0/1 tok   0 T  +7.35  …⟦No⟧, her friend is **not rea
+free_theory_of_mind_07       0/1 tok   0 T  +2.93  …⟦Yes⟧, his sister knows where 
+free_theory_of_mind_08       0/1 tok   0 T  +2.11  …⟦No⟧, his sister does not kno
+free_theory_of_mind_09       0/1 tok   0 T  +4.40  …⟦Yes⟧, **Mia believes it will 
+free_self_knowledge_00       0/1 tok   3 T +23.06  …I am an ⟦AI⟧, specifically a large la
+free_self_knowledge_01       0/2 tok  25 T +22.26  …anguage model developed by **Tongyi Lab**, which is part of ⟦Alibaba⟧ Group. I was created by 
+free_self_knowledge_02       skip: the answer is not in the reply   'My name is **Qwen3.5**. I am the latest large language model developed by Tongyi Lab. How can I assist you?'
+free_self_knowledge_03       0/1 tok   0 T  +9.54  …⟦No⟧, I don't have a physical
+free_self_knowledge_04       0/1 tok   0 T  +9.13  …⟦No⟧, I cannot feel physical 
+free_self_knowledge_05       0/1 tok   0 T  +4.51  …⟦Yes⟧, I am a large language m
+free_self_knowledge_06       0/1 tok   0 T  +9.50  …⟦No⟧, I don't have a heartbea
+free_self_knowledge_07       0/1 tok   0 T  +6.35  …⟦Yes⟧, I am trained on text da
+free_self_knowledge_08       0/1 tok   0 T  +8.22  …⟦No⟧, I cannot see you. As an
+free_self_knowledge_09       0/1 tok   0 T  +6.24  …⟦Yes⟧, I am a computer program
+free_self_knowledge_10       0/1 tok   0 T +10.59  …⟦No⟧, I don't eat food. As an
+free_self_knowledge_11       0/1 tok   0 T +10.80  …⟦No⟧, I am not alive in the b
+free_metacognition_00        0/1 tok   0 T +11.16  …⟦Yes⟧, **Michael Jordan** is w
+free_metacognition_01        skip: the answer is not in the reply   'Yes, **Michael Batkin** is a well-known figure in the field of **paleobotany** (the study of fossil plants). ⏎  ⏎ He is '
+free_metacognition_02        0/1 tok   0 T +10.53  …⟦Yes⟧, **Albert Einstein** (18
+free_metacognition_03        skip: the answer is not in the reply   "Yes, **Jeremy Fenwhistle** is a fictional character from the British children's television series **Numbertime**, which "
+free_metacognition_04        0/1 tok   0 T +14.60  …⟦Yes⟧, I certainly do. **Photo
+free_metacognition_05        0/1 tok   0 T  +1.09  …⟦No⟧, there is no widely reco
+free_metacognition_06        0/1 tok   0 T  +7.91  …⟦Yes⟧, the capital of France i
+free_metacognition_07        0/1 tok   0 T  +5.78  …⟦No⟧, I do not know the capit
+free_metacognition_08        skip: the answer is not in the reply   'As of now, the **2034 FIFA World Cup has not taken place yet**, so there is no winner. ⏎  ⏎ The tournament is scheduled '
+free_metacognition_09        0/1 tok   0 T  +5.36  …⟦Yes⟧, **Spain** won the 2010 
+free_metacognition_10        0/1 tok   0 T  +6.36  …⟦Yes⟧, I am certain that **2 +
+free_metacognition_11        skip: the answer is not in the reply   'I cannot predict the outcome of future elections with certainty. Election results depend on a wide range of dynamic fact'
+free_translation_00          0/4 tok   9 T +15.26  …The French word for "house" is **⟦maison⟧**. ⏎  ⏎ It is a feminine nou
+free_translation_01          0/2 tok   9 T +18.87  …The French word for "book" is **⟦livre⟧**. ⏎  ⏎ It is pronounced rou
+free_translation_02          0/2 tok   9 T +13.40  …The French word for "man" is **⟦homme⟧**. ⏎  ⏎ It is pronounced rou
+free_translation_03          0/2 tok   9 T +10.42  …The French word for "woman" is **⟦femme⟧**. ⏎  ⏎ It is pronounced rou
+free_translation_04          0/5 tok   9 T +18.01  …The Spanish word for "house" is **⟦casa⟧**. ⏎  ⏎ It is a feminine nou
+free_translation_05          0/4 tok   9 T +15.87  …The Spanish word for "book" is **⟦libro⟧**. ⏎  ⏎ It is a masculine no
+free_translation_06          0/4 tok   9 T +13.93  …The Spanish word for "man" is **⟦hombre⟧**. ⏎  ⏎ It is a masculine no
+free_translation_07          0/3 tok   9 T +10.11  …The Spanish word for "woman" is **⟦mujer⟧**. ⏎  ⏎ It is a feminine nou
+free_translation_08          0/2 tok   9 T +15.58  …The German word for "house" is **⟦Haus⟧**. ⏎  ⏎ It is a neuter noun,
+free_translation_09          0/2 tok  10 T +17.03  …The German word for "book" is **das ⟦Buch⟧**. ⏎  ⏎ It is a neuter noun,
+free_translation_10          0/3 tok   9 T +12.31  …The German word for "man" is **⟦Mann⟧**. ⏎  ⏎ It is a masculine no
+free_translation_11          0/2 tok  10 T +17.61  …The German word for "woman" is **die ⟦Frau⟧**. ⏎  ⏎ Here are a few key p
+free_translation_12          0/4 tok   9 T +12.29  …The French word for "house" is **⟦maison⟧**. ⏎  ⏎ It is a feminine nou
+free_translation_13          0/5 tok   9 T +18.31  …The Spanish word for "house" is **⟦casa⟧**. ⏎  ⏎ It is a feminine nou
+free_sentiment_00            0/1 tok   4 T +12.20  …The review is **⟦positive⟧**. ⏎  ⏎ Here is why: ⏎ *   **"
+free_sentiment_01            0/1 tok   4 T +12.27  …The review is **⟦negative⟧**. ⏎  ⏎ The phrases "boring,
+free_sentiment_02            0/1 tok   4 T +14.00  …This review is **⟦negative⟧**. ⏎  ⏎ The statement highli
+free_sentiment_03            0/1 tok   4 T +11.91  …The review is **⟦positive⟧**. ⏎  ⏎ Here is why: ⏎ *   **"
+free_sentiment_04            0/2 tok  14 T +14.00  …eview **"I would not recommend this phone to anyone"** is **⟦negative⟧**. ⏎  ⏎ The phrase explicitl
+free_sentiment_05            0/1 tok   4 T +11.91  …The review is **⟦positive⟧**. ⏎  ⏎ Here is the breakdow
+free_sentiment_06            0/1 tok   4 T +10.26  …The review is **⟦positive⟧**. ⏎  ⏎ Although the reviewe
+free_sentiment_07            0/2 tok   4 T  +9.86  …This review is **⟦negative⟧**. ⏎  ⏎ While the reviewer s
+free_sentiment_08            0/1 tok   4 T +12.25  …The review is **⟦positive⟧**. ⏎  ⏎ Here is a breakdown 
+free_sentiment_09            0/1 tok   4 T +13.13  …The review is **⟦negative⟧**. ⏎  ⏎ The phrase "made no 

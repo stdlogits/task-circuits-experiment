@@ -1,21 +1,22 @@
+massive dimensions: (56, 207, 310, 453, 2504, 2862, 3456, 3595, 3842, 3986, 3994) (mean |x| at the first token [10, 11, 8, 7, 8, 8, 47, 7, 14, 13, 46], median 0.33)
 44 pairs: the model asked to repeat X, with Y's component patched in at X's token
-  N205            at L12: Y over X  +15.74, says Y 0.95
-  N205            at L16: Y over X  +15.25, says Y 0.95
-  N205            at L20: Y over X  +13.33, says Y 0.93
-  N205            at L24: Y over X   +1.13, says Y 0.50
-  N410            at L12: Y over X  +22.54, says Y 1.00
-  N410            at L16: Y over X  +22.46, says Y 1.00
-  N410            at L20: Y over X  +21.80, says Y 1.00
-  N410            at L24: Y over X  +11.93, says Y 0.98
-  R205            at L12: Y over X  -25.54, says Y 0.00
-  R205            at L16: Y over X  -25.56, says Y 0.00
-  R205            at L20: Y over X  -25.48, says Y 0.00
-  R205            at L24: Y over X  -25.34, says Y 0.00
-  R410            at L12: Y over X  -25.14, says Y 0.00
-  R410            at L16: Y over X  -25.17, says Y 0.00
-  R410            at L20: Y over X  -25.06, says Y 0.00
-  R410            at L24: Y over X  -24.68, says Y 0.00
-  whole residual  at L12: Y over X  +25.50, says Y 1.00
-  whole residual  at L16: Y over X  +25.44, says Y 1.00
-  whole residual  at L20: Y over X  +25.42, says Y 1.00
-  whole residual  at L24: Y over X  +23.38, says Y 1.00
+  N205            at L12: Y over X  -11.76, says Y 0.00
+  N205            at L16: Y over X  -11.77, says Y 0.00
+  N205            at L20: Y over X  -11.97, says Y 0.00
+  N205            at L24: Y over X  -11.91, says Y 0.00
+  N410            at L12: Y over X   -6.32, says Y 0.05
+  N410            at L16: Y over X   -6.45, says Y 0.05
+  N410            at L20: Y over X   -8.77, says Y 0.00
+  N410            at L24: Y over X   -9.41, says Y 0.00
+  R205            at L12: Y over X  -12.71, says Y 0.00
+  R205            at L16: Y over X  -12.71, says Y 0.00
+  R205            at L20: Y over X  -12.70, says Y 0.00
+  R205            at L24: Y over X  -12.40, says Y 0.00
+  R410            at L12: Y over X  -12.51, says Y 0.00
+  R410            at L16: Y over X  -12.52, says Y 0.00
+  R410            at L20: Y over X  -12.48, says Y 0.00
+  R410            at L24: Y over X  -11.91, says Y 0.00
+  whole residual  at L12: Y over X  +12.51, says Y 1.00
+  whole residual  at L16: Y over X  +12.47, says Y 1.00
+  whole residual  at L20: Y over X  +11.03, says Y 1.00
+  whole residual  at L24: Y over X   +4.97, says Y 1.00

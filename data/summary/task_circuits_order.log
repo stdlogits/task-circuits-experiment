@@ -1,22 +1,101 @@
+order_00 told    top    'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest?'    picks answer    T  +4.44 vs middle  +4.87
+order_01 told    top    'Anna is taller than Lisa. Lisa is taller than Mark. Who is the tallest' picks answer    T  +7.03 vs middle  +6.46
+order_02 told    top    'Jack is taller than Kate. Kate is taller than Emma. Who is the tallest' picks answer    T  +7.38 vs middle  +7.42
+order_03 told    top    'Paul is taller than Mary. Mary is taller than John. Who is the tallest' picks answer    T  +6.07 vs middle  +5.96
+order_04 told    bottom 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?'   picks answer    T  +6.02 vs middle  +5.52
+order_05 told    bottom 'Anna is taller than Lisa. Lisa is taller than Mark. Who is the shortes' picks answer    T  +6.10 vs middle  +6.42
+order_06 told    bottom 'Jack is taller than Kate. Kate is taller than Emma. Who is the shortes' picks answer    T  +6.48 vs middle  +6.05
+order_07 told    bottom 'Paul is taller than Mary. Mary is taller than John. Who is the shortes' picks answer    T  +8.33 vs middle  +6.19
+order_08 swapped top    'Sam is taller than Ben. Tom is taller than Sam. Who is the tallest?'    picks answer    T  +5.78 vs middle  +6.27
+order_09 swapped top    'Lisa is taller than Mark. Anna is taller than Lisa. Who is the tallest' picks answer    T  +9.02 vs middle  +9.51
+order_10 swapped top    'Kate is taller than Emma. Jack is taller than Kate. Who is the tallest' picks answer    T +10.41 vs middle +10.68
+order_11 swapped top    'Mary is taller than John. Paul is taller than Mary. Who is the tallest' picks answer    T  +7.39 vs middle  +8.74
+order_12 swapped bottom 'Sam is taller than Ben. Tom is taller than Sam. Who is the shortest?'   picks answer    T  +3.71 vs middle  +4.55
+order_13 swapped bottom 'Lisa is taller than Mark. Anna is taller than Lisa. Who is the shortes' picks answer    T  +4.87 vs middle  +6.59
+order_14 swapped bottom 'Kate is taller than Emma. Jack is taller than Kate. Who is the shortes' picks answer    T  +3.58 vs middle  +5.59
+order_15 swapped bottom 'Mary is taller than John. Paul is taller than Mary. Who is the shortes' picks answer    T  +4.71 vs middle  +6.36
+order_16 told    top    'Tom is shorter than Sam. Sam is shorter than Ben. Who is the shortest?' picks answer    T  +2.98 vs middle  +3.64
+order_17 told    top    'Anna is shorter than Lisa. Lisa is shorter than Mark. Who is the short' picks answer    T  +4.54 vs middle  +4.03
+order_18 told    top    'Jack is shorter than Kate. Kate is shorter than Emma. Who is the short' picks answer    T  +3.68 vs middle  +5.55
+order_19 told    top    'Paul is shorter than Mary. Mary is shorter than John. Who is the short' picks answer    T  +4.92 vs middle  +4.41
+order_20 told    bottom 'Tom is shorter than Sam. Sam is shorter than Ben. Who is the tallest?'  picks answer    T  +4.93 vs middle  +4.40
+order_21 told    bottom 'Anna is shorter than Lisa. Lisa is shorter than Mark. Who is the talle' picks answer    T  +6.08 vs middle  +6.20
+order_22 told    bottom 'Jack is shorter than Kate. Kate is shorter than Emma. Who is the talle' picks answer    T  +4.28 vs middle  +4.97
+order_23 told    bottom 'Paul is shorter than Mary. Mary is shorter than John. Who is the talle' picks answer    T  +7.57 vs middle  +5.72
+order_24 swapped top    'Sam is shorter than Ben. Tom is shorter than Sam. Who is the shortest?' picks answer    T  +5.02 vs middle  +2.97
+order_25 swapped top    'Lisa is shorter than Mark. Anna is shorter than Lisa. Who is the short' picks answer    T  +7.30 vs middle  +5.97
+order_26 swapped top    'Kate is shorter than Emma. Jack is shorter than Kate. Who is the short' picks answer    T  +8.34 vs middle  +6.94
+order_27 swapped top    'Mary is shorter than John. Paul is shorter than Mary. Who is the short' picks answer    T  +7.42 vs middle  +4.70
+order_28 swapped bottom 'Sam is shorter than Ben. Tom is shorter than Sam. Who is the tallest?'  picks answer    T  +3.05 vs middle  +4.92
+order_29 swapped bottom 'Lisa is shorter than Mark. Anna is shorter than Lisa. Who is the talle' picks answer    T  +4.63 vs middle  +6.92
+order_30 swapped bottom 'Kate is shorter than Emma. Jack is shorter than Kate. Who is the talle' picks answer    T  +3.23 vs middle  +6.77
+order_31 swapped bottom 'Mary is shorter than John. Paul is shorter than Mary. Who is the talle' picks answer    T  +3.86 vs middle  +6.74
+order_32 told    top    'Tom is older than Sam. Sam is older than Ben. Who is the oldest?'       picks answer    T  +3.97 vs middle  +3.78
+order_33 told    top    'Anna is older than Lisa. Lisa is older than Mark. Who is the oldest?'   picks answer    T  +5.93 vs middle  +5.26
+order_34 told    top    'Jack is older than Kate. Kate is older than Emma. Who is the oldest?'   picks answer    T  +6.34 vs middle  +6.38
+order_35 told    top    'Paul is older than Mary. Mary is older than John. Who is the oldest?'   picks answer    T  +5.32 vs middle  +4.39
+order_36 told    bottom 'Tom is older than Sam. Sam is older than Ben. Who is the youngest?'     picks answer    T  +4.63 vs middle  +3.63
+order_37 told    bottom 'Anna is older than Lisa. Lisa is older than Mark. Who is the youngest?' picks answer    T  +5.46 vs middle  +5.26
+order_38 told    bottom 'Jack is older than Kate. Kate is older than Emma. Who is the youngest?' picks answer    T  +4.87 vs middle  +4.97
+order_39 told    bottom 'Paul is older than Mary. Mary is older than John. Who is the youngest?' picks answer    T  +6.18 vs middle  +4.36
+order_40 swapped top    'Sam is older than Ben. Tom is older than Sam. Who is the oldest?'       picks answer    T  +4.22 vs middle  +4.82
+order_41 swapped top    'Lisa is older than Mark. Anna is older than Lisa. Who is the oldest?'   picks answer    T  +7.11 vs middle  +7.87
+order_42 swapped top    'Kate is older than Emma. Jack is older than Kate. Who is the oldest?'   picks answer    T  +8.45 vs middle  +9.25
+order_43 swapped top    'Mary is older than John. Paul is older than Mary. Who is the oldest?'   picks answer    T  +6.45 vs middle  +7.24
+order_44 swapped bottom 'Sam is older than Ben. Tom is older than Sam. Who is the youngest?'     picks answer    T  +2.76 vs middle  +3.29
+order_45 swapped bottom 'Lisa is older than Mark. Anna is older than Lisa. Who is the youngest?' picks answer    T  +4.86 vs middle  +5.32
+order_46 swapped bottom 'Kate is older than Emma. Jack is older than Kate. Who is the youngest?' picks answer    T  +2.69 vs middle  +5.14
+order_47 swapped bottom 'Mary is older than John. Paul is older than Mary. Who is the youngest?' picks answer    T  +3.77 vs middle  +4.49
+order_48 told    top    'Tom is younger than Sam. Sam is younger than Ben. Who is the youngest?' picks answer    T  +2.96 vs middle  +3.08
+order_49 told    top    'Anna is younger than Lisa. Lisa is younger than Mark. Who is the young' picks answer    T  +4.26 vs middle  +4.31
+order_50 told    top    'Jack is younger than Kate. Kate is younger than Emma. Who is the young' picks answer    T  +4.12 vs middle  +5.83
+order_51 told    top    'Paul is younger than Mary. Mary is younger than John. Who is the young' picks answer    T  +4.34 vs middle  +4.07
+order_52 told    bottom 'Tom is younger than Sam. Sam is younger than Ben. Who is the oldest?'   picks answer    T  +5.30 vs middle  +3.27
+order_53 told    bottom 'Anna is younger than Lisa. Lisa is younger than Mark. Who is the oldes' picks answer    T  +6.01 vs middle  +5.24
+order_54 told    bottom 'Jack is younger than Kate. Kate is younger than Emma. Who is the oldes' picks answer    T  +5.45 vs middle  +4.13
+order_55 told    bottom 'Paul is younger than Mary. Mary is younger than John. Who is the oldes' picks answer    T  +7.57 vs middle  +4.01
+order_56 swapped top    'Sam is younger than Ben. Tom is younger than Sam. Who is the youngest?' picks answer    T  +4.94 vs middle  +2.17
+order_57 swapped top    'Lisa is younger than Mark. Anna is younger than Lisa. Who is the young' picks answer    T  +6.70 vs middle  +4.71
+order_58 swapped top    'Kate is younger than Emma. Jack is younger than Kate. Who is the young' picks answer    T  +8.13 vs middle  +6.26
+order_59 swapped top    'Mary is younger than John. Paul is younger than Mary. Who is the young' picks answer    T  +7.06 vs middle  +3.19
+order_60 swapped bottom 'Sam is younger than Ben. Tom is younger than Sam. Who is the oldest?'   picks answer    T  +2.93 vs middle  +4.36
+order_61 swapped bottom 'Lisa is younger than Mark. Anna is younger than Lisa. Who is the oldes' picks answer    T  +4.16 vs middle  +5.83
+order_62 swapped bottom 'Kate is younger than Emma. Jack is younger than Kate. Who is the oldes' picks answer    T  +3.53 vs middle  +6.10
+order_63 swapped bottom 'Mary is younger than John. Paul is younger than Mary. Who is the oldes' picks answer    T  +3.85 vs middle  +6.07
+
 condition (answer's place among the names told)      right  middle  other end   mean T   T vs middle
-  told     top     (answer told first )                   16/16      0         0   +17.21   +14.18
-  told     bottom  (answer told last  )                   16/16      0         0   +20.19   +16.14
-  swapped  top     (answer told third )                   16/16      0         0   +19.28   +17.14
-  swapped  bottom  (answer told second)                   16/16      0         0   +18.62   +16.56
+  told     top     (answer told first )                   16/16      0         0    +4.89    +4.96
+  told     bottom  (answer told last  )                   16/16      0         0    +5.95    +5.02
+  swapped  top     (answer told third )                   16/16      0         0    +7.11    +6.33
+  swapped  bottom  (answer told second)                   16/16      0         0    +3.76    +5.56
   shorter  right 16/16
   taller   right 16/16
   older    right 16/16
   younger  right 16/16
 
-the heads at the last position most relevant to T: attention to each name's mentions, by condition
-  told     top     answer 0.17  other end 0.04  middle 0.03   QK margin answer − other end +1.58
-  told     bottom  answer 0.29  other end 0.02  middle 0.03   QK margin answer − other end +2.68
-  swapped  top     answer 0.28  other end 0.03  middle 0.02   QK margin answer − other end +2.01
-  swapped  bottom  answer 0.27  other end 0.03  middle 0.02   QK margin answer − other end +2.10
-  most frequent: L35h25 ×57, L34h28 ×31, L33h18 ×29, L33h15 ×28, L34h29 ×21, L32h8 ×20, L28h0 ×18, L32h7 ×16, L33h13 ×16, L31h13 ×14
+the most relevant heads at the last position, DeltaNet: reading each name's mentions (a DeltaNet head's mixing is signed), by condition
+  told     top     n  11  answer -0.001  other end +0.001  middle +0.001
+  told     bottom  n   4  answer +0.000  other end +0.000  middle +0.000
+  swapped  top     n  15  answer -0.000  other end +0.000  middle +0.000
+  swapped  bottom  n  11  answer +0.000  other end -0.000  middle +0.000
+  most frequent: L30h20 ×18, L28h28 ×9, L30h9 ×8, L30h21 ×3, L28h29 ×3
 
-what builds their queries' preference for the answer over the other end (summed over prompts and heads)
-  told     top     L30h7 +0.45, L28h23 -0.27, L31h30 -0.23, L25h15 +0.17, L27 n2904 − +0.17, L30h6 +0.11, L24h29 +0.10, L28 n9154 − +0.10
-  told     bottom  L30h7 +0.65, L31h30 -0.29, L25h15 +0.22, L28h23 -0.18, L25h14 -0.14, L30h6 +0.13, L27 n2904 + +0.11, L23h26 +0.08
-  swapped  top     L30h7 +0.38, L24h31 +0.26, L24h29 +0.20, L31h30 -0.15, L25h15 +0.12, L23h26 +0.07, L24h28 -0.07, L30h6 +0.05
-  swapped  bottom  L30h7 +0.46, L28h23 -0.27, L31h30 -0.22, L24h28 +0.16, L24h29 +0.13, L30h6 +0.13, L25h15 +0.06, L28 n4134 + +0.06
+the most relevant heads at the last position, softmax: reading each name's mentions (a DeltaNet head's mixing is signed), by condition
+  told     top     n  85  answer +0.245  other end +0.075  middle +0.057
+  told     bottom  n  92  answer +0.225  other end +0.044  middle +0.053
+  swapped  top     n  81  answer +0.240  other end +0.049  middle +0.060
+  swapped  bottom  n  85  answer +0.203  other end +0.061  middle +0.046
+  most frequent: L27h5 ×64, L31h14 ×64, L27h4 ×48, L27h1 ×42, L31h15 ×38, L31h12 ×27, L27h8 ×20, L31h2 ×16, L27h0 ×16, L27h13 ×3
+
+the most relevant heads at the last position, softmax, the three most relevant: reading each name's mentions (a DeltaNet head's mixing is signed), by condition
+  told     top     n  48  answer +0.148  other end +0.116  middle +0.081   QK margin answer − other end +0.73
+  told     bottom  n  48  answer +0.172  other end +0.072  middle +0.080   QK margin answer − other end +0.60
+  swapped  top     n  48  answer +0.156  other end +0.065  middle +0.068   QK margin answer − other end +1.15
+  swapped  bottom  n  48  answer +0.180  other end +0.091  middle +0.068   QK margin answer − other end +0.59
+  most frequent: L27h5 ×63, L31h14 ×56, L27h4 ×48, L27h0 ×16, L27h8 ×8, L27h1 ×1
+
+what builds the softmax movers' queries' preference for the answer over the other end (summed over prompts and heads)
+  told     top     L22 n11287 + -0.19, L23 a3730 + -0.15, L19 n9727 − +0.13, L27 a329 + -0.09, L29 n1118 + +0.08, L24 n6880 − -0.07, L19 a164 − +0.06, L23 n8368 + -0.05
+  told     bottom  L23 a3728 + -0.10, L23 a3788 − -0.09, L23 a3730 − -0.09, L29 n1118 + -0.08, L27 a329 − -0.07, L23 a3728 − -0.06, L19 a3977 + +0.05, L22 n11287 − -0.04
+  swapped  top     L23 a3728 + -0.15, L23 a3728 − -0.12, L23 n8368 + -0.06, L19 n10003 + +0.06, L19 a3936 + +0.06, L19 a2179 − -0.05, L23 a3770 + -0.05, L19 a2947 − +0.05
+  swapped  bottom  L23 a3728 + -0.10, L19 n10246 + +0.08, L19 a3977 + +0.05, L19 a625 − +0.05, L19 a3706 − -0.05, L23 a3770 − -0.05, L23 a3750 + -0.05, L19 a2179 + -0.05

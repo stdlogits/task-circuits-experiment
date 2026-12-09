@@ -1,0 +1,1678 @@
+<meta charset="utf-8">
+<title>Qwen3.5-9B Task Circuits</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
+<style>
+/* Ledger: paper, two washes, three inks, one accent (depth: violet at layer 0, cyan at the last layer). Flat, borderless.
+   Layout: one reading column; the graph viewer widens to the page, its detail panel beside it (below on phones). */
+:root {
+  --paper: #FFFFFF; --wash: #F4F5F7; --wash2: #EBEDF1;
+  --ink: #0E1117; --ink2: #464F61; --ink3: #636B7D;
+  --deep: #6A4FE0; --late: #0B87AD;
+  --tint: color-mix(in oklch, var(--deep), var(--late) 50%);
+  --display: "Wix Madefor Display", "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --type-title: 600 56px/1.05 var(--display); --type-heading: 600 32px/1.15 var(--display);
+  --type-lead: 500 20px/1.45 var(--text); --type-label: 500 16px/1.4 var(--text); --type-body: 400 16px/1.6 var(--text);
+  --type-small: 400 14px/1.5 var(--text); --type-control: 500 14px/1.3 var(--text); --type-meta: 500 12px/1.35 var(--text);
+  --type-head: 600 12px/1.35 var(--text);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+  --r-chip: 6px; --r-col: 8px; --r-box: 12px; --r-row: 16px; --r-pill: 999px;
+  --ease: cubic-bezier(.2, 0, 0, 1); --fast: 120ms; --glide: 240ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0B0D12; --wash: #151821; --wash2: #1D212B; --ink: #EEF1F7; --ink2: #AEB6C6; --ink3: #8A93A6;
+  --deep: #A08BFF; --late: #4FD8F5; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0B0D12; --wash: #151821; --wash2: #1D212B; --ink: #EEF1F7; --ink2: #AEB6C6; --ink3: #8A93A6;
+  --deep: #A08BFF; --late: #4FD8F5; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: var(--type-body); margin: 0;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: var(--s8) var(--s9); display: grid; gap: var(--s8); }
+.col { max-width: 720px; }
+h1 { font: var(--type-title); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font: var(--type-heading); margin: 0; text-wrap: balance; }
+h3 { font: var(--type-head); color: var(--ink3); margin: 0; }
+p { margin: 0; }
+.lead { font: var(--type-lead); color: var(--ink2); max-width: 64ch; }
+.small { font: var(--type-small); color: var(--ink2); }
+.meta { font: var(--type-meta); color: var(--ink3); }
+.todo { font: var(--type-meta); color: var(--ink3); background: var(--wash); border-radius: var(--r-chip); padding: 4px 8px; justify-self: start; }
+section { display: grid; gap: var(--s5); }
+.head { display: grid; gap: var(--s3); max-width: 72ch; }
+.pills { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pill { font: var(--type-control); background: var(--wash); color: var(--ink2); padding: 6px 12px; border-radius: var(--r-pill); }
+.pill b { color: var(--ink); font-weight: 600; }
+/* flow panels */
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s3); }
+.panel { background: var(--wash); border-radius: var(--r-box); padding: var(--s3) var(--s3) var(--s2); display: grid; gap: 2px; }
+.panel .name { font: var(--type-control); color: var(--ink); }
+.panel svg { width: 100%; height: auto; display: block; }
+.key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font: var(--type-meta); color: var(--ink2); align-items: center; }
+.key i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.key i.dot { width: 10px; height: 10px; border-radius: 50%; }
+.key i.sq { width: 10px; height: 10px; border-radius: 2px; }
+.key i.dm { width: 9px; height: 9px; border-radius: 1px; transform: rotate(45deg); margin-right: 8px; }
+/* heatmaps */
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: var(--s5); }
+.map { display: grid; gap: var(--s3); min-width: 0; }
+.scroll { overflow-x: auto; }
+.grid10 { display: grid; grid-template-columns: 160px repeat(10, minmax(28px, 1fr)); gap: 2px; min-width: 460px; }
+.grid10 .rl { font: var(--type-meta); color: var(--ink2); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; white-space: nowrap; }
+.grid10 .cl { font: var(--type-meta); color: var(--ink3); text-align: center; padding-bottom: 2px; }
+.cell { height: 28px; border-radius: 4px; font: var(--type-meta); display: flex; align-items: center; justify-content: center; color: var(--ink); }
+table.yn { border-collapse: separate; border-spacing: 0 2px; font: var(--type-small); }
+table.yn td, table.yn th { padding: 6px 14px 6px 0; text-align: right; }
+table.yn th { font: var(--type-meta); color: var(--ink3); font-weight: 500; }
+table.yn td:first-child, table.yn th:first-child { text-align: left; color: var(--ink2); }
+.pca { background: var(--wash); border-radius: var(--r-box); padding: var(--s3); }
+.pca svg { width: 100%; height: auto; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: var(--type-control); background: var(--wash); color: var(--ink2); border: 0; padding: 6px 10px;
+  border-radius: var(--r-pill); cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.chip:hover { background: var(--wash2); color: var(--ink); }
+.chip:active { transform: scale(.97); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.chip:focus-visible, .unit:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.card .chip { background: var(--wash2); }
+.card .chip:hover { background: color-mix(in oklab, var(--wash2), var(--ink) 8%); }
+.card .chip[aria-pressed="true"] { background: var(--ink); }
+/* graph viewer */
+.picker { display: grid; gap: var(--s3); }
+.picker .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.prompt { background: var(--wash); border-radius: var(--r-box); padding: var(--s4); display: grid; gap: var(--s2); }
+.prompt .q { font: var(--type-label); }
+.prompt .ans b { background: color-mix(in oklch, var(--tint) 22%, var(--paper)); padding: 1px 6px; border-radius: var(--r-chip); font-weight: 600; }
+.card { background: var(--wash); border-radius: var(--r-box); padding: var(--s4); display: grid; gap: var(--s2); min-width: 0; }
+.card .id { font: 600 20px/1.2 var(--display); }
+.card .line { font: var(--type-small); color: var(--ink2); overflow-wrap: anywhere; }
+.card .line em { font-style: normal; color: var(--ink3); }
+.card .big { font: 600 28px/1.1 var(--display); }
+.card h3 { margin-top: 6px; }
+.list { display: grid; gap: 4px; font: var(--type-small); }
+.list .it { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: baseline; }
+.list .v { text-align: right; color: var(--ink); font-weight: 500; }
+.list .w { color: var(--ink2); overflow-wrap: anywhere; }
+.list .w .meta { display: block; }
+.note { font: var(--type-body); color: var(--ink); max-width: 72ch; }
+.unit { font: inherit; font-weight: 600; color: var(--ink); background: color-mix(in oklch, var(--tint) 14%, var(--paper));
+  border: 0; border-radius: var(--r-chip); padding: 0 5px; cursor: pointer; transition: background var(--fast) var(--ease); }
+.unit:hover { background: color-mix(in oklch, var(--tint) 26%, var(--paper)); }
+.unit.missing { cursor: default; background: var(--wash2); }
+/* token reads: a labelled row of tokens */
+.rd { display: grid; gap: 3px; }
+.rd > em { font: var(--type-meta); font-style: normal; color: var(--ink3); }
+.toks { display: flex; flex-wrap: wrap; gap: 3px; }
+.tk { font: 500 12px/1.3 var(--text); background: var(--paper); color: var(--ink); padding: 2px 6px; border-radius: 5px; white-space: pre; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tk b.sp { font-weight: 500; color: var(--ink3); margin-right: 1px; }
+.tk i { font-style: normal; color: var(--ink3); margin-left: 4px; font-size: 11px; }
+.tk.ans { background: color-mix(in oklch, var(--late) 24%, var(--paper)); }
+.tk.dis { background: color-mix(in oklab, var(--ink) 12%, var(--paper)); }
+.strip svg { display: block; width: 100%; height: auto; }
+.share3 { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--wash2); }
+.share3 span { display: block; height: 100%; }
+.abl { display: grid; gap: 6px; font: var(--type-small); }
+.abl .r { display: grid; grid-template-columns: 74px 1fr 64px 72px; gap: 8px; align-items: center; }
+.bar { height: 8px; background: var(--wash2); border-radius: 4px; position: relative; overflow: hidden; }
+.bar span { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; background: var(--tint); }
+.bar span.rnd { background: var(--ink3); opacity: .45; }
+.seg { display: inline-flex; background: var(--wash); border-radius: var(--r-pill); padding: 3px; gap: 2px; }
+.seg button { font: var(--type-control); border: 0; background: transparent; color: var(--ink2); padding: 5px 12px; border-radius: var(--r-pill); cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: .4; cursor: default; }
+.card .seg { background: var(--wash2); }
+.method { display: grid; gap: var(--s4); max-width: 72ch; }
+.method p { color: var(--ink2); }
+.method p b { color: var(--ink); font-weight: 600; }
+#tip { position: fixed; z-index: 40; pointer-events: none; max-width: 340px; padding: 10px 12px; border-radius: var(--r-box);
+  background: color-mix(in oklab, var(--paper) 72%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 8px 28px color-mix(in oklab, var(--ink) 14%, transparent); font: var(--type-small); color: var(--ink); opacity: 0;
+  transition: opacity var(--fast) var(--ease); }
+#tip.on { opacity: 1; }
+#tip .t { font: var(--type-control); margin-bottom: 2px; }
+#tip .s { color: var(--ink2); }
+#tip .toks { margin-top: 4px; }
+#tip .tk { background: var(--wash); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 520px) { h1 { font-size: 40px; } h2 { font-size: 26px; } .lead { font-size: 18px; } }
+/* the explorer: one canvas moved like a map; in full screen it covers the page */
+.ex { display: grid; gap: var(--s3); }
+.exbar { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+.exbar .grow { flex: 1 1 auto; }
+.exbar .fsonly { display: none; }
+.btn { font: var(--type-control); border: 0; background: var(--wash); color: var(--ink2); height: 34px; min-width: 34px; padding: 0 12px;
+  border-radius: var(--r-pill); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.btn:hover { background: var(--wash2); color: var(--ink); }
+.btn:active { transform: scale(.94); }
+.btn:focus-visible, .stage:focus-visible, .find input:focus-visible, select:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zoom { display: inline-flex; gap: 4px; }
+.find { display: inline-flex; align-items: center; gap: 6px; background: var(--wash); border-radius: var(--r-pill); padding: 0 6px 0 12px; height: 34px; }
+.find svg { width: 16px; height: 16px; stroke: var(--ink3); fill: none; stroke-width: 2; stroke-linecap: round; }
+.find input { font: var(--type-control); border: 0; background: transparent; color: var(--ink); width: 17ch; min-width: 0; height: 30px; outline: none; }
+.find input::placeholder { color: var(--ink3); }
+.find .count { font: var(--type-meta); color: var(--ink3); white-space: nowrap; }
+.exbody { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s4); align-items: start; }
+@media (max-width: 1100px) { .exbody { grid-template-columns: minmax(0, 1fr); } .ex:not(.full) .side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+.stage { position: relative; height: clamp(520px, 74vh, 860px); background: var(--wash); border-radius: var(--r-box); overflow: hidden;
+  touch-action: pan-y; cursor: grab; outline: none; }
+.stage.grabbing { cursor: grabbing; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hint { position: absolute; left: 66px; top: 10px; font: var(--type-meta); color: var(--ink3); pointer-events: none; transition: opacity var(--glide) var(--ease); }
+.side { display: grid; gap: var(--s4); align-content: start; }
+.card .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.link { font: inherit; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; text-align: left; border-radius: 4px; }
+.link:hover { background: var(--wash2); }
+.list .it.go { cursor: pointer; border-radius: 6px; }
+.list .it.go:hover { background: var(--wash2); }
+select.pick { font: var(--type-control); color: var(--ink); background: var(--wash); border: 0; border-radius: var(--r-pill); height: 34px; padding: 0 12px; max-width: 100%; }
+/* full screen */
+.ex.full .hint { display: none; }
+.ex.full { position: fixed; inset: 0; z-index: 30; background: var(--paper); gap: 0; grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top, 0px); }
+.ex.full .exbar { padding: 10px max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); background: var(--paper); }
+.ex.full .exbar .fsonly { display: inline-flex; }
+.ex.full .exbar .q { display: block; }
+.exbar .q { display: none; font: var(--type-small); color: var(--ink2); min-width: 0; flex: 1 1 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exbar .q b { color: var(--ink); font-weight: 600; }
+.ex.full .exbody { display: block; position: relative; min-height: 0; height: 100%; }
+.ex.full .stage { height: 100%; border-radius: 0; background: var(--paper); touch-action: none; }
+.ex.full .side { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 340px; overflow-y: auto; align-content: start; pointer-events: none; }
+.ex.full .side > * { pointer-events: auto; }
+.ex.full .side .card { background: color-mix(in oklab, var(--paper) 78%, transparent); backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 8px 28px color-mix(in oklab, var(--ink) 12%, transparent); }
+.ex.full:not(.picked) .side #detail { display: none; }
+.ex.full .side #ablate, .ex.full .side #qkCard { display: none; }
+.ex.full .exkey { display: none; }
+@media (max-width: 700px) {
+  .ex.full .side { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 46%; padding: 0 8px max(8px, env(safe-area-inset-bottom, 0px)); }
+  .ex.full .exbar .q { flex-basis: 100%; order: 9; white-space: normal; }
+  .find input { width: 10ch; }
+}
+.card .x { margin-left: auto; }
+/* the residual through the lenses */
+.lens { display: grid; gap: 1px; font: 500 10px/1 var(--text); min-width: 0; }
+.lens .ll { color: var(--ink3); display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; white-space: nowrap; font-size: 10px; }
+.lens .ll.band { color: var(--ink2); font-weight: 600; }
+.lens .lc { height: 16px; border-radius: 3px; overflow: hidden; white-space: pre; padding: 0 2px; display: flex; align-items: center; justify-content: center;
+  color: var(--ink3); cursor: pointer; background: var(--paper); }
+.lens .lc.gap { margin-top: 4px; }
+.lens .lc.pin { outline: 2px solid var(--ink); outline-offset: -1px; }
+.lens .lc.dimcol { opacity: .45; }
+.lens .lt { height: 64px; position: relative; }
+.lens .lt span { position: absolute; left: 50%; top: 4px; transform-origin: left top; transform: rotate(55deg); white-space: pre; color: var(--ink3); font-size: 11px; }
+.lens .lt span.c { color: var(--ink); }
+.lens .lt span.hot { color: var(--ink); font-weight: 600; }
+.lensbar { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+.lensbar .grow { flex: 1 1 auto; }
+.lenspin { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s3); }
+/* recurring representations */
+.recur { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--s3); }
+.rc { background: var(--wash); border-radius: var(--r-box); padding: var(--s3) var(--s4); display: grid; gap: 8px; align-content: start; }
+.rc .top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.rc .mem { display: flex; flex-wrap: wrap; gap: 4px; }
+.rc .mem .unit { font: var(--type-meta); font-weight: 600; padding: 2px 6px; }
+/* the control, the choice, free answers */
+table.cond { border-collapse: separate; border-spacing: 0 4px; font: var(--type-small); min-width: 680px; }
+table.cond th { font: var(--type-meta); color: var(--ink3); font-weight: 500; text-align: left; padding: 0 16px 2px 0; }
+table.cond th:first-child { padding-left: 12px; }
+table.cond td { padding: 9px 16px 9px 0; vertical-align: middle; background: var(--wash); }
+table.cond td:first-child { border-radius: 10px 0 0 10px; padding-left: 12px; }
+table.cond td:last-child { border-radius: 0 10px 10px 0; }
+table.cond td.told { max-width: 380px; }
+table.cond td.att { white-space: nowrap; }
+table.cond td.att > span:not(.meter) { margin: 0 12px 0 6px; }
+.meter { display: inline-block; width: 40px; height: 4px; background: var(--wash2); border-radius: 2px; vertical-align: middle; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--tint); border-radius: 2px; }
+b.mk { background: color-mix(in oklch, var(--tint) 22%, var(--paper)); padding: 0 4px; border-radius: var(--r-chip); font-weight: 600; }
+.decide { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--s4); }
+.dcard .id { font: 600 18px/1.35 var(--display); }
+.dcard svg { display: block; }
+.replies { display: grid; gap: var(--s3); }
+.reply { background: var(--wash); border-radius: var(--r-box); padding: var(--s3) var(--s4); display: grid; gap: 6px; }
+.rtext { font: var(--type-small); color: var(--ink); max-width: 82ch; overflow-wrap: anywhere; }
+.picker .lab { font: var(--type-meta); color: var(--ink3); width: 100%; margin-top: 4px; }
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>Qwen3.5-9B Task Circuits</h1>
+    <p class="lead">Questions of ten kinds, each traced from Qwen3.5-9B's answer back through its MLP neurons and attention neurons, read with the neuron-lens catalog's labels and lenses, and merged into the representations they write.</p>
+    <div class="pills" id="pills"></div>
+    <p>Read a graph by eye first. Its units are named by what they fire on and what they write. The recall graph reads France at its token, moves it to the last position with a softmax head, and has one neuron write Paris. In this hybrid model the eight softmax layers move the answer and choose between names, and the last layers hold units that suppress the token about to be said. Merged into the representations they write, the graphs stay readable and share steps across kinds of question.</p>
+  </header>
+
+  <section id="flow">
+    <div class="head">
+      <h2>Where the answer sits, layer by layer</h2>
+      <p class="small">Each panel follows one kind of question up the residual stream. The quantity traced is the answer's logit margin over a distractor. At every depth its relevance over the prompt's positions adds up to the whole margin, so the lines are shares of one fixed total: how much sits at the question's own tokens, at the chat template, and at the last position, where the answer is read out. Thin rules mark the depth bands.</p>
+      <p class="small">The answer arrives at the last position in steps, at the softmax layers: L19, L23, L27 and L31 carry 60% of what it gains there, and half the margin sits there entering L24 for most kinds. The R-lens reads the answer at the last position as its top token from about the same depth.</p>
+    </div>
+    <div class="key"><span><i style="background:var(--ink2)"></i>question</span><span><i style="background:var(--ink3);opacity:.6"></i>chat template</span><span><i style="background:var(--late)"></i>last position</span><span class="meta">The rest sits at the template's first tokens, where the attention sink is.</span></div>
+    <div class="panels" id="panels"></div>
+  </section>
+
+  <section id="share">
+    <div class="head">
+      <h2>What the kinds share</h2>
+      <p class="small">Each prompt's units (every MLP neuron pole and attention neuron pole) weighted by their relevance, centred over all prompts and compared by cosine, averaged by kind. The diagonal compares a kind's prompts with each other.</p>
+      <p class="small">In the association band (L3–18) a prompt's units resemble those of its own kind (the nearest prompt is of its own kind for 81%). In the motor band (L19–31) they sort by the answer instead.</p>
+    </div>
+    <div class="maps" id="maps"></div>
+    <div class="map col">
+      <h3 id="ynTitle">the yes/no control</h3>
+      <div class="scroll"><table class="yn" id="yn"></table></div>
+      <p class="small">Four kinds of question all answered yes or no. In the motor band, prompts with the same answer agree (+0.57) and opposite answers disagree (−0.61), whatever the kind. In the association band the kind matters more than the answer.</p>
+    </div>
+    <div class="map">
+      <h3>the prompts by their units: first two principal components</h3>
+      <div class="chips" id="pcaKey"></div>
+      <div class="pca"><svg id="pca" viewBox="0 0 900 380" role="img" aria-label="Prompts projected on two principal components"></svg></div>
+    </div>
+  </section>
+
+  <section id="order">
+    <div class="head">
+      <h2>Tallest, or told last?</h2>
+      <p class="small">The control tells three names as a chain in two statements, in order or with the statements swapped, and asks for either end. Swapped, the last name told is always the middle one, which is never the answer.</p>
+      <p class="small">If the model answered with the name told last, swapping the statements would break it. It doesn't: all 64 are right, and the softmax movers (L27h1, L27h4, L27h5, L31h14) attend to the answer's mention wherever it was told.</p>
+    </div>
+    <div class="scroll"><table class="cond" id="orderTable"></table></div>
+    <p class="small" id="orderNote"></p>
+    <div class="head">
+      <h3>where the choice is made</h3>
+      <p class="small">Here the target is a head's choice itself: the score margin of a softmax head at the last position between the answer's position and the distractor's, traced back through its query and keys with the same rules. Each map shows where that margin sits in the residual stream, layer by layer up to the head, over the prompt's own tokens.</p>
+    </div>
+    <div class="decide" id="decide"></div>
+    <p class="small" id="decideTodo">Half the head's preference sits on the names themselves (units that carry Tom's or Ben's identity at the name's token, the key). The other half is at the last position, built by earlier softmax attention neurons that have already brought the chosen name there (the query).</p>
+  </section>
+
+  <section id="free">
+    <div class="head">
+      <h2>Free answers</h2>
+      <p class="small">The same questions without the one-word instruction or the "Answer:" prefill: the model replies as it would to a user (thinking off, greedy), and the trace targets the token where its answer first appears, with the same distractor as before.</p>
+      <p class="small">A free reply's units match its own constrained trace (0.64–0.71) far more than other questions of its kind (0.15–0.28). Where the model works before it answers, its own words carry much of the answer: at L19, arithmetic 0.52 of the margin, two-hop recall 0.34.</p>
+    </div>
+    <div class="scroll"><table class="cond" id="freeTable"></table></div>
+    <p class="small" id="freeNote"></p>
+    <div class="map">
+      <h3>every reply, its answer marked</h3>
+      <div class="chips" id="replyKinds"></div>
+      <div class="replies" id="replies"></div>
+    </div>
+  </section>
+
+  <section id="graphs">
+    <div class="head">
+      <h2 id="graphsTitle">Traced prompts</h2>
+      <p class="small">Columns are the prompt's tokens; rows are layers, the embedding at the bottom and the answer at the top. In the unit graph, circles are MLP neuron poles, squares attention neurons of Gated DeltaNet layers and diamonds attention neurons of softmax layers (set just under their layer, where they write), sized by relevance and coloured by depth; grey ones, and grey dashed links, push against the answer. The representation graph merges units whose writes read the same in both lenses: each disc is one representation, sized by its units' relevance and coloured by where in the prompt that relevance comes from. The background shows where the margin sits in the residual stream. Drag to move, ⌘ or ctrl and scroll (or pinch) to zoom, and open it full screen to explore.</p>
+    </div>
+    <div class="picker" id="picker"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="ex" id="ex">
+      <div class="exbar">
+        <select class="pick fsonly" id="fsPick" aria-label="Traced prompt"></select>
+        <div class="q" id="fsQ"></div>
+        <div class="seg" id="mode" role="group" aria-label="Graph shown">
+          <button data-mode="units" aria-pressed="true">Units</button><button data-mode="reps" aria-pressed="false">Representations</button>
+        </div>
+        <div class="seg" id="show" role="group" aria-label="Nodes shown"></div>
+        <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input id="find" type="search" placeholder="Find L30 a1918, L27 h4, Paris" aria-label="Find a unit by its ID or a word in its labels" autocomplete="off"><span class="count" id="findCount"></span></label>
+        <span class="grow"></span>
+        <span class="zoom">
+          <button class="btn" id="zOut" aria-label="Zoom out" data-tip="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <button class="btn" id="zIn" aria-label="Zoom in" data-tip="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+          <button class="btn" id="zFit" aria-label="Show the whole graph">Fit</button>
+        </span>
+        <button class="btn" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+      </div>
+      <div class="key exkey" id="exKey"></div>
+      <div class="exbody">
+        <div class="stage" id="stage" tabindex="0" aria-label="Relevance graph: arrow keys move, plus and minus zoom, slash finds"><canvas id="cv"></canvas><span class="hint" id="hint"></span></div>
+        <div class="side">
+          <div class="card" id="detail"></div>
+          <div class="card" id="qkCard"></div>
+          <div class="card" id="ablate"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="lensCard">
+      <div class="lensbar">
+        <h3 style="margin:0">the residual, read by the lenses</h3><span class="grow"></span>
+        <div class="seg" id="lensSrc" role="group" aria-label="Residual read">
+          <button data-v="real" aria-pressed="true">Real</button><button data-v="graph" aria-pressed="false">The graph's part</button></div>
+        <div class="seg" id="lensFrame" role="group" aria-label="Lens shown">
+          <button data-v="R" aria-pressed="true">Says (R)</button><button data-v="S" aria-pressed="false">Reads like (S)</button></div>
+      </div>
+      <p class="small">Each cell is the residual entering a layer at one position (the bottom row is the embeddings, the top row after the last layer), and its text the lens's top token there: the R-lens reads what it makes the model say, the S-lens which input tokens it looks as if were there. Cells whose top token is the answer are tinted cyan, as deep as its probability (or cosine); the distractor's grey; a pale tint marks the answer anywhere in the top five. <em>The graph's part</em> reads only what the graph's own units wrote. Point at a cell for its top five; click to keep it.</p>
+      <div class="scroll"><div class="lens" id="lens"></div></div>
+      <div class="lenspin" id="lensPin"></div>
+    </div>
+    <div class="card" id="noteCard"><h3>the circuit in words</h3><p class="note" id="note"></p></div>
+  </section>
+
+  <section id="recurSec">
+    <div class="head">
+      <h2>Representations that recur</h2>
+      <p class="small">Representations matched across the traced prompts by the same rule that merges units within one: their writes read the same in both lenses. Each card gives what the shared representation says (R) and reads like (S), the kinds of prompt it appears in, where its relevance comes from, and its instances; click one to open it in its graph.</p>
+      <p class="small">186 of 907 representations recur. They include France across recall, two-hop recall and translation, and Tom and Ben (with their suppressors) across logic and order. Theory of mind and knowing what it knows share a family of yes and no writers, no and yes suppressors, and "not yet / but not". Two generic directions, function words and punctuation, appear almost everywhere.</p>
+    </div>
+    <div class="chips" id="recurKinds"></div>
+    <div class="recur" id="recur"></div>
+    <div><button class="chip" id="recurMore"></button></div>
+  </section>
+
+  <section id="method">
+    <div class="head"><h2>How this was measured</h2></div>
+    <div class="method">
+      <p><b>The quantity.</b> For each prompt, T is the answer's logit minus a distractor's at the last position, in the chat template with thinking off and an "Answer:" prefill. Qwen3.5-9B in fp32.</p>
+      <p><b>The units.</b> Qwen3.5-9B has 32 layers: Gated DeltaNet in three of every four, gated softmax attention in every fourth (L3, L7, …, L31). Every mixer's output is gated per channel, so each channel of its output projection's input is a unit with a neuron's symmetry, an attention neuron: 4,096 a layer, each in one head. MLP neurons are the other units.</p>
+      <p><b>Relevance.</b> Under RelP's rules (norms hold their scale, SiLU its ratio, a gate passes half of each factor's change), with softmax attention's patterns and output gates and DeltaNet's mixing held at their values, the model is a linear map at the prompt. A unit's relevance is its activation times T's derivative, and it counts every path from the unit to the answer, so units of different layers overlap. At every depth the residual stream's relevances sum to T over positions. Over all prompts the sums hold within 10⁻⁶ of T, and in the graphs every node's inflows and roots sum to its relevance within 2.4·10⁻⁶.</p>
+      <p><b>Flows.</b> A flow is the part of one unit's relevance that another puts in directly: into a neuron from the units at its position, into an attention neuron from the units at every position its head reads, weighted by its pattern (a DeltaNet channel also reads its own position through its gate). Each unit's inflows sum to its relevance.</p>
+      <p><b>Where a head reads.</b> A softmax head's pattern, or a DeltaNet head's mixing (signed and unnormalised), at the attention neuron's position: its top positions. Holding them means relevance never passes through queries, keys or gates. For the softmax heads at the last position whose channels are most relevant, the score margin between the answer's position and the distractor's is split exactly over the units that build the query and the two keys.</p>
+      <p><b>Roots.</b> Each node's relevance traced back along the flows to the prompt's tokens: the question's, the template's (the chat template, the instruction and the prefill, which every prompt of a kind shares), and the template's first tokens, where the attention sink is. They sum to the node's relevance.</p>
+      <p><b>Lenses.</b> The residual entering each layer, read two ways: through the R-lens, carried to the readout (what it makes the model say), and against the S-lens's footprints (which input tokens it looks as if were there). Beside the real residual, the part of it the graph's own units wrote. A unit's catalog reads are the same two lenses applied to what it reads and what it writes.</p>
+      <p><b>Representations.</b> Each node writes a vector into the residual. Two writes are the same representation where both lenses read them alike, and related where the less similar lens still reads them somewhat alike (signed: a negative value is an opposite write). A representation is a cluster of same writes, which may span layers and positions; tokens are each their own. Its edges are the unit graph's flows summed between clusters, labelled by the units that carry them; flow within one cluster is that representation carried along. Same is at least 0.4 in both lenses, related at least 0.2, chosen by reading pairs: France across layers merges at 0.4, Paris and France stay apart (0.2–0.3). The similarity spectra are flat, so the choice of metric barely moves them.</p>
+      <p><b>Labels</b> are the catalog's, written from each unit's top firings: a prior about the unit, not a reading of this firing. The detail card gives the firing's size as a share of the unit's typical top activation.</p>
+      <p><b>What the graphs leave out.</b> They keep units above 1% of T outside the template's first tokens (at most 160 MLP neurons and 120 attention neurons), which appear as one node. The tail is long. The kept units' direct inflow into the logit is about 0.5–0.7 of T for recall, arithmetic, two-hop recall and translation. For the yes/no graphs it is −3 to +1.7: there the kept writers and suppressors are large and cancel, and units below the cut set the rest.</p>
+      <p><b>Ablation.</b> The graphs' units removed from the real model: the k most positively relevant together, against k random units of the same kind at the same layers and positions (five draws), and each of the most relevant alone. Random units leave T within 0.16. One at a time, a unit's effect tracks its relevance at r 0.71–0.98, except in arithmetic, whose units stand in for each other.</p>
+      <p class="meta">Exploratory work on neuron-lens' RelP rules, lenses and catalog.</p>
+    </div>
+  </section>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+/* The circuit in words, by graph key: rendered when non-empty. [[id|label]] links a node of the graph (n30.9100.25, a27.1243.35, e8, r12). */
+const NOTES = {
+  recall_00: `France is read at its token from L2 (L2 n3067, L6 n3586). Softmax head L23h8 moves it to the last position, and L26 n5893, which fires on Paris and France, writes Paris.`,
+  multihop_00: `The bridge is resolved at the landmark: L2 n15 fires on "Eiffel", L23h8 reads it into the last position, and the same L26 n5893 as in recall writes Paris.`,
+  arithmetic_07: `The digit is written at the last position by units that fire on and write it (L30 n7492, "the digit five"). They stand in for each other: removing one moves the margin little.`,
+  logic_00: `L27h4 moves Ben. L31 n8563 fires on Ben and suppresses it (−0.60 of T): the margin is what the writers leave after it.`,
+  ioi_00: `Name mover L27h5 puts 0.71 of its pattern on Mary (0.51 of T); L23h3 reads the repeated subject John.`,
+  theory_of_mind_08: `A family of late units writes and suppresses Yes and No: L29 n3814 writes the answer, and L31 n4754 suppresses it (−1.70 of T). Both are larger than the margin.`,
+  self_knowledge_00: `L31 n6036 fires on AI and suppresses it (−0.68 of T).`,
+  metacognition_00: `The yes/no writers and suppressors are both several times T, and the kept units' direct inflow is −2 of T: much of the margin is in the tail.`,
+  metacognition_08: `The same yes/no family as theory of mind: L29 n3814 and L31 n4754.`,
+  metacognition_03: `A miss: the model says it knows Jeremy Fenwhistle (T −1.22).`,
+  translation_12: `No unit at the last position writes or suppresses " maison" itself; French function words and house/home units meet there.`,
+  sentiment_06: `L31 n6596 suppresses Positive (−0.27 of T); L27 n11938 writes it.`,
+};
+let NL = 32;                                     // layers; set from the data
+let BANDS = [["sensory", 0, 2], ["association", 3, 18], ["motor", 19, 31]];  // inclusive; set from the data
+let MOTOR = 19;
+const SHORT = {recall: "Re", arithmetic: "Ar", multihop: "2h", logic: "Lo", theory_of_mind: "ToM", self_knowledge: "Self",
+  metacognition: "Know", ioi: "IOI", translation: "Tr", sentiment: "Sent", order: "Ord"};
+const ROOTS = ["question", "template", "start"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const vis = t => esc(t).replace(/\n/g, "⏎").replace(/ /g, "·") || "∅";
+const fmt = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const isUnit = n => n.k === "n" || n.k === "a";
+const isRep = id => /^r\d+$/.test(id || "");
+const softmaxLayer = l => l % 4 === 3;
+const norm = t => String(t ?? "").trim().toLowerCase();
+/** a token as short text: whitespace shown as ␣ or ⏎ */
+/** a token in a chip: a leading space as a faint dot */
+const chipTok = t => { const s = String(t ?? ""); return (/^ \S/.test(s) ? `<b class="sp">·</b>` : "") + esc(short(s)); };
+const short = t => { const s = String(t ?? "").replace(/\n/g, "⏎").trim(); return s || (String(t).includes("\n") ? "⏎" : "␣"); };
+/** each position's part of the prompt, as task_circuits.parts has it */
+const parts = g => g.roles.map(r => r === "pre" ? "start" : (r === "q" || (r === "prefill" && g.task === "ioi")) ? "content" : r === "instr" ? "instr" : r === "last" ? "last" : "template");
+/** which of the three roots a position belongs to: 0 question, 1 template, 2 start */
+const rootOf = g => parts(g).map(x => x === "content" ? 0 : x === "start" ? 2 : 1);
+const ROOTCOL = ["var(--late)", "var(--deep)", "var(--ink3)"];
+const span = ls => { const a = Math.min(...ls), b = Math.max(...ls); const f = l => l < 0 ? "emb" : "L" + l; return a === b ? f(a) : `${f(a)}–${f(b)}`; };
+
+/* the tip */
+const tip = $("#tip");
+function showTip(html, x, y) { tip.innerHTML = html; tip.classList.add("on"); const r = tip.getBoundingClientRect();
+  let left = Math.min(window.innerWidth - r.width - 12, Math.max(12, x - r.width / 2)); let top = y - r.height - 14; if (top < 8) top = y + 18;
+  tip.style.left = left + "px"; tip.style.top = top + "px"; }
+function hideTip() { tip.classList.remove("on"); }
+/** a labelled row of tokens; pairs [tok, value] show the value */
+function tokRow(label, list, g, d = 2) {
+  if (!list || !list.length) return "";
+  const cls = t => g && norm(t) && norm(t) === norm(g.answer) ? " ans" : g && norm(t) && norm(t) === norm(g.distractor) ? " dis" : "";
+  return `<div class="rd"><em>${label}</em><div class="toks">${list.map(x => Array.isArray(x)
+    ? `<span class="tk${cls(x[0])}">${chipTok(x[0])}<i>${Math.abs(x[1]) < 1 ? x[1].toFixed(d).replace(/^(-?)0\./, "$1.") : x[1].toFixed(d)}</i></span>`
+    : `<span class="tk${cls(x)}">${chipTok(x)}</span>`).join("")}</div></div>`;
+}
+/** three shares (question, template, start) as one bar, with their values */
+function share3(r) {
+  const pos = r.map(v => Math.max(0, v)), s = pos.reduce((a, b) => a + b, 0) || 1;
+  return `<div class="share3">${pos.map((v, i) => `<span style="width:${v / s * 100}%;background:${ROOTCOL[i]}"></span>`).join("")}</div>
+    <div class="meta">${r.map((v, i) => `${ROOTS[i]} ${fmt(v)}`).join(" · ")}</div>`;
+}
+
+/* ------------------------------------------------------------------ overview */
+function header(ov, gs) {
+  const pills = [[ov.prompts.length, "prompts"], [ov.tasks.length, "kinds"], [gs.length, "graphs"], [NL, "layers"]];
+  if (ov.recur) pills.push([ov.recur.length, "recurring representations"]);
+  $("#pills").innerHTML = pills.map(([v, l]) => `<span class="pill"><b>${v}</b> ${l}</span>`).join("");
+}
+function panels(ov) {
+  const box = $("#panels");
+  for (const t of ov.tasks) {
+    const f = ov.flow[t.key]; if (!f) continue;
+    const q = f.content, tpl = f.template.map((v, i) => v + f.instr[i]), last = f.last;
+    const cross = last.findIndex(v => v >= 0.5);
+    const d = document.createElement("div"); d.className = "panel";
+    d.innerHTML = `<div class="name">${esc(t.name)}</div><div class="meta">${cross >= 0 ? `half at the last position by ${cross === NL ? "the readout" : "L" + cross}` : "never half at the last position"}</div>`;
+    const svg = el("svg", {viewBox: "0 0 220 130", role: "img", "aria-label": `${t.name}: share of the margin by position and depth`});
+    const X = l => 24 + l / NL * 190, Y = v => 104 - (v + 0.1) / 1.1 * 96;
+    el("rect", {x: 24, y: Y(1), width: 190, height: Y(-0.1) - Y(1), rx: 6, fill: "var(--paper)"}, svg);
+    for (const [, lo] of BANDS.slice(1)) el("rect", {x: X(lo) - 0.5, y: Y(1), width: 1, height: Y(-0.1) - Y(1), fill: "var(--wash2)"}, svg);
+    el("rect", {x: 24, y: Y(0) - 0.5, width: 190, height: 1, fill: "var(--wash2)"}, svg);
+    const path = arr => arr.map((v, l) => `${l ? "L" : "M"}${X(l).toFixed(1)},${Y(Math.max(-0.1, Math.min(1, v))).toFixed(1)}`).join("");
+    el("path", {d: path(last) + `L${X(NL)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: "color-mix(in oklch, var(--late) 16%, transparent)"}, svg);
+    el("path", {d: path(tpl), fill: "none", stroke: "var(--ink3)", "stroke-width": 1.4, "stroke-opacity": .6}, svg);
+    el("path", {d: path(q), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.8}, svg);
+    el("path", {d: path(last), fill: "none", stroke: "var(--late)", "stroke-width": 2.2}, svg);
+    if (cross >= 0) el("circle", {cx: X(cross), cy: Y(last[cross]), r: 3, fill: "var(--late)"}, svg);
+    for (const [txt, v] of [["0", 0], ["1", 1]]) { const tt = el("text", {x: 20, y: Y(v) + 4, "text-anchor": "end", fill: "var(--ink3)", "font-size": 10}, svg); tt.textContent = txt; }
+    let lastX = -99;
+    for (const l of [0, ...BANDS.slice(1).map(b => b[1]), NL]) { if (X(l) - lastX < 22) continue; lastX = X(l); const tt = el("text", {x: X(l), y: 122, "text-anchor": "middle", fill: "var(--ink3)", "font-size": 10}, svg); tt.textContent = l === NL ? "out" : "L" + l; }
+    const hit = el("rect", {x: 24, y: 4, width: 190, height: 104, fill: "transparent"}, svg);
+    hit.addEventListener("pointermove", e => { const r = svg.getBoundingClientRect(); const l = Math.max(0, Math.min(NL, Math.round(((e.clientX - r.left) / r.width * 220 - 24) / 190 * NL)));
+      showTip(`<div class="t">${esc(t.name)}, entering ${l === NL ? "the readout" : "L" + l}</div><div class="s">question ${q[l].toFixed(2)} · template ${tpl[l].toFixed(2)} · last ${last[l].toFixed(2)} · start ${f.start[l].toFixed(2)}</div>`, e.clientX, e.clientY); });
+    hit.addEventListener("pointerleave", hideTip);
+    d.appendChild(svg); box.appendChild(d);
+  }
+}
+function heat(g, M, tasks) {
+  g.innerHTML = `<div></div>` + tasks.map(t => `<div class="cl">${SHORT[t.key] || t.key}</div>`).join("");
+  tasks.forEach((a, i) => {
+    g.insertAdjacentHTML("beforeend", `<div class="rl">${esc(a.name.replace(" (IOI)", ""))}</div>`);
+    tasks.forEach((b, j) => {
+      const v = M[i][j];
+      const bg = v >= 0 ? `color-mix(in oklch, var(--late) ${Math.round(Math.min(1, v / 0.75) * 80)}%, var(--paper))`
+                        : `color-mix(in oklab, var(--ink) ${Math.round(Math.min(1, -v / 0.3) * 22)}%, var(--paper))`;
+      const fg = v > 0.45 ? "var(--paper)" : "var(--ink)";
+      const c = document.createElement("div"); c.className = "cell"; c.style.background = bg; c.style.color = fg; c.textContent = v.toFixed(2).replace("-", "−").replace(/^0/, "").replace("−0", "−");
+      c.addEventListener("pointermove", e => showTip(`<div class="t">${esc(a.name)} × ${esc(b.name)}</div><div class="s">centred cosine ${fmt(v)}</div>`, e.clientX, e.clientY));
+      c.addEventListener("pointerleave", hideTip); g.appendChild(c);
+    });
+  });
+}
+const bandName = name => { const b = BANDS.find(x => x[0] === name); return b ? `${name}, L${b[1]}–L${b[2]}` : name; };
+function maps(ov) {
+  const box = $("#maps");
+  for (const k of Object.keys(ov.sims || {})) {
+    const d = document.createElement("div"); d.className = "map";
+    d.innerHTML = `<h3>${esc(bandName(k))}</h3><div class="scroll"><div class="grid10"></div></div>`;
+    box.appendChild(d); heat(d.querySelector(".grid10"), ov.sims[k], ov.tasks);
+  }
+}
+function yesno(ov) {
+  const Y = ov.yesno; if (!Y) { $("#yn").closest(".map").hidden = true; return; }
+  const rows = BANDS.map(b => b[0]).filter(k => Y[k]);
+  $("#ynTitle").textContent = "the yes/no control: the prompts that all answer Yes or No, compared by kind and by answer";
+  $("#yn").innerHTML = `<tr><th>band</th><th>same kind</th><th>other kind</th><th>same answer</th><th>opposite answer</th></tr>` +
+    rows.map(k => { const r = Y[k]; return `<tr><td>${esc(bandName(k))}</td><td>${fmt(r.same_kind)}</td><td>${fmt(r.other_kind)}</td><td>${fmt(r.same_answer)}</td><td>${fmt(r.opposite)}</td></tr>`; }).join("");
+}
+function pca(ov) {
+  const svg = $("#pca"), pts = ov.prompts;
+  const xs = pts.map(p => p.pc[0]), ys = pts.map(p => p.pc[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = v => 40 + (v - x0) / (x1 - x0) * 820, Y = v => 350 - (v - y0) / (y1 - y0) * 320;
+  const t1 = el("text", {x: 860, y: 372, "text-anchor": "end", fill: "var(--ink3)", "font-size": 12}, svg); t1.textContent = `PC1, ${(ov.pca_var[0] * 100).toFixed(0)}% of variance`;
+  const t2 = el("text", {x: 12, y: 20, fill: "var(--ink3)", "font-size": 12}, svg); t2.textContent = `PC2, ${(ov.pca_var[1] * 100).toFixed(0)}%`;
+  const marks = [];
+  for (const p of pts) {
+    const g = el("text", {x: X(p.pc[0]), y: Y(p.pc[1]) + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--ink2)", "data-task": p.task, style: "cursor:default;transition:fill var(--fast) var(--ease),opacity var(--fast) var(--ease)"}, svg);
+    g.textContent = SHORT[p.task] || p.task; marks.push(g);
+    g.addEventListener("pointermove", e => showTip(`<div class="t">${esc(p.q)}</div><div class="s">${esc(p.answer)} over ${esc(p.distractor)} · T ${p.T.toFixed(1)}</div>`, e.clientX, e.clientY));
+    g.addEventListener("pointerleave", hideTip);
+  }
+  const key = $("#pcaKey");
+  const set = task => marks.forEach(m => { const on = !task || m.dataset.task === task; m.setAttribute("fill", task && on ? "var(--late)" : "var(--ink2)"); m.style.opacity = on ? 1 : .22; });
+  for (const t of ov.tasks) {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = `${SHORT[t.key] || t.key} · ${t.name}`; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("pointerenter", () => set(t.key)); b.addEventListener("pointerleave", () => set(key.dataset.sel || null));
+    b.addEventListener("click", () => { const on = key.dataset.sel !== t.key; key.dataset.sel = on ? t.key : ""; key.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false")); if (on) b.setAttribute("aria-pressed", "true"); set(on ? t.key : null); });
+    key.appendChild(b);
+  }
+}
+
+/* ------------------------------------------------------------------ graphs */
+// The explorer: the graph on one canvas, moved like a map (neuron-lens.com's navigator). The view maps the graph's
+// x, y to x · k + tx, y · k + ty on screen. Drag, scroll (full screen) or the arrow keys move it; pinch, ⌘/ctrl-scroll,
+// + and −, a double click or the buttons zoom. A drag let go of while moving coasts, and the view is held over the
+// graph: pulled past it, it gives like a rubber band and springs back. Titles keep one size on screen, each where it
+// touches no mark and no other title, the strongest first; one without room waits for a closer zoom.
+// Two graphs share it: the units (mode "units") and the representations they write (mode "reps").
+const FONT = `"Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif`;
+const CW = 150, ROW = 62, TOP = 80, LEFT_AXIS = 56, BOTTOM = 66, EDGE = 28, TITLE_W = 156, BAND = 120;
+const raw = t => String(t ?? "").replace(/\n/g, "⏎").replace(/ /g, "·") || "∅";
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cubic(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = t => ((ax * t + bx) * t + cx) * t, sy = t => ((ay * t + by) * t + cy) * t, dx = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => { let t = x; for (let i = 0; i < 8; i++) { const e = sx(t) - x; if (Math.abs(e) < 1e-5) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d; } return sy(clamp(t, 0, 1)); };
+}
+const EASE = cubic(.2, 0, 0, 1);
+
+/* Ledger's colours as the page resolves them, and the depth ramp mixed in OKLCH as color-mix does */
+const C = {};
+const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, delin = c => c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+function oklab(hex) {
+  let h = hex.replace("#", "").trim(); if (h.length === 3) h = [...h].map(c => c + c).join("");
+  const n = parseInt(h, 16), [r, g, b] = [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function rgb([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const c = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return `rgb(${c.map(v => Math.round(clamp(delin(clamp(v, 0, 1)), 0, 1) * 255)).join(",")})`;
+}
+function colours() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["paper", "wash", "wash2", "ink", "ink2", "ink3", "deep", "late"]) C[k] = cs.getPropertyValue("--" + k).trim();
+  const A = oklab(C.deep), B = oklab(C.late), ha = Math.atan2(A[2], A[1]), ca = Math.hypot(A[1], A[2]), hb = Math.atan2(B[2], B[1]), cb = Math.hypot(B[1], B[2]);
+  let dh = hb - ha; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
+  C.ramp = Array.from({length: NL + 1}, (_, i) => { const t = i / NL, L = A[0] + (B[0] - A[0]) * t, c = ca + (cb - ca) * t, h = ha + dh * t; return rgb([L, c * Math.cos(h), c * Math.sin(h)]); });
+  C.roots = [C.late, C.deep, C.ink3];
+}
+const rampAt = l => C.ramp[clamp(Math.round(l), 0, NL)];
+
+const S = {graphs: [], g: null, show: 40, unit2rep: new Map(), lensSrc: "real", lensFrame: "R", lensPin: null};
+const X = {
+  view: {k: 1, tx: 0, ty: 0}, anim: null, fling: null, frame: 0, pointers: new Map(), drag: null, pinch: null,
+  hot: null, sel: null, lit: null, litDir: null, hl: null, hlFrom: null, found: null, foundIdx: -1, rings: [], titles: new Map(), moving: false, full: false,
+  W: 0, H: 0, dpr: 1, touched: false, mode: "units", showRelated: true,
+
+  init() {
+    this.stage = $("#stage"); this.cv = $("#cv"); this.ctx = this.cv.getContext("2d"); this.root = $("#ex");
+    colours();
+    new ResizeObserver(() => this.resize()).observe(this.stage);
+    const st = this.stage;
+    st.addEventListener("pointerdown", e => this.down(e));
+    st.addEventListener("pointermove", e => this.move(e));
+    st.addEventListener("pointerup", e => this.up(e));
+    st.addEventListener("pointercancel", e => this.up(e));
+    st.addEventListener("pointerleave", e => { if (!this.pointers.size) { this.setHot(null); hideTip(); } });
+    st.addEventListener("wheel", e => this.wheel(e), {passive: false});
+    st.addEventListener("dblclick", e => { const r = st.getBoundingClientRect(); this.zoomBy(2, e.clientX - r.left, e.clientY - r.top, true); });
+    st.addEventListener("keydown", e => this.key(e));
+    window.addEventListener("keydown", e => { if (this.full && e.target === document.body) this.key(e); });
+    $("#zIn").addEventListener("click", () => this.zoomBy(1.6));
+    $("#zOut").addEventListener("click", () => this.zoomBy(1 / 1.6));
+    $("#zFit").addEventListener("click", () => this.fit(true));
+    $("#full").addEventListener("click", () => this.setFull(!this.full));
+    $("#mode").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b && !b.disabled) this.setMode(b.dataset.mode); });
+    const fi = $("#find"); let ft;
+    fi.addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(() => this.find(fi.value), 140); });
+    fi.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); clearTimeout(ft); if (!this.found || fi.value !== this.findQ) this.find(fi.value); else this.step(e.shiftKey ? -1 : 1); }
+      if (e.key === "Escape") { e.preventDefault(); if (fi.value) { fi.value = ""; this.find(""); } else { fi.blur(); this.stage.focus(); } }
+    });
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+    const restyle = () => { colours(); this.draw(); };
+    dark.addEventListener("change", restyle);
+    new MutationObserver(restyle).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => { this.nodes?.forEach(m => m.t = null); this.place(); this.draw(); });
+  },
+
+  /* ---------------------------------------------------------------- layout */
+  setGraph(g) {
+    this.g = g; this.sel = null; this.lit = null; this.found = null; this.hot = null; this.hl = null; this.hlFrom = null;
+    if (!g.rep && this.mode === "reps") this.mode = "units";
+    this.syncMode();
+    this.root.classList.remove("picked"); $("#find").value = ""; $("#findCount").textContent = ""; this.layout(); this.fit(false);
+  },
+  syncMode() {
+    $("#mode").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.mode === this.mode)); if (b.dataset.mode === "reps") b.disabled = !this.g?.rep; });
+    $("#find").placeholder = this.mode === "reps" ? "Find r12, L27, Paris" : "Find L30 a1918, L27 h4, Paris";
+    exKey();
+  },
+  /** switch graphs, carrying the selection: a representation lights its units; a unit selects its representation */
+  setMode(mode) {
+    if (mode === this.mode || (mode === "reps" && !this.g.rep)) return;
+    const prev = this.sel, prevHl = this.hlFrom; let next = null, hl = null;
+    if (mode === "units" && isRep(prev)) hl = prev;
+    if (mode === "reps" && prev) next = isUnit({k: prev[0]}) ? S.unit2rep.get(prev) : prev === "logit" ? "logit" : prev[0] === "e" ? S.unit2rep.get(prev) : null;
+    if (mode === "reps" && !next && prevHl) next = prevHl;
+    this.mode = mode; this.sel = null; this.lit = null; this.litDir = null; this.found = null; this.hot = null; this.hl = null; this.hlFrom = null;
+    $("#find").value = ""; $("#findCount").textContent = "";
+    this.syncMode(); this.root.classList.remove("picked");
+    if (hl) {
+      const members = this.g.rep.reps.find(r => r.id === hl).members;
+      this.layout(); if (members.some(id => !this.byId.has(id))) { setShow(999); this.layout(); }
+      this.hl = new Set(members); this.hlFrom = hl; this.root.classList.add("picked");
+      detail(null); this.place(); this.fitTo(members.map(id => this.byId.get(id)).filter(Boolean), 1.2);
+    } else {
+      this.layout();
+      if (next && !this.byId.has(next)) { setShow(999); this.layout(); }
+      this.fit(false);
+      if (next && this.byId.has(next)) this.pick(next, true); else { detail(null); this.place(); this.draw(); }
+    }
+    writeHash();
+  },
+  /** column widths by how crowded each position is: groups maps a key to its nodes, all at one position */
+  columns(groups, P, extra = () => 0) {
+    const g = this.g;
+    const content = p => ["q", "instr", "last"].includes(g.roles[p]) || ((g.task === "ioi" || g.set === "free") && g.roles[p] === "prefill");
+    const base = g.roles.map((r, p) => r === "pre" ? (p === 0 ? 0.7 : 0) : content(p) ? 1 : 0.5);
+    const busiest = new Array(P).fill(0);
+    groups.forEach(arr => { busiest[arr[0].p] = Math.max(busiest[arr[0].p], arr.length + extra(arr)); });
+    const w = base.map((b, p) => b === 0 && !busiest[p] ? 0 : Math.max(b || 0.5, Math.min(4.5, busiest[p] * 0.24)));
+    const cum = [0]; for (let p = 0; p < P; p++) cum.push(cum[p] + w[p]);
+    const colX = p => 40 + (cum[p] + w[p] / 2) * CW;
+    this.cols = w.map((wp, p) => ({x0: 40 + cum[p] * CW, x1: 40 + cum[p + 1] * CW, x: colX(p), w: wp, p}));
+    return {w, colX};
+  },
+  layout() { if (this.mode === "reps" && this.g.rep) this.layoutReps(); else this.layoutUnits(); this.finish(); },
+  layoutUnits() {
+    const g = this.g, P = g.toks.length;
+    const units = g.nodes.filter(isUnit).sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+    const keep = new Set(units.slice(0, S.show).map(n => n.id));
+    const nodes = [], groups = new Map();
+    for (const n of g.nodes) {
+      if (isUnit(n) && !keep.has(n.id)) continue;
+      const m = {...n}; nodes.push(m);
+      if (isUnit(m)) { const key = m.p + ":" + m.k + m.l; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(m); }
+    }
+    const {w, colX} = this.columns(groups, P);
+    const Y = this.Y = l => TOP + (NL - l) * ROW;
+    groups.forEach(arr => {
+      arr.sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+      const n0 = arr.length, p = arr[0].p, sp = Math.min(34, w[p] * CW * 0.88 / n0);
+      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = m.k === "a" ? Y(m.l) + 0.42 * ROW : Y(m.l); m.r = 5 + 21 * Math.sqrt(Math.min(1, Math.abs(m.R))); });
+    });
+    for (const m of nodes) {
+      if (m.k === "e") { m.x = colX(m.p); m.y = Y(-1); m.r = 4 + 16 * Math.sqrt(Math.min(1, Math.abs(m.R))); }
+      if (m.k === "s") { m.x = colX(0); m.y = Y(-1); m.r = 15; }
+      if (m.k === "l") { m.x = colX(P - 1); m.y = Y(NL) - 0.15 * ROW; m.r = 18; }
+    }
+    this.nodes = nodes;
+    const byId = new Map(nodes.map(m => [m.id, m]));
+    this.edges = g.edges.filter(([s, d]) => byId.has(s) && byId.has(d)).map(([s, d, f]) => ({s: byId.get(s), d: byId.get(d), f}));
+    this.related = [];
+  },
+  layoutReps() {
+    const g = this.g, R = g.rep, P = g.toks.length, nodeOf = new Map(g.nodes.map(n => [n.id, n]));
+    const Y = this.Y = l => TOP + (NL - l) * ROW;
+    const reps = R.reps.slice().sort((a, b) => b.size - a.size);
+    const keep = new Set(reps.slice(0, S.show).map(r => r.id));
+    const nodes = [], groups = new Map();
+    for (const r of R.reps) {
+      if (!keep.has(r.id)) continue;
+      const ms = r.members.map(id => nodeOf.get(id)).filter(Boolean);
+      const wsum = ms.reduce((a, m) => a + Math.abs(m.R || 0), 0) || 1;
+      const byPos = new Map(); ms.forEach(m => byPos.set(m.p, (byPos.get(m.p) || 0) + Math.abs(m.R || 0)));
+      const p = [...byPos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? r.pos[0];
+      const l = r.kinds.emb ? -1 : ms.reduce((a, m) => a + m.l * Math.abs(m.R || 0), 0) / wsum;
+      const net = ms.reduce((a, m) => a + (m.R || 0), 0);
+      const m = {id: r.id, k: "r", rep: r, p, l, R: net, size: r.size, ms};
+      nodes.push(m);
+      const key = p + ":" + Math.round(l); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(m);
+    }
+    const {w, colX} = this.columns(groups, P);
+    groups.forEach(arr => {
+      arr.sort((a, b) => b.size - a.size);
+      const n0 = arr.length, p = arr[0].p, sp = Math.min(40, w[p] * CW * 0.88 / n0);
+      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = Y(m.l); m.r = 6 + 24 * Math.sqrt(Math.min(1, m.size)); });
+    });
+    // marks of one column at nearby depths push each other aside
+    const byCol = new Map(); nodes.forEach(m => { if (!byCol.has(m.p)) byCol.set(m.p, []); byCol.get(m.p).push(m); });
+    byCol.forEach(arr => {
+      for (let it = 0; it < 80; it++) {
+        let moved = false;
+        for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
+          const a = arr[i], b = arr[j], dx = b.x - a.x, dy = b.y - a.y, need = a.r + b.r + 5;
+          if (Math.abs(dy) >= need || Math.hypot(dx, dy) >= need) continue;
+          const push = (Math.sqrt(need * need - dy * dy) - Math.abs(dx)) / 2 + 0.5, s = dx === 0 ? (i % 2 ? 1 : -1) : Math.sign(dx);
+          a.x -= push * s; b.x += push * s; moved = true;
+        }
+        if (!moved) break;
+      }
+    });
+    nodes.push({id: "logit", k: "l", l: NL, p: P - 1, R: 1, x: colX(P - 1), y: Y(NL) - 0.15 * ROW, r: 18});
+    nodes.push({id: "start", k: "s", l: -1, p: 0, R: null, x: colX(0), y: Y(-1), r: 15});
+    this.nodes = nodes;
+    const byId = new Map(nodes.map(m => [m.id, m]));
+    this.edges = R.edges.filter(e => byId.has(e.src) && byId.has(e.dst)).map(e => ({s: byId.get(e.src), d: byId.get(e.dst), f: e.flow, via: e.via}));
+    this.related = (R.related || []).filter(x => byId.has(x.a) && byId.has(x.b)).map(x => ({a: byId.get(x.a), b: byId.get(x.b), v: x.same, frame: x.frame}));
+  },
+  finish() {
+    const g = this.g, P = g.toks.length, Y = this.Y;
+    this.byId = new Map(this.nodes.map(m => [m.id, m]));
+    this.emax = Math.max(0.02, ...this.edges.map(e => Math.abs(e.f)));
+    this.ups = new Map(); this.downs = new Map();
+    for (const e of this.edges) {
+      if (!this.ups.has(e.d.id)) this.ups.set(e.d.id, []); this.ups.get(e.d.id).push(e);
+      if (!this.downs.has(e.s.id)) this.downs.set(e.s.id, []); this.downs.get(e.s.id).push(e);
+    }
+    const xs = this.nodes.map(m => m.x);
+    this.ext = {x0: Math.min(this.cols[0].x0, ...xs.map(x => x - 30)) - 10, x1: Math.max(this.cols[P - 1].x1, ...xs.map(x => x + 30)) + 10, y0: Y(NL) - 0.9 * ROW, y1: Y(-1) + 0.6 * ROW};
+    let mx = 0; g.res.forEach(r => r.forEach((v, p) => { if (g.roles[p] !== "pre") mx = Math.max(mx, Math.abs(v)); }));
+    this.resMax = mx || 1;
+    this.titles = new Map();
+  },
+
+  /* ---------------------------------------------------------------- the view */
+  area() {
+    let x1 = this.W, y1 = this.H - BOTTOM;
+    if (this.full && this.sel) { if (this.W > 700) x1 = this.W - 364; else y1 = Math.max(y1 * 0.5, this.H * 0.52 - BOTTOM * 0.2); }
+    return {x0: LEFT_AXIS, y0: 0, x1, y1, cx: (LEFT_AXIS + x1) / 2, cy: y1 / 2};
+  },
+  kFit() { const a = this.area(), e = this.ext; return Math.min((a.x1 - a.x0 - 2 * EDGE) / (e.x1 - e.x0), (a.y1 - a.y0 - 2 * EDGE) / (e.y1 - e.y0)); },
+  kMin() { return this.kFit() * 0.9; },
+  kMax() { return 3.2; },
+  bounded(v) {
+    const a = this.area(), e = this.ext;
+    const span = (lo, hi, s0, s1) => { const far = s1 - EDGE - hi * v.k, near = s0 + EDGE - lo * v.k; return [Math.min(far, near), Math.max(far, near)]; };
+    const [tx0, tx1] = span(e.x0, e.x1, a.x0, a.x1), [ty0, ty1] = span(e.y0, e.y1, a.y0, a.y1);
+    return {k: v.k, tx: clamp(v.tx, tx0, tx1), ty: clamp(v.ty, ty0, ty1)};
+  },
+  over(v) { const b = this.bounded(v); return Math.hypot(b.tx - v.tx, b.ty - v.ty); },
+  fit(animate) { const a = this.area(), e = this.ext, k = this.kFit(); this.go({k, tx: a.cx - (e.x0 + e.x1) / 2 * k, ty: a.cy - (e.y0 + e.y1) / 2 * k}, animate); },
+  fitTo(list, cap = 1.5) {
+    if (!list.length) return;
+    const a = this.area(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const m of list) { x0 = Math.min(x0, m.x - m.r - 90); x1 = Math.max(x1, m.x + m.r + 90); y0 = Math.min(y0, m.y - m.r - 60); y1 = Math.max(y1, m.y + m.r + 60); }
+    const k = clamp(Math.min((a.x1 - a.x0) / (x1 - x0), (a.y1 - a.y0) / (y1 - y0), cap), this.kMin(), this.kMax());
+    this.go(this.bounded({k, tx: a.cx - (x0 + x1) / 2 * k, ty: a.cy - (y0 + y1) / 2 * k}), true);
+  },
+  centreOn(m, k) { const a = this.area(); k = clamp(k ?? Math.max(this.view.k, 1.1), this.kMin(), this.kMax()); this.go(this.bounded({k, tx: a.cx - m.x * k, ty: a.cy - m.y * k}), true); },
+  go(to, animate = true) {
+    to = {...to, k: clamp(to.k, this.kMin(), this.kMax())};
+    this.fling = null;
+    if (!animate || reduced()) { this.anim = null; this.view = to; this.stir(); this.draw(); return; }
+    const from = {...this.view}, a = this.area();
+    const c0 = {x: (a.cx - from.tx) / from.k, y: (a.cy - from.ty) / from.k}, c1 = {x: (a.cx - to.tx) / to.k, y: (a.cy - to.ty) / to.k};
+    const far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.min(from.k, to.k) / Math.max(1, Math.hypot(a.x1 - a.x0, a.y1 - a.y0));
+    this.anim = {from, to, c0, c1, t0: performance.now(), dur: 240 * Math.min(2, 1 + 0.75 * far + 0.5 * Math.abs(Math.log(to.k / from.k)))};
+    this.tick();
+  },
+  grab() {
+    if (this.anim) { this.view = this.at(performance.now()); this.anim = null; }
+    this.fling = null;
+  },
+  at(now) {
+    const A = this.anim; if (!A) return this.view;
+    const t = clamp((now - A.t0) / A.dur, 0, 1), e = EASE(t), a = this.area();
+    if (t >= 1) return A.to;
+    const k = A.from.k * (A.to.k / A.from.k) ** e, cx = A.c0.x + (A.c1.x - A.c0.x) * e, cy = A.c0.y + (A.c1.y - A.c0.y) * e;
+    return {k, tx: a.cx - cx * k, ty: a.cy - cy * k};
+  },
+  tick() { if (!this.frame) this.frame = requestAnimationFrame(now => this.stepFrame(now)); },
+  stepFrame(now) {
+    this.frame = 0;
+    if (this.anim) { this.view = this.at(now); if (now - this.anim.t0 >= this.anim.dur) { this.view = this.anim.to; this.anim = null; } this.stir(); }
+    if (this.fling) {
+      const f = this.fling, dt = Math.min(32, now - f.last); f.last = now;
+      const slow = Math.exp(-dt / (this.over(this.view) > 0 ? 40 : 325)); f.vx *= slow; f.vy *= slow;
+      this.view = {...this.view, tx: this.view.tx + f.vx * dt, ty: this.view.ty + f.vy * dt}; this.stir();
+      if (Math.hypot(f.vx, f.vy) < 0.02) { this.fling = null; }
+    }
+    this.rings = this.rings.filter(r => now - r.t0 < 760);
+    this.draw();
+    if (this.anim || this.fling || this.rings.length) this.tick();
+  },
+  stir() { if (!this.moving) { this.moving = true; hideTip(); } clearTimeout(this.restT); this.restT = setTimeout(() => this.rest(), 160); },
+  rest() {
+    this.moving = false; this.place();
+    if (!this.pointers.size && !this.fling && !this.anim && this.over(this.view) > 0.5) this.go(this.bounded(this.view), true);
+    this.draw();
+  },
+  nudge(dx, dy, band = BAND) {
+    const v = this.view, next = {k: v.k, tx: v.tx + dx, ty: v.ty + dy}, was = this.over(v);
+    let to = next;
+    if (reduced()) to = this.bounded(next);
+    else if (this.over(next) > was) {
+      const f = Math.max(0, 1 - was / band) ** 2; to = {k: v.k, tx: v.tx + dx * f, ty: v.ty + dy * f};
+      const pull = this.over(to); if (pull > band) { const h = this.bounded(to); to = {k: v.k, tx: h.tx + (to.tx - h.tx) * band / pull, ty: h.ty + (to.ty - h.ty) * band / pull}; }
+    }
+    this.view = to; this.stir(); this.draw();
+  },
+  zoomBy(f, px, py, animate = true) {
+    const a = this.area(); px ??= a.cx; py ??= a.cy;
+    this.grab(); const v = this.view, k = clamp(v.k * f, this.kMin(), this.kMax());
+    const to = {k, tx: px - (px - v.tx) * k / v.k, ty: py - (py - v.ty) * k / v.k};
+    if (animate) this.go(this.bounded(to), true); else { this.view = to; this.stir(); this.draw(); }
+    this.seen();
+  },
+
+  /* ---------------------------------------------------------------- input */
+  pt(e) { const r = this.stage.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; },
+  down(e) {
+    if (e.button && e.button !== 0) return;
+    const p = this.pt(e); this.stage.setPointerCapture?.(e.pointerId); this.pointers.set(e.pointerId, p); this.grab();
+    if (this.pointers.size === 1) this.drag = {x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, hist: [{...p, t: performance.now()}], node: this.hit(p.x, p.y), type: e.pointerType};
+    else if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2}; this.drag = null; }
+  },
+  move(e) {
+    const p = this.pt(e);
+    if (this.pointers.has(e.pointerId)) {
+      this.pointers.set(e.pointerId, p);
+      if (this.pinch && this.pointers.size >= 2) {
+        const [a, b] = [...this.pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const v = this.view, k = clamp(v.k * d / this.pinch.d, this.kMin() * 0.85, this.kMax());
+        this.view = {k, tx: mx - (this.pinch.mx - v.tx) * k / v.k, ty: my - (this.pinch.my - v.ty) * k / v.k};
+        this.pinch = {d, mx, my}; this.stir(); this.draw(); this.seen(); return;
+      }
+      const D = this.drag; if (!D) return;
+      if (!D.moved && Math.hypot(p.x - D.x0, p.y - D.y0) > 4) { D.moved = true; this.stage.classList.add("grabbing"); this.seen(); }
+      if (D.moved) { this.nudge(p.x - D.x, p.y - D.y); D.x = p.x; D.y = p.y; D.hist.push({...p, t: performance.now()}); if (D.hist.length > 8) D.hist.shift(); }
+      return;
+    }
+    if (e.pointerType === "mouse" && !this.moving) { const m = this.hit(p.x, p.y); this.setHot(m); if (m) tipFor(m, e); else hideTip(); }
+  },
+  up(e) {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.delete(e.pointerId); this.stage.classList.remove("grabbing");
+    if (this.pinch) { if (this.pointers.size < 2) { this.pinch = null; this.drag = null; this.stir(); } return; }
+    const D = this.drag; this.drag = null; if (!D) return;
+    if (!D.moved && e.type === "pointerup") { if (D.node) this.pick(D.node.id); else this.pick(null); return; }
+    const now = performance.now(), h = D.hist.filter(q => now - q.t < 90);
+    if (h.length >= 2 && !reduced()) { const a = h[0], b = h[h.length - 1], dt = Math.max(1, b.t - a.t); const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+      if (Math.hypot(vx, vy) > 0.25) { this.fling = {vx, vy, last: now}; this.tick(); return; } }
+    this.stir();
+  },
+  wheel(e) {
+    const p = this.pt(e);
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); const f = clamp(Math.exp(-e.deltaY * (e.deltaMode ? 0.06 : 0.0045)), 0.6, 1.6); this.zoomBy(f, p.x, p.y, false); return; }
+    if (this.full || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); this.grab(); const s = e.deltaMode ? 16 : 1; this.nudge(-e.deltaX * s, -e.deltaY * s, 48); this.seen(); }
+  },
+  key(e) {
+    if (e.target && e.target.id === "find") return;
+    const k = e.key, step = 110;
+    const pan = (dx, dy) => { e.preventDefault(); this.grab(); this.go(this.bounded({...this.view, tx: this.view.tx + dx, ty: this.view.ty + dy}), true); };
+    if (k === "ArrowLeft") pan(step, 0); else if (k === "ArrowRight") pan(-step, 0); else if (k === "ArrowUp") pan(0, step); else if (k === "ArrowDown") pan(0, -step);
+    else if (k === "+" || k === "=") { e.preventDefault(); this.zoomBy(1.5); }
+    else if (k === "-" || k === "_") { e.preventDefault(); this.zoomBy(1 / 1.5); }
+    else if (k === "0") { e.preventDefault(); this.fit(true); }
+    else if (k === "/" || ((e.metaKey || e.ctrlKey) && k.toLowerCase() === "f" && this.full)) { e.preventDefault(); $("#find").focus(); $("#find").select(); }
+    else if (k === "Escape") {
+      if (this.found) { e.preventDefault(); $("#find").value = ""; this.find(""); }
+      else if (this.lit) { e.preventDefault(); this.reach(null); }
+      else if (this.sel) { e.preventDefault(); this.pick(null); }
+      else if (this.hl) { e.preventDefault(); this.pick(null); }
+      else if (this.full) { e.preventDefault(); this.setFull(false); }
+    }
+  },
+  seen() { if (!this.touched) { this.touched = true; $("#hint").style.opacity = 0; } },
+
+  /* ---------------------------------------------------------------- what is lit */
+  rs(m) { return m.k === "l" ? 0 : Math.max(m.k === "e" ? 2.2 : 2.6, m.r * this.view.k); },
+  sxy(m) { const v = this.view; return [m.x * v.k + v.tx, m.y * v.k + v.ty]; },
+  pillW(m) { this.ctx.font = `600 13px ${FONT}`; return this.ctx.measureText(raw(this.g.answer).replace(/^·/, "")).width + 30; },
+  hit(x, y) {
+    let best = null, bd = Infinity;
+    for (const m of this.nodes) {
+      const [sx, sy] = this.sxy(m);
+      if (m.k === "l") { const w = this.pillW(m); if (Math.abs(x - sx) <= w / 2 && Math.abs(y - sy) <= 14) return m; continue; }
+      if (m.k === "s") { const w = Math.max(20, 30 * this.view.k), h = Math.max(10, 14 * this.view.k); if (Math.abs(x - sx) <= w / 2 && Math.abs(y - sy) <= h / 2) return m; continue; }
+      const r = Math.max(this.rs(m), 7), d = m.k === "a" ? Math.max(Math.abs(x - sx), Math.abs(y - sy)) : Math.hypot(x - sx, y - sy);
+      if (d <= r && d < bd) { bd = d; best = m; }
+    }
+    return best;
+  },
+  setHot(m) { const id = m ? m.id : null; if (id === this.hot) return; this.hot = id; this.draw(); },
+  active() {
+    if (this.lit) return {set: this.lit, lit: true};
+    const id = this.hot ?? this.sel;
+    if (!id) return this.hl ? {set: this.hl, lit: true, hl: true} : null;
+    const set = new Set([id]); (this.ups.get(id) || []).forEach(e => set.add(e.s.id)); (this.downs.get(id) || []).forEach(e => set.add(e.d.id));
+    return {set, id};
+  },
+  node(id) { return id ? (this.mode === "reps" ? this.byId.get(id) : S.g.nodes.find(n => n.id === id)) || null : null; },
+  pick(id, centre = false) {
+    if (!id && !this.sel) { this.hl = null; this.hlFrom = null; }
+    this.sel = id; if (this.lit && (!id || !this.lit.has(id))) { this.lit = null; this.litDir = null; }
+    this.root.classList.toggle("picked", !!id || !!this.hl);
+    detail(this.node(id));
+    writeHash();
+    const m = id && this.byId.get(id);
+    if (m && (centre || (this.full && !this.inView(m)))) this.centreOn(m); else { this.place(); this.draw(); }
+  },
+  inView(m) { const a = this.area(), [x, y] = this.sxy(m); return x > a.x0 + 20 && x < a.x1 - 20 && y > a.y0 + 20 && y < a.y1 - 20; },
+  focus(id) { if (!this.byId.has(id)) return; this.pick(id, true); },
+  reach(dir) {
+    if (!dir || !this.sel) { this.lit = null; this.litDir = null; detail(this.node(this.sel)); this.place(); this.draw(); return; }
+    const map = dir === "up" ? this.ups : this.downs, set = new Set([this.sel]), q = [this.sel];
+    while (q.length) { const id = q.shift(); for (const e of map.get(id) || []) { const o = dir === "up" ? e.s.id : e.d.id; if (!set.has(o)) { set.add(o); q.push(o); } } }
+    this.lit = set; this.litDir = dir; detail(this.node(this.sel));
+    this.fitTo([...set].map(id => this.byId.get(id)).filter(Boolean), Math.max(this.view.k, 0.6));
+  },
+  find(q) {
+    q = q.trim(); this.findQ = $("#find").value;
+    if (!q) { this.found = null; this.foundIdx = -1; $("#findCount").textContent = ""; this.place(); this.draw(); return; }
+    const g = this.g; let test, mm;
+    const words = q.toLowerCase().split(/\s+/);
+    if (this.mode === "reps") {
+      if ((mm = q.match(/^r(\d+)$/i))) test = m => m.id === "r" + mm[1];
+      else if ((mm = q.match(/^l(\d+)$/i))) test = m => m.k === "r" && m.rep.layers.includes(+mm[1]);
+      else test = m => { if (m.k !== "r") return false; const r = m.rep, hay = [...r.reads.R, ...(r.reads.R_low || []), ...r.reads.S].map(x => norm(Array.isArray(x) ? x[0] : x)).join(" ") + " " + r.members.join(" ") + " " + r.pos.map(p => norm(g.toks[p])).join(" "); return words.every(w => hay.includes(w)); };
+    } else {
+      if ((mm = q.match(/^l?(\d+)\s*[·.\s]?\s*([na])(\d+)\s*([+−-])?$/i))) { const [l, k, u, s] = [+mm[1], mm[2].toLowerCase(), +mm[3], mm[4]]; test = m => m.k === k && m.l === l && m.u === u && (!s || (s === "+") === (m.s > 0)); }
+      else if ((mm = q.match(/^([na])(\d+)$/i))) test = m => m.k === mm[1].toLowerCase() && m.u === +mm[2];
+      else if ((mm = q.match(/^l?(\d+)\s*[·.\s]?\s*h(\d+)$/i))) test = m => m.k === "a" && m.l === +mm[1] && m.h === +mm[2];
+      else if ((mm = q.match(/^h(\d+)$/i))) test = m => m.k === "a" && m.h === +mm[1];
+      else if ((mm = q.match(/^l(\d+)$/i))) test = m => isUnit(m) && m.l === +mm[1];
+      else test = m => { const hay = [m.fires, m.writes, m.k === "l" ? "" : g.toks[m.p], ...(m.reads ? Object.values(m.reads).flat() : [])].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); };
+    }
+    const list = this.nodes.filter(m => m.k !== "s" && m.k !== "l" && test(m)).sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+    this.found = new Set(list.map(m => m.id)); this.foundList = list; this.foundIdx = -1;
+    $("#findCount").textContent = list.length ? `${list.length} found` : "none here";
+    const now = performance.now(); this.rings = list.slice(0, 40).map(m => ({id: m.id, t0: now}));
+    if (list.length) this.fitTo(list); this.place(); this.tick();
+  },
+  step(d) {
+    if (!this.foundList || !this.foundList.length) return;
+    this.foundIdx = (this.foundIdx + d + this.foundList.length) % this.foundList.length;
+    const m = this.foundList[this.foundIdx]; $("#findCount").textContent = `${this.foundIdx + 1} of ${this.foundList.length}`;
+    this.rings = [{id: m.id, t0: performance.now()}]; this.pick(m.id, true);
+  },
+
+  /* ---------------------------------------------------------------- titles */
+  title(m) {
+    if (m.t) return m.t;
+    let id, label;
+    if (isUnit(m)) { id = m.name || `L${m.l} ${m.k}${m.u}`; label = (m.l >= MOTOR ? m.writes : m.fires) || ""; }
+    else if (m.k === "e") { id = `token ${raw(this.g.toks[m.p])}`; label = "says " + (m.reads?.write_R_z || []).slice(0, 3).map(short).join("  "); }
+    else if (m.k === "r") { const t = repTitle(m.rep, this.g); id = t.id; label = t.label; }
+    else return null;
+    const cut = label.indexOf(" ("); if (cut > 14) label = label.slice(0, cut);
+    const ctx = this.ctx; ctx.font = `500 12px ${FONT}`;
+    const lines = []; let line = "";
+    for (const word of label.split(/(\s+)/)) {
+      if (!word) continue;
+      const tryl = line + word;
+      if (ctx.measureText(tryl.trim()).width <= TITLE_W - 12 || !line.trim()) { line = tryl; if (ctx.measureText(line.trim()).width > TITLE_W - 12) { let s = line.trim(); while (s && ctx.measureText(s).width > TITLE_W - 12) s = s.slice(0, -1); lines.push(s); line = ""; } }
+      else { lines.push(line.trim()); line = word.trimStart(); }
+      if (lines.length === 2) break;
+    }
+    if (lines.length < 2 && line.trim()) lines.push(line.trim());
+    if (lines.length === 2 && label.length > lines.join(" ").length + 1) { let s = lines[1]; while (s && ctx.measureText(s + "…").width > TITLE_W - 12) s = s.slice(0, -1); lines[1] = s + "…"; }
+    ctx.font = `600 11px ${FONT}`; let w = ctx.measureText(id).width; ctx.font = `500 12px ${FONT}`;
+    for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+    return (m.t = {id, lines, w: Math.min(TITLE_W, w + 12), h: 8 + 14 + lines.length * 15});
+  },
+  place() {
+    if (!this.nodes) return;
+    const a = this.area(), act = this.active(), boxes = [], tboxes = [], out = new Map();
+    const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+    const vis = [];
+    for (const m of this.nodes) { const [x, y] = this.sxy(m); if (x < a.x0 - 60 || x > a.x1 + 60 || y < a.y0 - 60 || y > a.y1 + 60) continue; vis.push(m);
+      const r = m.k === "l" ? 14 : this.rs(m) + 2, w = m.k === "l" ? this.pillW(m) / 2 : r; boxes.push([x - w, y - r, x + w, y + r]); }
+    const allowed = m => (!this.found || this.found.has(m.id)) && (!act || !act.lit || act.set.has(m.id));
+    // a token's title is its column's label, so it gets one only when picked or pointed at
+    const order = vis.filter(m => isUnit(m) || (m.k === "r" && !m.rep.kinds.emb) || ((m.k === "e" || (m.k === "r" && m.rep.kinds.emb)) && (m.id === this.sel || m.id === this.hot))).filter(allowed)
+      .sort((p, q) => (q.id === this.sel) - (p.id === this.sel) || (q.id === this.hot) - (p.id === this.hot) || Math.abs(q.k === "r" ? q.size : q.R) - Math.abs(p.k === "r" ? p.size : p.R));
+    for (const m of order) {
+      const t = this.title(m); if (!t) continue;
+      const [x, y] = this.sxy(m), r = this.rs(m), g = 4;
+      const sides = [["below", [x - t.w / 2, y + r + g, x + t.w / 2, y + r + g + t.h]], ["above", [x - t.w / 2, y - r - g - t.h, x + t.w / 2, y - r - g]],
+        ["right", [x + r + g, y - t.h / 2, x + r + g + t.w, y + t.h / 2]], ["left", [x - r - g - t.w, y - t.h / 2, x - r - g, y + t.h / 2]]];
+      const inside = b => b[0] >= a.x0 && b[2] <= a.x1 && b[1] >= a.y0 && b[3] <= a.y1;
+      // the node picked or pointed at always gets its title: it gives way only to titles, never to marks
+      const first = m.id === this.sel || m.id === this.hot;
+      let ok = sides.find(([, b]) => inside(b) && !boxes.some(o => meets(o, b)) && !tboxes.some(o => meets(o, b)));
+      if (!ok && first) ok = sides.find(([, b]) => inside(b) && !tboxes.some(o => meets(o, b))) || sides.find(([, b]) => inside(b)) || sides[0];
+      if (!ok) continue; out.set(m.id, ok[0]); tboxes.push(ok[1]);
+    }
+    this.titles = out;
+  },
+
+  /* ---------------------------------------------------------------- drawing */
+  resize() {
+    const W = this.stage.clientWidth, H = this.stage.clientHeight; if (!W || !H) return;
+    const first = !this.W, centre = this.W ? {x: (this.area().cx - this.view.tx) / this.view.k, y: (this.area().cy - this.view.ty) / this.view.k} : null;
+    this.W = W; this.H = H; this.dpr = window.devicePixelRatio || 1;
+    this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
+    if (!this.g) return;
+    if (first || this.refit) { this.refit = false; this.fit(false); }
+    else { const a = this.area(), k = clamp(this.view.k, this.kMin(), this.kMax()); this.view = this.bounded({k, tx: a.cx - centre.x * k, ty: a.cy - centre.y * k}); }
+    this.place(); this.draw();
+  },
+  shape(ctx, m, x, y, r) {
+    ctx.beginPath();
+    if (m.k === "a" && !m.delta) { const q = r * 1.18; ctx.moveTo(x, y - q); ctx.lineTo(x + q, y); ctx.lineTo(x, y + q); ctx.lineTo(x - q, y); ctx.closePath(); }
+    else if (m.k === "a") ctx.roundRect(x - r, y - r, 2 * r, 2 * r, Math.min(5, r * 0.4));
+    else ctx.arc(x, y, r, 0, Math.PI * 2);
+  },
+  draw() {
+    const ctx = this.ctx, g = this.g; if (!ctx || !g || !this.W) return;
+    const W = this.W, H = this.H, v = this.view, Y = this.Y, now = performance.now();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const bg = this.full ? C.paper : C.wash, alt = this.full ? C.wash : C.paper;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const sx = x => x * v.k + v.tx, sy = y => y * v.k + v.ty;
+    const act = this.active(), F = this.found, reps = this.mode === "reps";
+    // bands, alternately washed
+    BANDS.forEach(([, lo, hi], i) => { if (i % 2) { ctx.globalAlpha = this.full ? 0.7 : 0.55; ctx.fillStyle = alt; const y0 = sy(Y(hi) - 0.5 * ROW), y1 = sy(Y(lo) + 0.5 * ROW); ctx.fillRect(sx(this.ext.x0), y0, (this.ext.x1 - this.ext.x0) * v.k, y1 - y0); } });
+    ctx.globalAlpha = 1;
+    // where the margin sits: the residual's relevance entering each layer, by position
+    for (let l = 0; l < g.res.length; l++) {
+      const y0 = sy(Y(l) + 0.08 * ROW), y1 = sy(Y(l - 1) - 0.08 * ROW); if (y1 < 0 || y0 > H) continue;
+      for (const c of this.cols) {
+        if (!c.w || g.roles[c.p] === "pre") continue; const val = g.res[l][c.p]; if (Math.abs(val) < 0.01) continue;
+        const x0 = sx(c.x0) + 1, x1 = sx(c.x1) - 1; if (x1 < 0 || x0 > W) continue;
+        ctx.globalAlpha = Math.min(1, Math.abs(val) / this.resMax) * (val > 0 ? 0.24 : 0.14) * (reps ? 0.6 : 1); ctx.fillStyle = val > 0 ? C.late : C.ink3;
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const zoomW = clamp(v.k / Math.max(1e-6, this.kFit()), 1, 1.9);
+    ctx.lineCap = "round";
+    // related representations: similar writes, not the same; undirected, dotted, grey where opposite
+    if (reps && this.related.length) {
+      const relHot = x => act && !act.lit ? (x.a.id === act.id || x.b.id === act.id) : act && act.lit ? act.set.has(x.a.id) && act.set.has(x.b.id) : false;
+      for (const x of this.related) {
+        const hot = relHot(x); if (!this.showRelated && !hot) continue;
+        const [x1, y1] = this.sxy(x.a), [x2, y2] = this.sxy(x.b);
+        if (Math.max(x1, x2) < 0 || Math.min(x1, x2) > W || Math.max(y1, y2) < -40 || Math.min(y1, y2) > H + 40) continue;
+        const s = clamp((Math.abs(x.v) - 0.15) / 0.35, 0.1, 1);
+        ctx.globalAlpha = hot ? 0.35 + 0.5 * s : act ? 0.025 : 0.06 + 0.14 * s;
+        if (F) ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.03);
+        ctx.strokeStyle = x.v >= 0 ? C.ink2 : C.ink3; ctx.lineWidth = (hot ? 1.4 : 1) * zoomW;
+        ctx.setLineDash(x.v >= 0 ? [1.5 * zoomW, 4 * zoomW] : [6 * zoomW, 4 * zoomW]);
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, bow = 0.18;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx - (y2 - y1) * bow, my + (x2 - x1) * bow, x2, y2); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    // links: as heavy as their flow, in the depth colour of their source, grey and dashed where they push against
+    const hotEdge = e => act ? (act.lit ? act.set.has(e.s.id) && act.set.has(e.d.id) : e.s.id === act.id || e.d.id === act.id) : true;
+    const sorted = this.edges.slice().sort((p, q) => Math.abs(p.f) - Math.abs(q.f));
+    for (const e of sorted) {
+      const [x1, y1] = this.sxy(e.s), [x2, y2] = this.sxy(e.d);
+      if (Math.max(x1, x2) < 0 || Math.min(x1, x2) > W || Math.max(y1, y2) < -40 || Math.min(y1, y2) > H + 40) continue;
+      const s = Math.abs(e.f) / this.emax, hot = hotEdge(e);
+      let alpha = 0.1 + 0.5 * s;
+      if (act) alpha = hot ? 0.35 + 0.6 * s : 0.03;
+      if (F && !(F.has(e.s.id) && F.has(e.d.id))) alpha = Math.min(alpha, 0.03);
+      ctx.globalAlpha = alpha; ctx.lineWidth = (0.5 + 3.8 * Math.sqrt(s)) * zoomW * (act && hot ? 1.2 : 1);
+      ctx.strokeStyle = e.f >= 0 ? rampAt(e.s.l) : C.ink3;
+      ctx.setLineDash(e.f >= 0 ? [] : [3 * zoomW, 3 * zoomW]);
+      const bend = Math.max(24, (y1 - y2) * 0.45);
+      // within one column a link would run through the marks between its ends: it arcs out to the side instead
+      const side = Math.abs(x2 - x1) < 24 ? Math.min(160, 0.32 * Math.abs(y1 - y2)) * (e.f >= 0 ? 1 : -1) : 0;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + side, y1 - bend, x2 + side, y2 + bend, x2, y2); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // marks
+    const faded = m => (act && !act.set.has(m.id)) || (F && !F.has(m.id) && m.k !== "l");
+    for (const m of this.nodes) {
+      const [x, y] = this.sxy(m); if (x < -60 || x > W + 60 || y < -40 || y > H + 40) continue;
+      const r = this.rs(m), dim = faded(m);
+      if (m.k === "l") {
+        const w = this.pillW(m); ctx.globalAlpha = dim ? 0.3 : 1; ctx.fillStyle = C.ink; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 14, w, 28, 14); ctx.fill();
+        ctx.fillStyle = C.paper; ctx.font = `600 13px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(raw(g.answer).replace(/^·/, ""), x, y + 0.5); continue;
+      }
+      if (m.k === "s") { const w = Math.max(20, 30 * v.k), h = Math.max(10, 14 * v.k); ctx.globalAlpha = dim ? 0.12 : 0.45; ctx.fillStyle = C.ink3; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); continue; }
+      if (m.k === "r") {
+        // a disc of its roots: question cyan, template violet, start grey
+        const ro = m.rep.roots.map(v => Math.max(0, v)), tot = ro.reduce((a, b) => a + b, 0) || 1;
+        let a0 = -Math.PI / 2;
+        ctx.globalAlpha = dim ? 0.16 : 0.92;
+        ro.forEach((v, i) => { if (v <= 0) return; const a1 = a0 + v / tot * Math.PI * 2; ctx.fillStyle = C.roots[i]; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill(); a0 = a1; });
+        if (m.R < 0) { ctx.globalAlpha = dim ? 0.2 : 1; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.setLineDash([3, 2.5]); ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+        if (m.rep.kinds.emb) { ctx.globalAlpha = dim ? 0.2 : 0.9; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, r * 0.28), 0, Math.PI * 2); ctx.fill(); }
+      } else {
+        const neg = m.R < 0;
+        ctx.fillStyle = m.k === "e" ? C.ink3 : neg ? C.ink3 : rampAt(m.l);
+        ctx.globalAlpha = (dim ? 0.16 : 1) * (m.k === "e" ? 0.75 : neg ? 0.6 : 0.95);
+        this.shape(ctx, m, x, y, r); ctx.fill();
+      }
+      if (m.id === this.sel || m.id === this.hot) {
+        ctx.globalAlpha = 1; ctx.strokeStyle = m.id === this.sel ? C.ink : C.ink2; ctx.lineWidth = m.id === this.sel ? 2 : 1.5;
+        this.shape(ctx, m, x, y, r + 3); ctx.stroke();
+      }
+    }
+    // what Find found rings once
+    for (const ring of this.rings) {
+      const m = this.byId.get(ring.id); if (!m) continue; const t = (now - ring.t0) / 760, e = EASE(clamp(t, 0, 1)), [x, y] = this.sxy(m);
+      ctx.globalAlpha = 1 - e; ctx.strokeStyle = C.late; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, this.rs(m) + 4 + 18 * e, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // titles, on the tip's glass
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    for (const [id, side] of this.titles) {
+      const m = this.byId.get(id); if (!m || faded(m)) continue;
+      const t = this.title(m), [x, y] = this.sxy(m), r = this.rs(m), gp = 4;
+      const [bx, by] = side === "below" ? [x - t.w / 2, y + r + gp] : side === "above" ? [x - t.w / 2, y - r - gp - t.h] : side === "right" ? [x + r + gp, y - t.h / 2] : [x - r - gp - t.w, y - t.h / 2];
+      ctx.globalAlpha = 0.86; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.roundRect(bx, by, t.w, t.h, 6); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.font = `600 11px ${FONT}`; ctx.fillStyle = m.R < 0 ? C.ink3 : C.ink2; ctx.fillText(t.id, bx + 6, by + 15);
+      ctx.font = `500 12px ${FONT}`; ctx.fillStyle = C.ink; t.lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 30 + i * 15));
+    }
+    // the depth axis down the left (softmax-attention layers in bold), and the prompt's tokens along the foot
+    ctx.globalAlpha = 0.94; ctx.fillStyle = bg; ctx.fillRect(0, 0, LEFT_AXIS, H - BOTTOM); ctx.fillRect(0, H - BOTTOM, W, BOTTOM); ctx.globalAlpha = 1;
+    const rowPx = ROW * v.k, every = rowPx >= 15 ? 1 : rowPx >= 6 ? 4 : 0;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const marks = new Set([0, ...BANDS.slice(1).map(b => b[1]), NL - 1]); if (every) for (let l = every === 4 ? 3 : 0; l < NL; l += every) marks.add(l);
+    let lastY = Infinity;
+    [...marks].sort((a, b) => a - b).forEach(l => { const y = sy(Y(l)); if (y < 8 || y > H - BOTTOM - 8 || Math.abs(lastY - y) < 12) return; lastY = y;
+      ctx.font = `${softmaxLayer(l) ? 700 : 500} 11px ${FONT}`; ctx.fillStyle = softmaxLayer(l) ? C.ink2 : C.ink3; ctx.fillText("L" + l, LEFT_AXIS - 8, y); });
+    ctx.font = `500 11px ${FONT}`; ctx.fillStyle = C.ink3;
+    { const y = sy(Y(-1)); if (y > 8 && y < H - BOTTOM - 4) ctx.fillText("emb", LEFT_AXIS - 8, y); }
+    for (const [name, lo, hi] of BANDS) {
+      const y0 = clamp(sy(Y(hi)), 0, H - BOTTOM), y1 = clamp(sy(Y(lo)), 0, H - BOTTOM); if (y1 - y0 < 40) continue;
+      ctx.save(); ctx.translate(14, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillStyle = C.ink3; ctx.fillText(name, 0, 0); ctx.restore();
+    }
+    const content = p => ["q", "instr", "last"].includes(g.roles[p]) || ((g.task === "ioi" || g.set === "free") && g.roles[p] === "prefill");
+    const hotP = (this.hot && this.byId.get(this.hot)) || (this.sel && this.byId.get(this.sel));
+    const hotPs = hotP ? new Set(hotP.k === "r" ? hotP.rep.pos : [hotP.p]) : new Set();
+    ctx.save(); ctx.beginPath(); ctx.rect(LEFT_AXIS, H - BOTTOM, W - LEFT_AXIS, BOTTOM); ctx.clip();
+    for (const c of this.cols) {
+      if (!c.w) continue; const x = sx(c.x), cw = (c.x1 - c.x0) * v.k; if (x < LEFT_AXIS - 20 || x > W + 20) continue;
+      const last = g.roles[c.p] === "last"; if (cw < 7 && !last) continue;
+      let lab = c.p === 0 ? "start" : raw(g.toks[c.p]); if (lab.length > 14) lab = lab.slice(0, 13) + "…";
+      ctx.save(); ctx.translate(x, H - BOTTOM + 10); ctx.rotate(cw > 70 ? 0 : -0.62);
+      ctx.textAlign = cw > 70 ? "center" : "right"; ctx.textBaseline = "top";
+      const hp = hotPs.has(c.p);
+      ctx.font = `${last || hp ? 600 : 500} 12px ${FONT}`; ctx.fillStyle = content(c.p) || hp ? C.ink : C.ink3;
+      ctx.fillText(lab, cw > 70 ? 0 : 4, 0); ctx.restore();
+    }
+    ctx.restore();
+    if (this.full) { ctx.font = `500 12px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = C.ink3; ctx.fillText(`Qwen3.5-9B · ${reps ? "representations" : "units"} · traced with neuron-lens`, LEFT_AXIS + 10, 10); }
+  },
+
+  setFull(on) {
+    this.full = on; this.root.classList.toggle("full", on);
+    document.documentElement.style.overflow = on ? "hidden" : "";
+    const b = $("#full");
+    b.innerHTML = on ? `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span>` : `<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span>`;
+    b.setAttribute("aria-label", on ? "Close full screen" : "Full screen");
+    this.refit = true; this.titles = new Map();
+    if (on) { writeHash(); this.stage.focus({preventScroll: true}); } else { clearHash(); this.root.scrollIntoView({block: "nearest"}); }
+    requestAnimationFrame(() => this.resize());
+  },
+};
+
+/** a representation's title: its id and depth, and what it says (R) or, where the R read is flat, reads like (S) */
+function repTitle(r, g) {
+  const where = r.kinds.emb ? "token" : span(r.layers);
+  const n = r.members.length;
+  if (r.kinds.emb) return {id: `${r.id} · token`, label: [...new Set(r.pos.map(p => short(g.toks[p])))].join("  ")};
+  const flat = !r.reads.R.length || r.reads.R[0][1] < 0.02, low = r.reads.R_low && r.reads.R_low.length;
+  const tok = x => short(Array.isArray(x) ? x[0] : x);
+  const [pre, list] = !flat ? ["", r.reads.R] : low ? ["lowers ", r.reads.R_low] : ["like ", r.reads.S];
+  return {id: `${r.id} · ${where} · ${n} unit${n > 1 ? "s" : ""}`, label: pre + list.slice(0, 3).map(tok).join("  ")};
+}
+function repLabel(r, g) { const t = repTitle(r, g); return `${r.id} ${t.label}`; }
+function exKey() {
+  const k = $("#exKey");
+  if (X.mode === "reps") k.innerHTML = `<span><i class="dot" style="background:var(--late)"></i>from the question</span><span><i class="dot" style="background:var(--deep)"></i>from the template</span><span><i class="dot" style="background:var(--ink3)"></i>from the template's first tokens</span>
+    <span class="meta">a disc's slices: where its relevance comes from · dashed ring: its units push against the answer on net · white centre: a token · dotted links: related, not the same (long dashes: opposite)</span>
+    <button class="chip" id="relToggle" aria-pressed="${X.showRelated}">Related links</button>`;
+  else k.innerHTML = `<span><i class="dot" style="background:var(--tint)"></i>MLP neuron</span><span><i class="sq" style="background:var(--tint)"></i>DeltaNet attention neuron</span><span><i class="dm" style="background:var(--tint)"></i>softmax attention neuron</span><span><i style="background:var(--ink3)"></i>pushes against</span><span class="meta">colour: depth · bold layer numbers: softmax attention</span>`;
+  const t = $("#relToggle"); if (t) t.addEventListener("click", () => { X.showRelated = !X.showRelated; t.setAttribute("aria-pressed", String(X.showRelated)); X.draw(); });
+}
+
+/* the address: a plain #name opens a graph full screen, and a node in it (#ioi-00-a29-1918-32, #ioi-00-r12) */
+const slug = g => g.key.replace(/_/g, "-");
+function writeHash() {
+  if (!X.full || !S.g) return;
+  const h = "#" + slug(S.g) + (X.sel ? "-" + X.sel.replace(/\./g, "-") : X.mode === "reps" ? "-reps" : "");
+  if (location.hash !== h) try { history.replaceState(null, "", h); } catch (e) {}
+}
+function clearHash() { if (location.hash) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+function readHash() {
+  const h = decodeURIComponent(location.hash.slice(1)); if (!h) return false;
+  const i = S.graphs.map((g, i) => [slug(g), i]).sort((a, b) => b[0].length - a[0].length).find(([s]) => h === s || h.startsWith(s + "-"));
+  if (!i) return false;
+  const [s, idx] = i; if (S.g !== S.graphs[idx]) select(idx);
+  if (!X.full) X.setFull(true);
+  const rest = h.slice(s.length + 1);
+  if (rest === "reps") X.setMode("reps");
+  else if (rest) setTimeout(() => goTo(rest.replace(/-/g, ".")), 60);
+  return true;
+}
+
+function setShow(n) { S.show = n; $("#show").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.n === n))); }
+/** go to a node of the graph, in whichever view holds it, showing every node if it isn't among those shown */
+function goTo(id) {
+  if (!id) return;
+  const want = isRep(id) ? "reps" : (isUnit({k: id[0]}) || /^e\d+$/.test(id)) ? "units" : X.mode;
+  if (want !== X.mode) X.setMode(want);
+  if (!X.byId.has(id)) { setShow(999); X.layout(); }
+  X.focus(id);
+}
+
+const SETS = [["constrained", "Asked for one word"], ["order", "Tallest or told last"], ["free", "Free answers"]];
+function picker(gs) {
+  const box = $("#picker"), counts = {};
+  gs.forEach(g => { const k = g.set + g.name; counts[k] = (counts[k] || 0) + 1; });
+  const orderLabel = g => (g.q.startsWith("Tom") ? "told in order, " : "swapped, ") + (g.q.split("Who is the ")[1] || "").replace("?", "");
+  const label = g => g.set === "order" ? orderLabel(g) : counts[g.set + g.name] > 1 ? `${g.name}: ${g.answer.trim()}${g.T < 0 ? " (T < 0)" : ""}` : g.name + (g.T < 0 ? " (T < 0)" : "");
+  for (const [set, title] of SETS) {
+    const idx = gs.map((g, i) => [g, i]).filter(([g]) => g.set === set); if (!idx.length) continue;
+    const row = document.createElement("div"); row.className = "row"; row.innerHTML = `<div class="lab">${title}</div>`;
+    const og = document.createElement("optgroup"); og.label = title;
+    for (const [g, i] of idx) {
+      const b = document.createElement("button"); b.className = "chip"; b.textContent = label(g); b.dataset.i = i; b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => select(i)); row.appendChild(b);
+      const o = document.createElement("option"); o.value = i; o.textContent = label(g); og.appendChild(o);
+    }
+    box.appendChild(row); $("#fsPick").appendChild(og);
+  }
+  $("#fsPick").addEventListener("change", e => { select(+e.target.value); writeHash(); });
+  const seg = $("#show");
+  for (const [n, lab] of [[25, "25"], [40, "40"], [80, "80"], [999, "all"]]) {
+    const b = document.createElement("button"); b.textContent = lab; b.dataset.n = n; b.setAttribute("aria-pressed", String(n === S.show)); b.setAttribute("aria-label", `Show the ${lab} most relevant nodes`);
+    b.addEventListener("click", () => { setShow(n); const sel = X.sel; X.layout(); X.fit(true); if (sel && X.byId.has(sel)) X.pick(sel); else X.pick(null); });
+    seg.appendChild(b);
+  }
+  $("#graphsTitle").textContent = `${gs.length} traced prompts`;
+}
+function select(i) {
+  S.g = S.graphs[i];
+  document.querySelectorAll("#picker .chip").forEach(c => c.setAttribute("aria-pressed", String(+c.dataset.i === i)));
+  $("#fsPick").value = i;
+  const g = S.g;
+  S.unit2rep = new Map(); if (g.rep) for (const r of g.rep.reps) for (const m of r.members) S.unit2rep.set(m, r.id);
+  const top = g.top.map(([t, p]) => `${vis(t)} ${(p * 100).toFixed(0)}%`).join(" · ");
+  const ln = g.nodes.find(n => n.k === "l");
+  const cover = ln && ln.ik != null ? ` · the kept units supply ${(ln.ik * 100).toFixed(0)}% of the answer's direct inflow` : "";
+  const neg = g.T < 0 ? ` <span class="meta">T is negative: the model prefers ${vis(g.distractor)}, so coloured units push toward ${vis(g.distractor)} and grey ones toward ${vis(g.answer)}.</span>` : "";
+  const said = g.set === "free" ? g.toks.filter((_, p) => g.roles[p] === "prefill" || (g.roles[p] === "last" && g.roles.includes("prefill"))).join("") : "";
+  const opening = g.set === "free" ? `Its reply up to the answer: “${esc(said)}”` : `Reply begins “${esc(g.prefill)}”`;
+  const repLine = g.rep ? ` · ${g.rep.n_units} units write ${g.rep.n_reps} representations` : "";
+  $("#prompt").innerHTML = `<div class="q">${esc(g.q + g.instr)}</div><div class="small ans">${opening} · traced: <b>${vis(g.answer)}</b> over ${vis(g.distractor)} · T = ${g.T.toFixed(2)} · the model's top tokens: ${top}${cover}${repLine}</div>${neg}`;
+  $("#fsQ").innerHTML = `${esc(g.q)} <b>${vis(g.answer)}</b> over ${vis(g.distractor)}, T ${g.T.toFixed(1)}`;
+  ablation(g); qkCard(g); note(g); X.setGraph(g); detail(null);
+  S.lensPin = null; lensView();
+  try { localStorage.setItem("tc-graph", g.key); } catch (e) {}
+}
+function note(g) {
+  const text = NOTES[g.key] || "";
+  $("#noteCard").hidden = !text;
+  const ids = new Set([...g.nodes.map(n => n.id), ...(g.rep ? g.rep.reps.map(r => r.id) : [])]);
+  const html = esc(text).replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_, id, lab) =>
+    ids.has(id) ? `<button class="unit" data-id="${id}">${lab}</button>` : `<span class="unit missing">${lab}</span>`);
+  $("#note").innerHTML = html;
+  $("#note").querySelectorAll("button.unit").forEach(b => {
+    b.addEventListener("click", () => { goTo(b.dataset.id); X.stage.scrollIntoView({behavior: reduced() ? "auto" : "smooth", block: "nearest"}); });
+    b.addEventListener("pointerenter", () => X.setHot(X.byId.get(b.dataset.id) || null)); b.addEventListener("pointerleave", () => X.setHot(null));
+  });
+}
+function ablation(g) {
+  const a = g.ablate, box = $("#ablate");
+  box.hidden = !a; if (!a) { box.innerHTML = ""; return; }
+  const mean = xs => xs && xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : (xs ?? NaN);
+  const groups = a.groups.map(x => ({...x, rnd: x.random_T ? mean(x.random_T) : x.random}));
+  const T = g.T, m = Math.max(Math.abs(T), ...groups.map(x => Math.abs(x.T)), ...groups.map(x => Math.abs(x.rnd)));
+  const w = v => Math.max(0, v) / m * 100;
+  const r = a.r_alone ?? a.r;
+  box.innerHTML = `<h3>remove the most relevant units</h3><div class="abl">
+    <div class="r meta"><span></span><span>T after (tint) · random units (grey)</span><span>T</span><span>says</span></div>
+    <div class="r"><span class="meta">none</span><div class="bar"><span style="width:${w(T)}%"></span></div><span>${T.toFixed(1)}</span><span>${vis(g.top[0][0])}</span></div>` +
+    groups.map(x => `<div class="r"><span class="meta">top ${x.k}</span><div class="bar"><span class="rnd" style="width:${w(x.rnd)}%"></span><span style="width:${w(x.T)}%"></span></div><span>${x.T.toFixed(1)}</span><span>${vis(x.top)}</span></div>`).join("") +
+    `</div><p class="meta">Random units, mean of ${groups[0]?.random_T?.length || 1}: ${groups.map(x => x.rnd.toFixed(1)).join(", ")}. ${a.negative ? `Removing the ${a.negative.k} most negative units instead: T ${a.negative.T.toFixed(1)}.` : ""} ${r != null ? `One at a time, a unit's effect and its relevance correlate at r = ${fmt(r)} over the top ${a.alone ? a.alone.length : 16}.` : ""}</p>`;
+}
+/** the softmax heads whose QK split is known: why each looks at the answer's position, not the distractor's */
+function qkCard(g) {
+  const box = $("#qkCard"), Q = g.qk || [];
+  box.hidden = !Q.length; if (!Q.length) { box.innerHTML = ""; return; }
+  const rows = Q.map(q => {
+    const [l, h, p] = q.head.slice(1).split(".").map(Number);
+    const top = g.nodes.filter(n => n.k === "a" && n.l === l && n.h === h && n.p === p).sort((a, b) => Math.abs(b.R) - Math.abs(a.R))[0];
+    return `<div class="it${top ? " go" : ""}"${top ? ` data-go="${top.id}"` : ""}><span class="v">${fmt(q.margin)}</span><span class="w">L${l} h${h} looks at ${vis(g.toks[q.pos_a])} ${q.A_a.toFixed(2)}, not ${vis(g.toks[q.pos_b])} ${q.A_b.toFixed(2)}<span class="meta">${esc(q.writes || "")}</span></span></div>`;
+  }).join("");
+  box.innerHTML = `<h3>softmax heads at the last position: why they look where they do</h3><div class="list">${rows}</div><p class="meta">Score margin between the two positions; click for the head's most relevant attention neuron, whose card splits the margin over the query and the keys.</p>`;
+}
+box_go("#qkCard");
+function box_go(sel) { $(sel).addEventListener("click", e => { const go = e.target.closest("[data-go]"); if (go) goTo(go.dataset.go); }); }
+
+function name(n) {
+  if (!n) return "";
+  if (isUnit(n)) return n.name || `L${n.l} ${n.k}${n.u}`;
+  if (n.k === "e") return `token`;
+  if (n.k === "s") return `template start`;
+  if (n.k === "r") return n.id;
+  return `the answer`;
+}
+function at(n) { const g = S.g; return n.k === "s" ? "the first template tokens" : n.k === "l" ? "" : n.k === "r" ? "" : `at ${vis(g.toks[n.p])}`; }
+function tipFor(n, e) {
+  const g = S.g;
+  let s = n.R != null && n.k !== "r" ? `relevance ${fmt(n.R)} of T` : n.k === "s" ? "every unit at those positions, pooled" : "";
+  if (n.k === "n") s += ` · ${esc(n.fires)}`;
+  if (n.k === "a") s += ` · ${n.delta ? "DeltaNet" : "softmax"} h${n.h} reads ${n.look.map(([q, v]) => vis(g.toks[q]) + " " + v.toFixed(2)).join(", ")}`;
+  if (n.k === "e") s += ` · says ${(n.reads?.write_R_z || []).slice(0, 4).map(vis).join(", ")}`;
+  if (n.k === "l") s = `${vis(g.answer)} over ${vis(g.distractor)}, T ${g.T.toFixed(2)}`;
+  if (n.k === "r") {
+    const r = n.rep;
+    s = `${r.members.length} node${r.members.length > 1 ? "s" : ""} · ${span(r.layers)} at ${r.pos.map(p => vis(g.toks[p])).join(", ")} · size ${r.size.toFixed(2)} · roots ${r.roots.map((v, i) => ROOTS[i] + " " + v.toFixed(2)).join(", ")}`;
+    showTip(`<div class="t">${n.id}</div><div class="s">${s}</div>${tokRow("says (R)", r.reads.R.slice(0, 5), g)}${tokRow("lowers (R)", (r.reads.R_low || []).slice(0, 5), g)}${tokRow("reads like (S)", r.reads.S.slice(0, 5), g)}`, e.clientX, e.clientY);
+    return;
+  }
+  showTip(`<div class="t">${name(n)} ${at(n)}</div><div class="s">${s}</div>`, e.clientX, e.clientY);
+}
+/** a unit in the graph by its name in a QK list ("L19 a3984 +", "L25 n5307 −"), at a position */
+function qkId(u, pos) {
+  const m = u.match(/^L(\d+) ([na])(\d+)/); return m ? `${m[2]}${m[1]}.${m[3]}.${pos}` : null;
+}
+/** where a node's relevance comes from, over the prompt's tokens, as shares of its own: a strip of signed bars */
+function rootStrip(n) {
+  const g = S.g; if (!n.roots || !n.R) return "";
+  const v = n.roots.map(x => x / n.R), P = v.length, part = rootOf(g);
+  const nz = v.filter(x => Math.abs(x) > 1e-4).length; if (nz <= 1 && n.k === "e") return "";
+  const W = 308, H = 70, mx = Math.max(0.05, ...v.map(Math.abs)), neg = v.some(x => x < -0.01 * mx);
+  const base = neg ? 34 : 60, up = neg ? 30 : 56, dn = neg ? 22 : 0, bw = W / P;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where its relevance comes from">`;
+  svg += `<rect x="0" y="${base - 0.5}" width="${W}" height="1" fill="var(--wash2)"/>`;
+  v.forEach((x, p) => {
+    const h = Math.abs(x) / mx * (x >= 0 ? up : dn), y = x >= 0 ? base - h : base;
+    const t = `<div class='t'>${esc(vis(g.toks[p]))}</div><div class='s'>${fmt(x)} of its relevance · ${ROOTS[part[p]]}</div>`;
+    svg += `<rect x="${p * bw + 0.5}" y="0" width="${bw - 1}" height="${H}" fill="transparent" data-t="${esc(t)}"/>`;
+    if (h > 0.3) svg += `<rect x="${p * bw + 0.75}" y="${y}" width="${Math.max(1, bw - 1.5)}" height="${h}" rx="1" fill="${ROOTCOL[part[p]]}" fill-opacity="${x >= 0 ? 0.9 : 0.45}" pointer-events="none"/>`;
+  });
+  svg += `</svg>`;
+  const top = v.map((x, p) => [p, x]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5).filter(([, x]) => Math.abs(x) >= 0.01);
+  const bins = [0, 0, 0]; v.forEach((x, p) => bins[part[p]] += x);
+  return `<h3>where it comes from</h3><div class="strip">${svg}</div>
+    <div class="toks">${top.map(([p, x]) => `<span class="tk">${esc(short(g.toks[p]))}<i>${fmt(x)}</i></span>`).join("")}</div>
+    <div class="meta">${bins.map((x, i) => `${ROOTS[i]} ${fmt(x)}`).join(" · ")} · shares of its own relevance</div>`;
+}
+const READS = {
+  n: [["read_S_z", "reads, as input tokens (S)"], ["read_R_z", "reads, as output tokens (R)"], ["write_R_z", "writes (R)"]],
+  a: [["value_S_z", "its value reads, as input tokens (S)"], ["value_R_z", "its value reads, as output tokens (R)"], ["gate_S_z", "its gate opens on (S)"], ["write_R_z", "writes (R)"]],
+  e: [["write_R_z", "makes the model say (R)"], ["read_S_z", "input tokens that say the same (S)"]],
+};
+function detail(n) {
+  const g = S.g, box = $("#detail");
+  if (!n) {
+    const hl = X.hl && X.hlFrom ? `<div class="line">Lighting the ${X.hl.size} units of <button class="unit" data-go="${X.hlFrom}">${X.hlFrom}</button>. Esc or a click on the background lets go.</div>` : "";
+    box.innerHTML = X.mode === "reps"
+      ? `<h3>a representation</h3><p class="small">Point at a disc for what it says; click or tap it to keep it here, with its units, its roots and the flows that turn one representation into another.</p>
+        <div class="line"><em>keys</em> arrows move · + and − zoom · 0 fits · / finds · Esc lets go</div>`
+      : `<h3>a unit</h3>${hl}<p class="small">Point at a mark for its labels; click or tap it to keep it here, with its catalog reads, where its relevance comes from, its flows and, for a softmax head's channel, why the head looks where it does.</p>
+        <div class="line"><em>keys</em> arrows move · + and − zoom · 0 fits · / finds · Esc lets go</div>`;
+    return;
+  }
+  if (n.k === "r") return detailRep(n);
+  const ins = g.edges.filter(e => e[1] === n.id).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 8);
+  const outs = g.edges.filter(e => e[0] === n.id).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 8);
+  const byId = id => g.nodes.find(x => x.id === id);
+  const lst = arr => arr.map(([s, d, f]) => { const oid = s === n.id ? d : s, o = byId(oid); return `<div class="it go" data-go="${oid}"><span class="v">${fmt(f)}</span><span class="w">${name(o)} ${o && o.k !== "l" && o.k !== "s" ? "at " + vis(g.toks[o.p]) : ""}</span></div>`; }).join("");
+  let html = `<div class="row" style="align-items:center"><div class="id">${name(n)}</div><button class="btn x" data-close aria-label="Let go of this unit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="line">${n.k === "l" ? `${vis(g.answer)} over ${vis(g.distractor)}` : n.k === "s" ? "the units at the template's first tokens, pooled" : g.roles[n.p] === "last" ? `at the last position, “${vis(g.toks[n.p])}”` : "at " + vis(g.toks[n.p])}${n.k === "e" ? ` (position ${n.p})` : ""}</div>`;
+  if (n.R != null) html += `<div class="big">${fmt(n.R)}<span class="meta"> of T</span></div>`;
+  if (isUnit(n)) {
+    html += `<div class="line"><em>fires on</em> ${esc(n.fires)}</div><div class="line"><em>writes</em> ${esc(n.writes)}</div>
+      <div class="line"><em>this firing</em> ${(n.a * 100).toFixed(0)}% of its typical top activation${n.d ? ` · direct to the answer ${fmt(n.d)}` : ""}</div>`;
+    if (n.k === "a") {
+      const sm = !n.delta;
+      html += `<div class="line"><em>head</em> h${n.h} of L${n.l}, ${sm ? "softmax attention: where its pattern looks" : "Gated DeltaNet: its mixing, signed and unnormalised"}</div>
+        <div class="toks">${n.look.map(([q, v]) => `<span class="tk${q === g.toks.length - 1 ? "" : ""}">${esc(short(g.toks[q]))}<i>${sm ? v.toFixed(2) : fmt(v, 3)}</i></span>`).join("")}</div>`;
+    }
+    html += `<h3>catalog reads</h3>` + READS[n.k].map(([k, lab]) => tokRow(lab, n.reads?.[k], g)).join("");
+  }
+  if (n.k === "e") html += READS.e.map(([k, lab]) => tokRow(lab, n.reads?.[k], g)).join("");
+  if (n.ik != null && n.R) html += `<div class="line"><em>its inflow</em> kept units ${fmt(n.ik)} · template start ${fmt(n.ist)} · the rest ${fmt(n.ir)}</div>`;
+  const rid = S.unit2rep.get(n.id);
+  if (rid) { const r = g.rep.reps.find(x => x.id === rid); html += `<div class="line"><em>writes the representation</em> <button class="unit" data-go="${rid}">${esc(repLabel(r, g))}</button>${r.members.length > 1 ? ` <span class="meta">with ${r.members.length - 1} other${r.members.length > 2 ? "s" : ""}</span>` : ""}</div>`; }
+  html += rootStrip(n);
+  if (ins.length || outs.length) html += `<div class="row">${ins.length ? `<button class="chip" data-reach="up" aria-pressed="${X.litDir === "up"}">Light its sources</button>` : ""}${outs.length ? `<button class="chip" data-reach="down" aria-pressed="${X.litDir === "down"}">Light what it feeds</button>` : ""}</div>`;
+  if (X.lit) html += `<div class="line meta">${X.lit.size - 1} units ${X.litDir === "up" ? "reach it" : "it reaches"} through the drawn flows</div>`;
+  if (ins.length) html += `<h3>flows in</h3><div class="list">${lst(ins)}</div>`;
+  if (outs.length) html += `<h3>flows out</h3><div class="list">${lst(outs)}</div>`;
+  const qk = n.k === "a" && !n.delta ? (g.qk || []).find(q => q.head === `h${n.l}.${n.h}.${n.p}`) : null;
+  if (qk) {
+    const a = vis(g.toks[qk.pos_a]), b = vis(g.toks[qk.pos_b]);
+    const ql = (arr, pos, sign = 1) => arr.slice(0, 6).map(u => { const id = qkId(u.unit, pos); const go = id && g.nodes.some(x => x.id === id) ? ` go" data-go="${id}` : "";
+      return `<div class="it${go}"><span class="v">${fmt(sign * u.v)}</span><span class="w">${esc(u.unit)}<span class="meta">${esc((u.fires || u.writes || "").split(" (")[0])}</span></span></div>`; }).join("");
+    html += `<h3>why h${n.h} looks at ${a}, not ${b}</h3><div class="line">attention ${qk.A_a.toFixed(2)} against ${qk.A_b.toFixed(2)}; score margin ${fmt(qk.margin)}</div>
+      <div class="line"><em>its query (${fmt(qk.q_total)}), built at “${vis(g.toks[n.p])}” by</em></div><div class="list">${ql(qk.q, n.p)}</div>
+      <div class="line"><em>${a}'s key (${fmt(qk.ka_total)}), built by</em></div><div class="list">${ql(qk.ka, qk.pos_a)}</div>
+      <div class="line"><em>${b}'s key (${fmt(-qk.kb_total)}, subtracted), built by</em></div><div class="list">${ql(qk.kb, qk.pos_b, -1)}</div>`;
+  }
+  box.innerHTML = html;
+}
+function detailRep(m) {
+  const g = S.g, r = m.rep, box = $("#detail"), nodeOf = id => g.nodes.find(x => x.id === id);
+  const repOf = id => id === "logit" ? "the answer" : id === "start" ? "template start" : repLabel(g.rep.reps.find(x => x.id === id), g);
+  const kinds = [["neuron", "MLP neuron"], ["attn", "attention neuron"], ["emb", "token"]].filter(([k]) => r.kinds[k]).map(([k, l]) => `${r.kinds[k]} ${l}${r.kinds[k] > 1 ? "s" : ""}`).join(", ");
+  const members = r.members.map(nodeOf).filter(Boolean).sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+  const E = g.rep.edges, ins = E.filter(e => e.dst === r.id).sort((a, b) => Math.abs(b.flow) - Math.abs(a.flow)).slice(0, 8), outs = E.filter(e => e.src === r.id).sort((a, b) => Math.abs(b.flow) - Math.abs(a.flow)).slice(0, 8);
+  const via = e => e.via && e.via.length ? `<span class="meta">via ${e.via.map(([u, v]) => `${esc(u)} (${fmt(v)})`).join(", ")}</span>` : "";
+  const el_ = (e, other) => `<div class="it go" data-go="${other}"><span class="v">${fmt(e.flow)}</span><span class="w">${esc(repOf(other))}${via(e)}</span></div>`;
+  const rel = (g.rep.related || []).filter(x => x.a === r.id || x.b === r.id).sort((a, b) => Math.abs(b.same) - Math.abs(a.same)).slice(0, 6);
+  let html = `<div class="row" style="align-items:center"><div class="id">${r.id}</div><button class="btn x" data-close aria-label="Let go of this representation"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="line">${kinds} · ${span(r.layers)} · at ${r.pos.map(p => vis(g.toks[p])).join(", ")}</div>
+    <div class="big">${r.size.toFixed(2)}<span class="meta"> Σ|R| of its nodes, of T · net ${fmt(m.R)}</span></div>
+    ${tokRow("says (R)", r.reads.R, g, 3)}${tokRow("lowers (R)", r.reads.R_low, g)}${tokRow("reads like (S)", r.reads.S, g)}
+    <h3>where it comes from</h3>${share3(r.roots)}
+    <div class="toks">${r.root_toks.filter(([, v]) => Math.abs(v) >= 0.005).map(([p, v]) => `<span class="tk">${esc(short(g.toks[p]))}<i>${fmt(v)}</i></span>`).join("")}</div>
+    ${r.carried != null ? `<div class="line"><em>carried along within it</em> ${fmt(r.carried)} of T</div>` : ""}`;
+  html += `<div class="row">${ins.length ? `<button class="chip" data-reach="up" aria-pressed="${X.litDir === "up"}">Light its sources</button>` : ""}${outs.length ? `<button class="chip" data-reach="down" aria-pressed="${X.litDir === "down"}">Light what it feeds</button>` : ""}<button class="chip" data-units="${r.id}">Show its units</button></div>`;
+  if (X.lit) html += `<div class="line meta">${X.lit.size - 1} nodes ${X.litDir === "up" ? "reach it" : "it reaches"} through the drawn flows</div>`;
+  html += `<h3>its nodes</h3><div class="list">${members.slice(0, 12).map(u => `<div class="it go" data-go="${u.id}"><span class="v">${fmt(u.R)}</span><span class="w">${name(u)} ${u.k === "e" ? vis(g.toks[u.p]) : "at " + vis(g.toks[u.p])}<span class="meta">${esc(((u.l >= MOTOR ? u.writes : u.fires) || "").split(" (")[0])}</span></span></div>`).join("")}</div>${members.length > 12 ? `<div class="meta">and ${members.length - 12} more</div>` : ""}`;
+  if (ins.length) html += `<h3>flows in</h3><div class="list">${ins.map(e => el_(e, e.src)).join("")}</div>`;
+  if (outs.length) html += `<h3>flows out</h3><div class="list">${outs.map(e => el_(e, e.dst)).join("")}</div>`;
+  if (rel.length) html += `<h3>related, not the same</h3><div class="list">${rel.map(x => { const o = x.a === r.id ? x.b : x.a; return `<div class="it go" data-go="${o}"><span class="v">${fmt(x.same)}</span><span class="w">${esc(repOf(o))}<span class="meta">${x.frame === "S" ? "in the S lens" : "in both lenses"}${x.same < 0 ? ", opposite" : ""}</span></span></div>`; }).join("")}</div>`;
+  box.innerHTML = html;
+}
+$("#detail").addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"), rc = e.target.closest("[data-reach]"), cl = e.target.closest("[data-close]"), un = e.target.closest("[data-units]");
+  if (go) goTo(go.dataset.go);
+  else if (rc) X.reach(X.litDir === rc.dataset.reach ? null : rc.dataset.reach);
+  else if (un) X.setMode("units");
+  else if (cl) X.pick(null);
+});
+$("#detail").addEventListener("pointermove", e => { const t = e.target.closest("[data-t]"); if (t) showTip(t.dataset.t, e.clientX, e.clientY); else hideTip(); });
+$("#detail").addEventListener("pointerleave", hideTip);
+
+/* ------------------------------------------------------------------ the residual through the lenses */
+/** a token squeezed into a lens cell: special tokens without their brackets, at most six characters */
+const cellTok = t => { let s = short(t).replace(/^<\|?|\|?>$/g, "") || short(t); return s.length > 6 ? s.slice(0, 5) + "…" : s; };
+function lensView() {
+  const g = S.g, card = $("#lensCard"), L = g.lens;
+  card.hidden = !L; if (!L) return;
+  const src = L[S.lensSrc], P = g.toks.length, fr = S.lensFrame, rows = src.length;
+  const box = $("#lens");
+  box.style.gridTemplateColumns = `40px repeat(${P}, minmax(34px, 1fr))`;
+  const isA = t => norm(t) && norm(t) === norm(g.answer), isD = t => norm(t) && norm(t) === norm(g.distractor);
+  const bandStart = new Set(BANDS.slice(1).map(b => b[1]));
+  const content = p => ["q", "instr", "last"].includes(g.roles[p]) || (g.task === "ioi" && g.roles[p] === "prefill");
+  let html = "";
+  for (let l = rows - 1; l >= 0; l--) {
+    const lab = l === rows - 1 ? "out" : l === 0 ? "emb" : "L" + l;
+        html += `<div class="ll${bandStart.has(l) ? " band" : ""}">${lab}</div>`;
+    for (let p = 0; p < P; p++) {
+      const e = src[l], list = (fr === "R" && e.R ? e.R[p] : e.S[p]) || [];
+      const top = list[0]; let bg = "", fg = "";
+      if (top && fr === "R" && !e.R) fg = "var(--ink3)";   // the embeddings: their S read stands in, uncoloured
+      else if (top) {
+        const v = clamp(top[1], 0, 1);
+        if (isA(top[0])) { const pct = Math.round(22 + 70 * v); bg = `color-mix(in oklch, var(--late) ${pct}%, var(--paper))`; fg = pct > 58 ? "var(--paper)" : "var(--ink)"; }
+        else if (isD(top[0])) { bg = `color-mix(in oklab, var(--ink) ${Math.round(14 + 40 * v)}%, var(--paper))`; fg = v > 0.5 ? "var(--paper)" : "var(--ink)"; }
+        else if (list.slice(1).some(x => isA(x[0]))) { bg = `color-mix(in oklch, var(--late) 12%, var(--paper))`; fg = "var(--ink2)"; }
+        else if (fr === "R" && e.R) fg = v > 0.3 ? "var(--ink)" : "var(--ink3)";
+      }
+      const pin = S.lensPin && S.lensPin[0] === l && S.lensPin[1] === p;
+      html += `<div class="lc${pin ? " pin" : ""}${g.roles[p] === "pre" ? " dimcol" : ""}" data-l="${l}" data-p="${p}" style="${bg ? `background:${bg};` : ""}${fg ? `color:${fg};` : ""}">${top ? esc(cellTok(top[0])) : ""}</div>`;
+    }
+  }
+  html += `<div></div>` + g.toks.map((t, p) => `<div class="lt"><span class="${content(p) ? "c" : ""}${g.roles[p] === "last" ? " hot" : ""}">${esc(short(t).slice(0, 12))}</span></div>`).join("");
+  box.innerHTML = html;
+  lensPin();
+}
+function lensLists(l, p, which) {
+  const g = S.g, e = g.lens[which][l];
+  if (!(e.S[p] || []).length && !(e.R?.[p] || []).length) return `<div class="rd"><em>${which === "real" ? "real" : "the graph's part"}</em><span class="meta">nothing written here</span></div>`;
+  return (e.R ? tokRow(`${which === "real" ? "real" : "the graph's part"}: says (R)`, e.R[p], g) : `<div class="rd"><em>${which === "real" ? "real" : "the graph's part"}: says (R)</em><span class="meta">the embeddings have no R read here</span></div>`) +
+    tokRow(`${which === "real" ? "real" : "the graph's part"}: reads like (S)`, e.S[p], g);
+}
+const lensWhere = (l, p) => { const g = S.g, rows = g.lens.real.length; return `${l === rows - 1 ? "after the last layer" : l === 0 ? "the embedding" : "entering L" + l} at “${vis(g.toks[p])}” (position ${p})`; };
+function lensPin() {
+  const box = $("#lensPin"), pin = S.lensPin;
+  if (!pin) { box.innerHTML = ""; return; }
+  const [l, p] = pin;
+  box.innerHTML = `<div class="rd" style="grid-column:1/-1"><em>kept</em><div class="small">${lensWhere(l, p)}</div></div><div class="rd">${lensLists(l, p, "real")}</div><div class="rd">${lensLists(l, p, "graph")}</div>`;
+}
+$("#lens").addEventListener("pointermove", e => {
+  const c = e.target.closest(".lc"); if (!c) { hideTip(); return; }
+  const l = +c.dataset.l, p = +c.dataset.p;
+  showTip(`<div class="t">${lensWhere(l, p)}</div>${lensLists(l, p, S.lensSrc)}`, e.clientX, e.clientY);
+});
+$("#lens").addEventListener("pointerleave", hideTip);
+$("#lens").addEventListener("click", e => {
+  const c = e.target.closest(".lc"); if (!c) return;
+  const l = +c.dataset.l, p = +c.dataset.p;
+  S.lensPin = S.lensPin && S.lensPin[0] === l && S.lensPin[1] === p ? null : [l, p];
+  $("#lens").querySelectorAll(".lc.pin").forEach(x => x.classList.remove("pin")); if (S.lensPin) c.classList.add("pin");
+  lensPin();
+});
+for (const [sel, keyName] of [["#lensSrc", "lensSrc"], ["#lensFrame", "lensFrame"]]) {
+  $(sel).addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return;
+    S[keyName] = b.dataset.v; $(sel).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); lensView(); });
+}
+
+/* ------------------------------------------------------------------ recurring representations */
+function recurSection(ov) {
+  const R = ov.recur, sec = $("#recurSec"); if (!R || !R.length) { sec.hidden = true; return; }
+  const kinds = ov.tasks.filter(t => R.some(x => x.tasks.includes(t.key)));
+  const nameOf = Object.fromEntries(ov.tasks.map(t => [t.key, t.name]));
+  const gname = key => { const g = S.graphs.find(x => x.key === key); return g ? (g.name + (S.graphs.filter(x => x.name === g.name).length > 1 ? ` ${g.answer.trim()}` : "")) : key; };
+  let kind = null, all = false;
+  const render = () => {
+    const list = R.filter(x => !kind || x.tasks.includes(kind)), shown = all ? list : list.slice(0, 18);
+    $("#recur").innerHTML = shown.map(x => {
+      const flat = !x.reads.R.length || x.reads.R[0][1] < 0.02;
+      return `<div class="rc"><div class="top"><span class="small"><b style="color:var(--ink)">${x.graphs.length} graphs</b> · ${x.n} instances · size ${x.size.toFixed(2)}</span></div>
+        ${tokRow(flat ? "says (R), flat" : "says (R)", x.reads.R.slice(0, 6), null, 3)}${tokRow("lowers (R)", (x.reads.R_low || []).slice(0, 6), null)}${tokRow("reads like (S)", x.reads.S.slice(0, 6), null)}
+        <div class="rd"><em>kinds</em><div class="toks">${x.tasks.map(t => `<span class="tk">${esc(nameOf[t] || t)}</span>`).join("")}</div></div>
+        <div class="rd"><em>where it comes from</em>${share3(x.roots)}</div>
+        <div class="rd"><em>instances</em><div class="mem">${x.members.map(m => `<button class="unit" data-g="${m.graph}" data-u="${m.id}" title="${esc(m.graph)} ${m.id}, size ${m.size.toFixed(2)}">${esc(gname(m.graph))} ${m.id} <span class="meta">${span(m.layers)}</span></button>`).join("")}</div></div></div>`;
+    }).join("");
+    const more = $("#recurMore"); more.hidden = list.length <= 18;
+    more.textContent = all ? "Show fewer" : `Show all ${list.length}`;
+  };
+  const key = $("#recurKinds");
+  for (const t of kinds) { const c = document.createElement("button"); c.className = "chip"; c.textContent = t.name; c.setAttribute("aria-pressed", "false");
+    c.addEventListener("click", () => { kind = kind === t.key ? null : t.key; key.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b === c && kind === t.key))); render(); }); key.appendChild(c); }
+  $("#recurMore").addEventListener("click", () => { all = !all; render(); });
+  $("#recur").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) openGraph(b.dataset.g, b.dataset.u); });
+  render();
+}
+
+/* ------------------------------------------------------------------ the order control, the choice, free answers */
+function openGraph(key, unit) {
+  const i = S.graphs.findIndex(g => g.key === key); if (i < 0) return;
+  select(i); if (!X.full) X.setFull(true);
+  if (unit) setTimeout(() => goTo(unit), 80);
+}
+const meter = (v, max = 0.4) => `<span class="meter"><span style="width:${Math.round(clamp(v / max, 0, 1) * 100)}%"></span></span>`;
+const marked = (text, word) => esc(text).replace(new RegExp(`\\b${word}\\b`), `<b class="mk">${word}</b>`);
+
+function orderSection(ov) {
+  const o = ov.order; if (!o) { $("#order").hidden = true; return; }
+  const where = {"told,top": "first", "told,bottom": "last", "swapped,top": "third", "swapped,bottom": "second"};
+  $("#orderTable").innerHTML = `<tr><th>told as</th><th>the answer was told</th><th>right</th><th>the movers look at the answer · the other end · the middle</th><th>answer over the middle</th></tr>` +
+    o.conds.map(c => {
+      const ans = c.end === "top" ? "Tom" : "Ben", q = c.example.split(" Who")[0], ask = "Who" + (c.example.split(" Who")[1] || "");
+      const att = c.att ? `${meter(c.att.answer)}<span>${c.att.answer.toFixed(2)}</span>${meter(c.att["other end"])}<span>${c.att["other end"].toFixed(2)}</span>${meter(c.att.middle)}<span>${c.att.middle.toFixed(2)}</span>` : `<span class="meta">not measured</span>`;
+      return `<tr><td class="told">${marked(q, ans)} <span class="meta">${esc(ask)}</span></td><td>${where[c.order + "," + c.end]}</td><td>${c.right}/${c.n}</td>
+        <td class="att">${att}</td><td>${fmt(c.T_middle, 1)}</td></tr>`;
+    }).join("");
+  const right = o.conds.reduce((a, c) => a + c.right, 0);
+  $("#orderNote").innerHTML = `Right on ${right} of ${o.n}. The movers attend to the answer's mention at 0.20–0.25, to the other end at 0.04–0.08.`;
+}
+
+function decideSection(ov) {
+  const D = ov.decide, box = $("#decide"); if (!D) { box.hidden = true; $("#decideTodo").hidden = true; return; }
+  for (const name of Object.keys(D)) {
+    const d = D[name];
+    const key = name.split("@")[0], deeper = name.includes("@");
+    const g = S.graphs.find(x => x.key === key);
+    const M = d.res.length - 1, toks = d.toks, roles = d.roles;
+    const shown = toks.map((t, p) => p).filter(p => ["q", "instr", "last"].includes(roles[p]) || (roles[p] === "prefill" && (g?.task === "ioi" || g?.set === "free")) || d.res.some(r => Math.abs(r[p]) > 0.06));
+    const mx = Math.max(0.05, ...d.res.flatMap(r => shown.map(p => Math.abs(r[p]))));
+    const cw = 22, rh = 7, left = 34, top = 6, W = left + shown.length * cw + 8, H = top + (M + 1) * rh + 70;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Where the choice is made">`;
+    d.res.forEach((row, l) => shown.forEach((p, c) => { const v = row[p]; if (Math.abs(v) < 0.01) return;
+      svg += `<rect x="${left + c * cw + 1}" y="${top + (M - l) * rh}" width="${cw - 2}" height="${rh - 1}" rx="1.5" fill="var(${v > 0 ? "--late" : "--ink3"})" fill-opacity="${(Math.min(1, Math.abs(v) / mx) * (v > 0 ? 0.85 : 0.5)).toFixed(2)}"/>`; }));
+    for (const l of [0, Math.round(M / 2), M]) svg += `<text x="${left - 6}" y="${top + (M - l) * rh + 6}" text-anchor="end" font-size="10" fill="var(--ink3)">L${l}</text>`;
+    shown.forEach((p, c) => { const x = left + c * cw + cw / 2, y = top + (M + 1) * rh + 6, hot = p === d.pos_a ? "var(--ink)" : p === d.pos_b ? "var(--ink2)" : "var(--ink3)";
+      svg += `<text x="${x}" y="${y}" transform="rotate(-55 ${x} ${y})" text-anchor="end" font-size="10" font-weight="${p === d.pos_a || p === d.pos_b ? 600 : 400}" fill="${hot}">${esc(raw(toks[p]).slice(0, 10))}</text>`; });
+    svg += `</svg>`;
+    const head = d.head.match(/^h(\d+)\.(\d+)\.(\d+)/), hname = head ? `L${head[1]} h${head[2]}` : d.head;
+    const best = head && g ? g.nodes.filter(n => n.k === "a" && n.l === +head[1] && n.h === +head[2] && n.p === +head[3]).sort((a, b) => Math.abs(b.R) - Math.abs(a.R))[0] : null;
+    const units = d.units.slice(0, 6).map(u => { const has = g && g.nodes.some(n => n.id === u.id);
+      return `<div class="it${has ? " go" : ""}" ${has ? `data-g="${key}" data-u="${u.id}"` : ""}><span class="v">${fmt(u.R)}</span><span class="w">${esc(u.unit)} at ${vis(toks[u.pos])} · ${esc((u.fires || u.writes || "").split(" (")[0])}</span></div>`; }).join("");
+    const card = document.createElement("div"); card.className = "card dcard";
+    card.innerHTML = `<div class="small">${deeper ? "one level down · " : ""}${esc(g ? g.name : key)}: ${esc(toks.filter((_, p) => roles[p] === "q").join("")).slice(0, 90)}</div>
+      <div class="id">Why ${best ? `<button class="unit" data-g="${key}" data-u="${best.id}">${hname}</button>` : hname} looks at ${vis(toks[d.pos_a])}, not ${vis(toks[d.pos_b])}</div>
+      <div class="meta">attention ${d.A_a.toFixed(2)} against ${d.A_b.toFixed(2)} · score margin ${fmt(d.margin)}</div>
+      <div class="scroll">${svg}</div><h3>the units that make it, as shares of the margin</h3><div class="list">${units}</div>`;
+    card.querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => openGraph(b.dataset.g, b.dataset.u)));
+    box.appendChild(card);
+  }
+}
+
+function freeSection(ov) {
+  const F = ov.free; if (!F) { $("#free").hidden = true; return; }
+  const kinds = ov.tasks.filter(t => F.prompts.some(p => p.task === t.key));
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+  const bands = Object.keys(F.bands || {}).filter(k => F.bands[k].by_task);
+  $("#freeTable").innerHTML = `<tr><th>kind</th><th>traced</th><th>answer at token</th><th>T free · as asked</th><th>units like its own constrained trace: ${bands.map(esc).join(" · ")}</th></tr>` +
+    kinds.map(t => {
+      const ps = F.prompts.filter(p => p.task === t.key), tr = ps.filter(p => !p.skip && p.T != null);
+      if (!tr.length) return `<tr><td>${esc(t.name)}</td><td>0/${ps.length}</td><td colspan="3" class="meta">${esc(ps[0]?.reason || "")}</td></tr>`;
+      const mean = f => tr.reduce((a, p) => a + f(p), 0) / tr.length;
+      const sims = bands.map(b => { const w = F.bands[b].by_task[t.key]; return w ? `${fmt(w[0])} <span class="meta">vs ${fmt(w[1])}</span>` : ""; }).join(" · ");
+      return `<tr><td>${esc(t.name)}</td><td>${tr.length}/${ps.length}</td><td>${med(tr.map(p => p.at))}</td><td>${mean(p => p.T).toFixed(1)} · ${mean(p => p.T_constrained ?? NaN).toFixed(1)}</td><td>${sims}</td></tr>`;
+    }).join("");
+  const b = F.bands;
+  $("#freeNote").innerHTML = `The last column compares each free trace's units with its own constrained trace (centred cosine), against the other questions of its kind traced constrained. Over all kinds: ` +
+    bands.map(k => `${esc(k)} ${fmt(b[k].same)} against ${fmt(b[k].kind)} for its kind and ${fmt(b[k].other)} for other kinds`).join("; ") + ".";
+  const box = $("#replies"), key = $("#replyKinds");
+  const show = k => {
+    key.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.k === k)));
+    box.innerHTML = F.prompts.filter(p => p.task === k).map(p => {
+      const r = p.reply || "", c = p.char;
+      const body = c != null && !p.skip ? esc(r.slice(0, c)) + `<b class="mk">${esc(r.slice(c, c + (p.answer || "").trim().length))}</b>` + esc(r.slice(c + (p.answer || "").trim().length)) : esc(r);
+      const g = S.graphs.find(x => x.key === p.key);
+      return `<div class="reply"><div class="small"><b>${esc(p.q)}</b></div><div class="rtext">${body.replace(/\n/g, "<br>")}</div>
+        <div class="meta">${p.skip ? esc(p.reason) : `answer at token ${p.at} · T ${(p.T ?? NaN).toFixed(1)} (as asked ${(p.T_constrained ?? NaN).toFixed(1)})${p.n_occ > 1 ? ` · appearance ${p.occurrence + 1} of ${p.n_occ}` : ""}`}
+        ${g ? ` · <button class="unit" data-g="${p.key}">open its graph</button>` : ""}</div></div>`;
+    }).join("");
+    box.querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => openGraph(b.dataset.g)));
+  };
+  for (const t of kinds) { const c = document.createElement("button"); c.className = "chip"; c.textContent = t.name; c.dataset.k = t.key; c.addEventListener("click", () => show(t.key)); key.appendChild(c); }
+  if (kinds.length) show(kinds[0].key);
+}
+
+X.init();
+$("#hint").textContent = "drag to move · ⌘ or ctrl and scroll to zoom";
+/** JSON as Python writes it: bare NaN and Infinity (outside strings) read as null */
+const loose = txt => JSON.parse(txt.replace(/"(?:[^"\\]|\\.)*"|-?(?:NaN|Infinity)\b/g, m => m[0] === '"' ? m : "null"));
+/** where the graph wrote nothing, its part of the residual reads NaN or zero (every S cosine under 1e-6): an empty read there */
+function tidy(gs) {
+  const empty = list => !list || !list.length || list.some(x => x[1] == null) || list.every(x => Math.abs(x[1]) < 1e-6);
+  for (const g of gs) for (const src of Object.values(g.lens || {})) for (const e of src) {
+    if (e.R) e.R = e.R.map(list => list.some(x => x[1] == null) ? [] : list);
+    e.S = e.S.map((list, p) => { if (!empty(list)) return list; if (e.R) e.R[p] = []; return []; });
+  }
+  return gs;
+}
+Promise.all([fetch("overview.json").then(r => r.text()).then(loose), fetch("graphs.json").then(r => r.text()).then(loose).then(tidy)]).then(([ov, gs]) => {
+  const anyFlow = Object.values(ov.flow)[0];
+  if (anyFlow) NL = anyFlow.start.length - 1;
+  if (ov.bands) BANDS = ov.bands.map(([n, lo, hi]) => [n, lo, hi - 1]);   // the data's bands end exclusive
+  MOTOR = (BANDS.find(b => b[0] === "motor") || BANDS[BANDS.length - 1])[1];
+  colours();
+  header(ov, gs); panels(ov); maps(ov); yesno(ov); pca(ov);
+  S.graphs = gs; picker(gs); orderSection(ov); decideSection(ov); freeSection(ov); recurSection(ov);
+  if (!readHash()) {
+    let start = 0; try { const k = localStorage.getItem("tc-graph"); const i = gs.findIndex(g => g.key === k); if (i >= 0) start = i; } catch (e) {}
+    select(start);
+  }
+  window.addEventListener("hashchange", readHash);
+}).catch(err => { console.error(err); $("#panels").innerHTML = `<p class="small">The page's data didn't load (${esc(err.message)}). Reload to try again.</p>`; });
+</script>

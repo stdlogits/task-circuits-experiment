@@ -1,7 +1,7 @@
 [project]
 name = "task-circuits-experiment"
 version = "0.1.0"
-description = "Ten kinds of question traced exactly through Qwen3-8B's neurons and attention heads, and the readout directions attention reads and the output can't."
+description = "Ten kinds of question traced exactly through Qwen3.5-9B's neurons and attention neurons, the representations they read and write, and the readout directions attention reads and the output can't."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -11,6 +11,7 @@ dependencies = [
     "neuron-lens>=0.1",
     "numpy",
     "pyarrow",
+    "scipy",
     "torch",
     "transformers>=5",
 ]

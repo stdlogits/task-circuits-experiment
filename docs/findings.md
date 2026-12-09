@@ -3,90 +3,161 @@
 The findings of this experiment. Their section numbers are shared with
 [neuron-lens's findings](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/README.md), whose index lists
 every section, says where each one lives, and defines the terms used here (poles, `act_top`, the depth bands, kept
-tokens). A section not in this document is linked where it is cited.
+tokens, attention neurons). A section not in this document is linked where it is cited.
 
-Prompts traced whole: what a model computes on questions of different kinds, and what the lenses do and don't read of it
-(§26). Exploratory.
+Prompts traced whole: what a model computes on questions of different kinds, which representations its units read and
+write, and what the lenses do and don't read of it (§26). Exploratory.
 
 ### §26. Circuits by task: ten kinds of question, traced
 
-**Setup** ([`scripts/task_circuits.py`](../scripts/task_circuits.py), [`scripts/blind_subspace.py`](../scripts/blind_subspace.py); Qwen3-8B in fp32 on an M5 Max).
-- **Prompts** ([`scripts/task_circuits_prompts.json`](../scripts/task_circuits_prompts.json)): ten kinds of 10-14 questions each (recall, arithmetic, two-hop
-  recall, logic, theory of mind, self-knowledge, knowing what it knows, IOI, translation, sentiment), each with a
-  one-token answer and a distractor, in the chat template with thinking off and an `Answer:` prefill. 119 of 120 put the
-  answer above the distractor.
+**Setup** ([`scripts/task_circuits.py`](../scripts/task_circuits.py), [`scripts/rep_graph.py`](../scripts/rep_graph.py),
+[`scripts/blind_subspace.py`](../scripts/blind_subspace.py); Qwen3.5-9B in fp32).
+- **Model.** 32 layers: Gated DeltaNet in three of every four, gated softmax attention in every fourth (L3, L7, …, L31).
+  The units are the MLP neurons (12,288 a layer) and the attention neurons
+  ([§31](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/attention-neurons.md)): each channel of a mixer's
+  output projection's input, its gate applied, 4,096 a layer. A head is its channels summed.
+- **Prompts** ([`scripts/task_circuits_prompts.json`](../scripts/task_circuits_prompts.json)): ten kinds of 10-14
+  questions each (recall, arithmetic, two-hop recall, logic, theory of mind, self-knowledge, knowing what it knows, IOI,
+  translation, sentiment), each with a one-token answer and a distractor, in the chat template with thinking off and an
+  `Answer:` prefill. 118 of 120 put the answer above the distractor. The two misses are "Do you know who Michael Batkin
+  is?" and "…Jeremy Fenwhistle…", which the model says it knows (and, asked freely, describes: a paleobotanist, a
+  children's television character).
 - **Relevance.** `T`, the answer's logit minus the distractor's at the last position, is traced under RelP's rules with
-  every attention pattern held: a unit's relevance is its activation times `T`'s derivative, the residual's relevances
-  sum to `T` over positions at every layer (within 3·10⁻⁵ on every prompt), and flows split each unit's relevance
-  exactly over the units that write into it. Twelve prompts get graphs: the units past 1% of `T` outside the template's
-  first tokens.
-- **Where a head looks.** For the strongest heads at the last position, the score margin between the answer's and the
-  distractor's positions is split over the units that build the query and both keys, and traced back through the
-  network as its own target (`decide`: q/k norms held, the half rule on the bilinear score).
+  what decides where a mixer reads held at its value: the softmax patterns and output gates (the gate under RelP's own
+  rule would not conserve), and DeltaNet's queries, keys, write strengths and decay. Held, a DeltaNet head's output is
+  linear in its values, `o_t = Σ_s C[t, s] v_s`, with `C` its mixing (signed, unnormalised); its output gate keeps RelP's
+  identity and half rules. The residual's relevances sum to `T` at every layer on every prompt (within 10⁻⁶ of `T`).
+  Twenty-one prompts get graphs: the units past 1% of `T` outside the template's first tokens, at most 160 neurons and
+  120 attention neurons, the tokens, and the flows between them. A node's inflows sum to its relevance (within 2.4·10⁻⁶
+  of `T`), and so do its *roots*, its relevance split by the input token it comes from (one backward pass from its
+  activation; within 2·10⁻⁶).
+- **Reads.** Each unit carries its catalog labels and weight reads (what it reads through the S- and R-lens, what it
+  writes through the R-lens), each token its end-to-end read ([§28](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/tokens.md)),
+  and each graph the residual read by both lenses at every layer and position, beside the part the graph's own units
+  wrote.
 - **Ablation** zeroes units in the real model (no RelP, patterns free), against as many random units at the same layers
   and positions.
 
-**The graphs recover known circuits.** Recall: units read France at its own token from L0 to L24, heads at L24-L31 carry
-it to the last position (L31h3 alone 0.21 of `T`), and French and capital-city units write Paris there. Two-hop recall
-resolves the bridge at the landmark (L7 n7374 reads Eiffel and writes France and Paris), then runs recall's circuit unit
-for unit. IOI has name movers (L29h11, L31h6, L33h19) whose queries prefer Mary through an S-inhibition head (L24h28,
-attending to the repeated John), as in Wang et al. (2022); arithmetic is digit heuristics at the last position (Nikankin
-et al. 2024). Removing the 20-40 most relevant units flips or erases every answer (Paris to London, AI to Human, maison
-to an English house), while as many random units move `T` by about 2. One at a time, a unit's effect tracks its
-relevance at r 0.79-0.98 on eight graphs, 0.26-0.58 on recall and translation, and −0.36 on arithmetic, whose heuristics
-stand in for each other.
+**The graphs recover circuits.**
+- **Recall** ("the capital of France"): units read France at its token from L2 (L2 n3067, L6 n3586, L20 n287), softmax
+  head L23h8 reads " France" (0.64 of its pattern) into the last position, and L26 n5893, which fires on Paris and France
+  and writes Paris, writes it at the last three positions. Two-hop recall reads the bridge at the landmark (L2 n15 fires
+  on "Eiffel"), L23h8 reads " Eiff"/"el" into the last position, and the same L26 n5893 writes Paris.
+- **Choosing a name.** IOI's name mover is L27h5 (0.71 of its pattern on Mary, 0.51 of `T`), with L23h3 reading the
+  repeated subject John (0.69). In logic and the order control the same heads move the answer: L27h4, L27h5, L27h1 and
+  L31h14.
+- **Arithmetic** is written at the last position by units that fire on and write the digit (L30 n7492, "the digit five").
+- **Removal.** Removing a graph's 5-40 most relevant units moves `T` far down in every graph (recall flips to London at
+  20, logic and the "shortest" order prompt to Tom at 40, two-hop recall to a format token, IOI to " his"), while as many
+  random units leave `T` within 0.16. One at a time, a unit's effect tracks its relevance at r 0.71-0.98 on nineteen
+  graphs and −0.06 and −0.34 on the two arithmetic ones, whose units stand in for each other. A free reply resists
+  more: its `T` is two to four times the constrained one, and forty units leave self-knowledge's free "AI" at 15.
+
+**The answer is moved by the softmax layers.** Relevance moves between positions only through the mixers, and the eight
+softmax layers carry 60% of the share of `T` the last position gains over the network (L19 +0.17, L23 +0.09, L27 +0.13,
+L31 +0.11 on average; the 24 DeltaNet layers the other 40%). Half of `T` sits at the last position entering L24 for most
+kinds (after L23), L19 for knowing what it knows, L28 for IOI. The R-lens reads the answer there as its top token from
+the same depths: entering L24 for recall and two-hop recall, L28 for logic, order, IOI and theory of mind. The DeltaNet
+heads most relevant at the last position mix the names at about 0.001; the softmax movers attend to the answer at
+0.20-0.25.
+
+**The last layers suppress what they predict.** At the last position from L19, the units whose write lowers the answer's
+logit (z ≤ −10 over the vocabulary, read by the readout directly) carry more relevance than those that raise it, in every
+graph but translation: logic +0.31 written against −0.88 suppressed, the order prompts about +0.3 against −1.0 to −1.5,
+recall +0.61 against −0.61, yes/no prompts about ±2-3 `T` on each side with the distractor's suppressors as large. Each
+suppressor fires on one token and lowers that token most of the vocabulary: L31 n8563 fires on "Ben" and lowers " Ben"
+(z −32), L31 n649 does the same for Tom (−30), L31 n6036 for AI (−40), L31 n4754 for No (−45). They scale with the
+prediction: n649 fires at 0.80 of its top when Tom is the answer (−0.73 of `T`) and 0.25 when Ben is (+0.35, suppressing
+the distractor). The margin is a difference of writers and suppressors that both follow the answer. Translation has
+neither: no unit at the last position writes or suppresses " maison" itself; French function words and "home/house"
+units meet there, and removing the top forty units drops `T` from 10.4 to 1.5.
+
+**Representation graphs.** After Vogel's adaptive representation model (a representation is anything readable or
+writable in the residual that changes behaviour; a neuron reads representations and writes others), each graph is merged
+into representations: two units' writes are the same where they read alike both ways, through the R-lens at the
+penultimate layer in the readout's metric (what they make the model say) and against the S-lens's footprints in the
+embeddings' metric (which input tokens they look like), `min(cos_R, cos_S) ≥ 0.4`, clustered by average linkage. Tokens
+stay roots. Edges are the flows summed between representations, each through the reader-writers that link them.
+- **Read by eye, they name the steps.** Recall's graph has a France representation (4 neurons and 5 attention neurons,
+  L16-L29, from " France" to the last position, reading 法国, France, French) that feeds a Paris representation (L26
+  n5893 at four positions) through n5893, which writes the logit, beside spelling representations ("Par", "P") that push
+  for and against. Similar but not the same: Paris and France meet at cosine 0.2-0.3.
+- **They compress little.** 90-307 writes become 72-255 representations; 0-5% of the flow stays within one. Most late
+  units at the last position write directions of their own (letter forms, function words), and most writes have no
+  second unit in their graph that reads the same.
+- **They recur.** Matched across the 21 graphs by the same rule, 186 of 907 representations (past 3% of `T`) recur, 647
+  writes among them: France in recall, two-hop recall and translation; Ben's and Tom's identities (L22 n2118, n8142) and
+  their suppressors in logic and order; a "P" representation shared by Paris and Positive; and in theory of mind and
+  knowing what it knows a family of yes and no writers (L21-L29), no and yes suppressors (L31), "not yet / but not"
+  (在未, 而未, 但并不) and "neither, only, -less". Two generic directions (function words and punctuation) recur in 18.
+- **Roots.** The first units on a content token are rooted in it (L2 and L6 France units 0.88-0.94 in the question, 0.53
+  -0.75 in " France" itself); the late representations at the last position in the question for 0.3-0.5, the template
+  for 0.2-0.3 and the template's first token (the sink) for 0.2-0.3, alike across representations: Vogel's inherent and
+  dependent roots, mixed in every late representation.
 
 **Kinds of question.**
-- **Workspace by kind, motor by answer.** Over each prompt's units (relevance per pole and head, centred), among 28
-  questions of four kinds that all answer yes or no: in the workspace band, same kind +0.17 against other kinds −0.11,
-  same answer +0.05 against opposite −0.12; in the motor band, same answer +0.42 against opposite −0.47. A prompt's
-  nearest neighbour in the workspace band is of its own kind for 89% of prompts.
-- **When the answer reaches the last position:** half of `T` by L24 for knowing what it knows, L25-L27 for most kinds,
-  L30 for self-knowledge (whose template tokens hold 0.26-0.34 of `T` at L21-L29) and L32 for IOI.
-- **Three shapes.** Retrieve and move (recall, two-hop, translation). Select an option named in the prompt (IOI, logic,
-  self-knowledge, sentiment): one set of heads builds the movers' queries in each (L30h7, L25h15 and L24h29 toward the
-  answer, L28h23 and L31h30 against). Yes or no by polarity units at the last position, shared by theory of mind and
-  knowing what it knows (L26 n9852 in its + pole before "No" and its − pole before "Yes", L31 n7245, L33 n912).
+- **Association by kind, motor by answer.** Over each prompt's units (relevance per pole, neurons and attention neurons,
+  centred), among 27 questions of four kinds that all answer yes or no: in the association band (L3-L18), same kind +0.22
+  against other kinds −0.13, same answer +0.18 against opposite −0.24; in the motor band (L19-L31), same answer +0.57
+  against opposite −0.61. A prompt's nearest neighbour in the association band is of its own kind for 81% of prompts.
+- **Where the template holds the answer.** The template's tokens hold up to 0.42 of `T` (arithmetic at L24), 0.41
+  (self-knowledge at L16); IOI's question holds 0.61 at L23.
 - **Order, not recency.** 64 chain prompts (taller or shorter, older or younger, told in order or with the statements
-  swapped, asked for either end, four sets of names) are all answered right, including the swapped ones, where the last
-  name told is always the middle one. The movers attend to the answer's mention wherever it was told (0.17-0.29, against
-  0.02-0.04 for the other names). Traced, their choice comes from earlier heads (L23h26, L24h29, L24h31, L25h15) that
-  bring the name to the last position; one level down, L24h29 picks Tom for "tallest" and Ben for "shortest" on identical
-  statements, its query built by heads at the last position at L21-L23 and its keys by heads at the names at L15-L18.
+  swapped, asked for either end, four sets of names) are all answered right, the swapped ones too, where the last name
+  told is always the middle one. The movers attend to the answer's mention wherever it was told (0.20-0.25, against
+  0.04-0.08 for the other end and 0.05 for the middle).
+- **Where the choice is made.** Traced as its own target (q/k norms held, the half rule on the bilinear score, which
+  gives the query half the margin), L27h1's preference for the answer's mention over the other end's sits half on the
+  names themselves (keys: name-identity units at the name, L0 n9548 and L22 n8142 for Tom, L0 n4251 and L22 n2118 for
+  Ben) and half at the last position, built by earlier softmax heads that have already brought the chosen name there:
+  L19 a3984 (0.82 of its pattern on " Ben") and L23 a155 and a65, attention neurons labelled as reading back a first
+  letter (B, T). The same head picks Tom for "tallest" and Ben for "shortest" on the same statements.
 - **Free replies** (no instruction or prefill, greedy; the answer's first appearance outside sentences that restate the
-  question, six set by hand after reading every reply; 92 of 108 traced): a free trace's units match its own constrained
-  trace (0.71 in the workspace band, 0.78 in the motor band) far more than other questions of its kind (0.31, 0.22).
-  Where the model writes steps first, about half of `T` at L21 sits on its own words: logic 0.52, two-hop 0.48 (it writes
-  the bridge, "…Lima is Peru"), arithmetic 0.49.
+  question, six set by hand after reading every reply; 99 of 110 traced, all right): a free trace's units match its own
+  constrained trace (0.64-0.71 by band) far more than other questions of its kind (0.15-0.28). Where the model works
+  first, its own words carry the answer: at L19, arithmetic 0.52 of `T`, two-hop 0.34, logic 0.30.
 
-**What the output can't read.** `N` is the readout's weakest directions: the bottom 1-10% of the right-singular directions
-of `W_U diag(γ_f)` (as `null_share`), without the two massive dimensions ([§9](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/units-in-context.md#9-attention-sinks-the-outputs-temperature-and-entropy-neurons)).
-- **Attention reads it.** Queries and keys put 2-12 times chance of their energy in the bottom 1% (layer medians; up to
-  0.29), values and MLP read rows chance or less. The heads whose choices were traced are among the heaviest (L29h11
-  0.15 and 0.17, L33h18 0.28 and 0.18).
-- **Choices are built there.** At the answer's token, the units that build a mover's key write into it far more than
-  those that carry the answer's identity (`null_share` z +1.94 against 0.00 within their layers), with equally confident
-  labels.
-- **Swapped, it moves the answer.** Swapping the bottom 5% between the answer's and the other end's mentions, at one
-  layer, makes the model answer the other end in 94% of the 64 prompts at L12, 83% at L16, 78% at L20 and 17% at L24;
-  random subspaces of its size, never. From L24 the swap redirects the late movers (attention on the other name from
-  0.02 to about 0.3) without flipping the answer, which earlier heads have already moved.
-- **At mid-depth it holds identity.** Asked to repeat a name, the model says another name in 93-95% of pairs when only
-  this 5% is patched in from that name's prompt at L12-L20, 50% at L24, and never for a random subspace.
+**What the output can't read.** `N` is the readout's weakest directions: the bottom 1-10% of the right-singular
+directions of `W_U diag(γ_f)` (as `null_share`), without the residual's eleven largest dimensions at the template's
+first token ([§9](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/units-in-context.md#9-attention-sinks-the-outputs-temperature-and-entropy-neurons);
+about 20-140 times the median there).
+- **Softmax attention reads it.** Queries and keys of the softmax layers put up to 10 times chance of their energy in the
+  bottom 1% (layer medians), more with depth: 0.01-0.03 at L3-L19, 0.03-0.05 at L23, 0.08-0.10 at L27 and L31, at most
+  0.17 for one head. DeltaNet's queries and keys read it at 1-2 times chance, values, output gates and the MLPs' read
+  rows at chance or less.
+- **It carries part of the choice.** Swapping the bottom 5% between the answer's and the other end's mentions, at one
+  layer, lowers `T` from 5.4 to 2.0-4.0 at L12-L20 and moves the movers' attention onto the other end (0.04 to 0.09-0.15);
+  the bottom 10%, to 0.9-2.4, and the answer then loses in 14-19% of the 64 prompts. Random subspaces of its size
+  leave `T` within 0.4. From L24 on, the swap does less, and at L28 nothing.
+- **It doesn't hold a name's identity.** Asked to repeat a name, the model says the other name in none of 44 pairs when
+  the bottom 5% is patched in from that name's prompt at L12-L24, and in at most 5% for the bottom 10%; never for random
+  subspaces, and every time when the whole residual is patched.
+- **Choice units write it a little more.** At the answer's token, the units that build a mover's key write into `N`
+  more than those carrying the answer's identity (`null_share` z +1.90 against +0.17 within their layers, permutation p
+  0.07).
 
-**What this means.** The labels and lens reads name the content of each step (entities, concepts, candidate answers), and
-the graphs recover known circuits without a replacement model. Which candidate wins is spread over heads and units whose
-labels name format and position, and much of it travels in directions the readout can't see but attention reads: a
-token's identity at mid-depth, the routing late. Reading a write by its effect on attention, as the R-lens reads it by
-its effect on the output, would name them.
+**What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
+recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose
+between candidates, and the DeltaNet layers do little of that at the last position. The answer's margin is a small
+difference between units that write it and units that suppress what the model is about to say. Merging units into the
+representations they write keeps the steps readable (France, Paris, a name's identity, yes and no and their suppressors)
+and makes recurring ones visible across kinds, but compresses little: most late writes are directions of their own. The
+readout's weak directions carry part of the choice here, not a name's identity.
 
-**Limits.** One model; 10-14 questions a kind and one graph each. Relevance holds the attention patterns, so a head's
-choice enters only through the splits and `decide`. The half rule gives the template's first tokens, where the sink
-is, a large and steady share. Labels describe a unit's top firings, not the firing traced. `N` is one fixed subspace of
-the final readout, not a layer's dark sector ([§21](https://github.com/stdlogits/residual-geometry-experiment/blob/main/docs/findings.md#21-the-dark-sector-what-the-r-lens-barely-reads)); the swap and the patch use the 64 order prompts and 44 pairs of
+**Limits.** One model; 10-14 questions a kind, one graph each for 21 prompts. Relevance holds the patterns, the softmax
+gates and DeltaNet's mixing, so where a head reads enters only through the QK splits and `decide`, which cover the
+softmax layers. The half rule gives the template's first tokens, where the sink is, a large and steady share. Labels
+describe a unit's top firings, not the firing traced. The representation graph's thresholds were chosen by reading
+pairs (France across layers merges at 0.4, Paris and France stay apart), and its R frame reads every write at the
+penultimate layer. Writers and suppressors are read by the readout directly, without the final norm's position-specific
+scale. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
 names.
 
 ## Open questions
 
-- What the readout's weakest directions carry besides a token's identity and the late routing, and whether a read of a
-  write by its effect on later heads' queries and keys (an attention lens) names the units that build choices (§26).
+- Whether the suppressors are one mechanism (a unit per frequent answer token, firing with the prediction) and what
+  removing them alone does to calibration (§26).
+- A representation graph that merges by what later units read of a write rather than by both lenses, and whether it
+  compresses more (§26).
+- Where the DeltaNet layers' share of the answer's movement comes from, and what a DeltaNet head's choice is, with its
+  mixing held (§26).

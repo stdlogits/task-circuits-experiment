@@ -1,189 +1,138 @@
 
-=== order_00: why h31.7.35 looks at 'Tom' rather than ' Ben': margin +6.08, embedding sum +6.08
-   entering L 0: '<|im_start|>'@0 +0.55, 'Tom'@3 +0.26, '\n'@2 +0.14, 'user'@1 +0.09, ' Ben'@13 -0.06
-   entering L10: 'Tom'@3 +0.59, '<|im_start|>'@0 +0.39, ' Ben'@13 -0.19, ':'@35 +0.05, '\n'@2 +0.05
-   entering L15: 'Tom'@3 +0.81, ' Ben'@13 -0.27, '<|im_start|>'@0 +0.18, ':'@35 +0.08, 'user'@1 +0.05
-   entering L20: 'Tom'@3 +0.99, ' Ben'@13 -0.43, ':'@35 +0.15, '<|im_start|>'@0 +0.09, ' tallest'@18 +0.04
-   entering L31: 'Tom'@3 +1.22, ' Ben'@13 -0.72, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.349  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   +0.138  L28 n1611 −     @ 3 'Tom'        'God'/'Way' word-start fragments and tilde runs (God-, Way-, ~~~~)
-   +0.137  L18 n7219 +     @ 3 'Tom'        the space in dates before the year (e.g. 'September 6, 201')
-   -0.096  L16h27          @ 3 'Tom'        suppresses ellipsis and bracket-closing tokens; weak promotion of code
-   +0.086  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.076  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.075  L30h7           @35 ':'          Promotes markdown bold markers and string quoting tokens ('**', '""'),
-   +0.063  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   -0.061  L15h10          @ 3 'Tom'        Suppresses hedging adverbs and adjectives (sometimes, various, might, 
-   +0.055  L4 n8906 +      @ 3 'Tom'        tomato/tomatillo tokens (tom|at|illo) and soft-hyphen splits
-   +0.053  L25h15          @35 ':'          Copies women and family nouns (wives, mothers, women, queen) and suppr
-   +0.050  L24h29          @35 ':'          Copies single capital initials and short first names (D, B, N, H, Mich
-   +0.041  L24h31          @35 ':'          Copies single capital initials and first names (D, N, B, S, M, Dana, M
-   +0.040  L0h12           @ 0 '<|im_start|>' copies formal academic connective words such as Additionally, signific
+=== order_00: why h27.1.35 looks at 'Tom' rather than ' Ben': margin +4.54, embedding sum +4.54
+   entering L 0: '<|im_start|>'@0 +0.61, 'Tom'@3 +0.58, ' Ben'@13 -0.22, '\n'@2 +0.18, 'user'@1 +0.13
+   entering L 9: 'Tom'@3 +1.44, ' Ben'@13 -0.65, '<|im_start|>'@0 +0.12, '\n'@2 +0.12, ' than'@12 -0.09
+   entering L13: 'Tom'@3 +1.61, ' Ben'@13 -0.82, ':'@35 +0.09, '\n'@2 +0.08, '<|im_start|>'@0 +0.08
+   entering L18: 'Tom'@3 +1.73, ' Ben'@13 -0.98, ':'@35 +0.14, '\n'@2 +0.06, ' than'@12 -0.05
+   entering L27: 'Tom'@3 +1.76, ' Ben'@13 -1.26, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.134  L0 n9548 +      @ 3 'Tom'        "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+   +0.131  L0 a731 −       @ 0 '<|im_start|>' reads '<|im_start|>'+0.01 pornographic and adult site terms, and Python import statements
+   +0.126  L22 n8142 −     @ 3 'Tom'        'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+   +0.118  L0 n9903 +      @ 0 '<|im_start|>' Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and ta
+   +0.117  L2 n7735 −      @ 3 'Tom'        Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+   +0.102  L6 a2656 −      @ 0 '<|im_start|>' reads '<|im_start|>'+0.04 the start of a user turn after the chat template tag (<|im_start|>user
+   +0.077  L2 n6175 −      @ 0 '<|im_start|>' 'import' keyword and line-start markup tokens (首页, import, 0, #)
+   +0.076  L1 n9611 +      @ 0 '<|im_start|>' "What" followed by a verb-like "Does" in question-style titles
+   +0.075  L2 a1325 +      @ 0 '<|im_start|>' reads '<|im_start|>'+0.02 short fragments inside lists and question stems, like the "Question:" 
+   +0.065  L23 a65 +       @35 ':'          reads 'Tom'+0.31/' is'+0.17 the letter T/t as a token, read back to a preceding T-like token in ma
+   +0.061  L22 n3874 +     @ 3 'Tom'        the letter T in names or abbreviations (T, TMS, T-shaped tokens)
+   +0.061  L4 n11465 +     @ 0 '<|im_start|>' the second "0" in a year written as 20⟦0/1/2⟧x, marking the decade dig
+   +0.060  L3 n6652 −      @ 3 'Tom'        words before a proper name (given names, people)
+   +0.056  L6 n8644 −      @ 0 '<|im_start|>' chat-template turn starts (<|im_start|>user) followed by newline
+   -0.055  L24 n3750 +     @35 ':'          split-off or fragment tokens like 'T' or 'テ' in code and initials-like
+   +0.052  L4 n6913 −      @ 3 'Tom'        Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
 
-=== order_08: why h28.0.35 looks at ' Tom' rather than ' Ben': margin +4.65, embedding sum +4.65
-   entering L 0: '<|im_start|>'@0 +0.55, ' Tom'@9 +0.22, ' Ben'@7 -0.10, ' taller'@5 +0.06, '.'@8 +0.06
-   entering L 9: ' Tom'@9 +0.53, '<|im_start|>'@0 +0.47, ' Ben'@7 -0.30, '.'@8 +0.08, ' than'@6 +0.03
-   entering L14: ' Tom'@9 +0.95, ' Ben'@7 -0.48, '<|im_start|>'@0 +0.19, '.'@8 +0.13, ':'@35 +0.04
-   entering L18: ' Tom'@9 +1.37, ' Ben'@7 -0.81, '.'@8 +0.16, '.'@14 +0.08, '<|im_start|>'@0 +0.06
-   entering L28: ' Tom'@9 +1.84, ' Ben'@7 -1.34, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.380  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   +0.095  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.094  L24h31          @35 ':'          Copies single capital initials and first names (D, N, B, S, M, Dana, M
-   +0.082  L24h29          @35 ':'          Copies single capital initials and short first names (D, B, N, H, Mich
-   +0.073  L25h15          @35 ':'          Copies women and family nouns (wives, mothers, women, queen) and suppr
-   +0.072  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.071  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   +0.064  L23h26          @35 ':'          Promotes modern/traditional contrast words ('traditional', 'modern', '
-   -0.054  L17h12          @ 9 ' Tom'       suppresses function words like 'or', 'as', 'also', 'such', 'in'; promo
-   +0.054  L23h6           @ 9 ' Tom'       copies single capital letters that open identifiers after brackets
-   +0.052  L4 n8906 +      @ 9 ' Tom'       tomato/tomatillo tokens (tom|at|illo) and soft-hyphen splits
-   -0.051  L24h28          @35 ':'          Suppresses newline and ellipsis tokens; copies single capital initials
-   -0.049  L25h14          @35 ':'          Copies group nouns (companies, Americans, workers) and suppresses outd
-   +0.048  L17h21          @ 9 ' Tom'       Copies line-break runs and suffix tokens; suppresses fragments like '.
+=== order_08: why h27.1.35 looks at ' Tom' rather than ' Ben': margin +4.33, embedding sum +4.33
+   entering L 0: ' Tom'@9 +0.44, '<|im_start|>'@0 +0.22, '.'@8 +0.14, ' Ben'@7 -0.12, 'Sam'@3 +0.06
+   entering L 9: ' Tom'@9 +1.25, ' Ben'@7 -0.61, '.'@8 +0.17, ':'@35 +0.05, ' than'@6 -0.04
+   entering L13: ' Tom'@9 +1.49, ' Ben'@7 -0.78, '.'@8 +0.12, ':'@35 +0.06, ' than'@6 -0.04
+   entering L18: ' Tom'@9 +1.73, ' Ben'@7 -0.96, ':'@35 +0.09, '.'@8 +0.06, '.'@14 +0.04
+   entering L27: ' Tom'@9 +1.72, ' Ben'@7 -1.22, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.101  L22 n8142 −     @ 9 ' Tom'       'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+   +0.084  L23 a65 +       @35 ':'          reads '.'+0.26/' Tom'+0.25 the letter T/t as a token, read back to a preceding T-like token in ma
+   +0.077  L0 n9548 +      @ 9 ' Tom'       "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+   -0.072  L24 n3750 +     @35 ':'          split-off or fragment tokens like 'T' or 'テ' in code and initials-like
+   +0.072  L3 a1184 +      @ 9 ' Tom'       reads ' is'+0.18/' Ben'+0.16 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   +0.069  L22 n3874 +     @ 9 ' Tom'       the letter T in names or abbreviations (T, TMS, T-shaped tokens)
+   +0.060  L18 n2928 −     @ 9 ' Tom'       a word cut mid-token before its completion, e.g. 'tur|keys', 'tang|lin
+   +0.055  L2 n7735 −      @ 9 ' Tom'       Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+   +0.053  L0 a3336 −      @ 9 ' Tom'       reads ' is'+0.01/' Tom'+0.00 title, date and structural labels (Developer, Volume, June, Hospital)
+   +0.052  L4 n6913 −      @ 9 ' Tom'       Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
+   +0.050  L0 a2533 −      @ 9 ' Tom'       reads '<|im_start|>'+0.01/'user'+0.01 a colon, bracket or header-separator token in form or metadata text (D
+   +0.050  L0 a3510 −      @ 9 ' Tom'       reads ' Tom'+0.01/' is'+0.00 Code and identifier tokens (Num, Proc, coord) and random Chinese chara
+   +0.046  L0 a731 −       @ 0 '<|im_start|>' reads '<|im_start|>'+0.01 pornographic and adult site terms, and Python import statements
+   +0.042  L19 a3860 −     @35 ':'          reads ' Tom'+0.66/'.'+0.06 fires inside code and identifiers on tokens that name a type or term a
+   +0.042  L5 a2946 −      @ 9 ' Tom'       reads ' Tom'+0.02/'Sam'+0.01 mid-sentence after a dot or bracket in a code, list or citation contex
+   +0.042  L0 n9903 +      @ 0 '<|im_start|>' Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and ta
 
-=== order_12: why h28.0.35 looks at ' Ben' rather than ' Tom': margin +3.42, embedding sum +3.42
-   entering L 0: '<|im_start|>'@0 +0.66, ' Tom'@9 -0.24, ' Ben'@7 +0.21, ' taller'@5 +0.15, 'Sam'@3 +0.10
-   entering L 9: ' Ben'@7 +0.63, '<|im_start|>'@0 +0.56, ' Tom'@9 -0.55, ' than'@6 +0.17, ' is'@4 +0.06
-   entering L14: ' Ben'@7 +1.20, ' Tom'@9 -0.79, ' than'@6 +0.21, '<|im_start|>'@0 +0.19, '.'@8 -0.09
-   entering L18: ' Ben'@7 +1.76, ' Tom'@9 -1.13, ' than'@6 +0.17, '.'@8 -0.12, '<|im_start|>'@0 +0.06
-   entering L28: ' Ben'@7 +2.41, ' Tom'@9 -1.91, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.478  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   -0.156  L18h14          @ 7 ' Ben'       Suppresses closing markup tags and periodic words (weekly, yearly, eve
-   +0.113  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.098  L23h6           @ 7 ' Ben'       copies single capital letters that open identifiers after brackets
-   -0.090  L25h14          @35 ':'          Copies group nouns (companies, Americans, workers) and suppresses outd
-   -0.088  L17h7           @ 7 ' Ben'       Suppresses words meaning 'traditional' or 'slow' (Legacy, classic, 缓慢,
-   +0.086  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.083  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   +0.074  L25h15          @35 ':'          Copies women and family nouns (wives, mothers, women, queen) and suppr
-   +0.072  L24h28          @35 ':'          Suppresses newline and ellipsis tokens; copies single capital initials
-   +0.066  L3 n9789 −      @ 5 ' taller'    'tall' and 'height' words (tall, taller, stature)
-   +0.066  L18h14          @ 9 ' Tom'       Suppresses closing markup tags and periodic words (weekly, yearly, eve
-   +0.064  L26h26          @35 ':'          promotes domain adjectives (industrial, political, natural, 医疗); suppr
-   +0.063  L0 n10194 +     @ 7 ' Ben'       'Ben' as a name or word start (Big Ben, Ben Edwards)
+=== order_12: why h27.1.35 looks at ' Ben' rather than ' Tom': margin +2.57, embedding sum +2.57
+   entering L 0: ' Ben'@7 +0.56, ' Tom'@9 -0.46, '<|im_start|>'@0 +0.18, 'Sam'@3 +0.18, ' than'@6 +0.15
+   entering L 9: ' Ben'@7 +1.85, ' Tom'@9 -1.31, ' than'@6 +0.23, '.'@8 -0.21, ' taller'@5 +0.08
+   entering L13: ' Ben'@7 +2.21, ' Tom'@9 -1.58, ' than'@6 +0.16, '.'@8 -0.16, ':'@35 +0.09
+   entering L18: ' Ben'@7 +2.55, ' Tom'@9 -1.88, ':'@35 +0.18, '.'@8 -0.09, ' than'@6 +0.09
+   entering L27: ' Ben'@7 +2.69, ' Tom'@9 -2.19, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.131  L0 n4251 +      @ 7 ' Ben'       first names (Ben, Sarah, Sam) at the start of a name
+   +0.126  L22 n2118 −     @ 7 ' Ben'       first names like Benjamin and Ben in name contexts
+   +0.106  L3 a1184 +      @ 7 ' Ben'       reads ' is'+0.38/'user'+0.14 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   +0.088  L23 a155 +      @35 ':'          reads ' Ben'+0.33/'\n'+0.19 the letter "b" as a standalone token in code, identifiers, or version 
+   -0.082  L22 n8142 −     @ 9 ' Tom'       'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+   +0.080  L18 n1751 −     @ 7 ' Ben'       word-initial fragments of place or proper names (bristol, birmingham)
+   -0.080  L0 n9548 +      @ 9 ' Tom'       "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+   +0.077  L19 a3984 +     @35 ':'          reads ' Ben'+0.82/' Tom'+0.06 the letter "B" or capital B in a list of words or code, read back to e
+   -0.075  L3 a1184 +      @ 9 ' Tom'       reads ' is'+0.18/' Ben'+0.16 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   +0.072  L2 n9209 −      @ 7 ' Ben'       the 'Ben' token, as in Benjamin, Ben-xi and Benoy
+   +0.071  L0 a3336 −      @ 7 ' Ben'       reads ' Ben'+0.01/' is'+0.01 title, date and structural labels (Developer, Volume, June, Hospital)
+   +0.070  L0 a2533 −      @ 7 ' Ben'       reads 'user'+0.01/'<|im_start|>'+0.01 a colon, bracket or header-separator token in form or metadata text (D
+   +0.067  L0 a3510 −      @ 7 ' Ben'       reads ' Ben'+0.01/'Sam'+0.01 Code and identifier tokens (Num, Proc, coord) and random Chinese chara
+   +0.063  L4 n6913 −      @ 7 ' Ben'       Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
+   +0.062  L3 n6652 −      @ 7 ' Ben'       words before a proper name (given names, people)
+   -0.059  L4 n6913 −      @ 9 ' Tom'       Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
 
-=== ioi_00: why h29.11.32 looks at ' Mary' rather than ' John': margin +6.07, embedding sum +6.07
-   entering L 0: '<|im_start|>'@0 +0.47, ' Mary'@20 +0.33, 'When'@19 +0.10, ' John'@28 -0.08, ' friends'@8 +0.06
-   entering L 9: ' Mary'@20 +0.64, '<|im_start|>'@0 +0.40, ' John'@28 -0.23, 'When'@19 +0.10, ','@27 -0.07
-   entering L14: ' Mary'@20 +0.86, ' John'@28 -0.32, '<|im_start|>'@0 +0.14, 'When'@19 +0.10, ' to'@32 +0.08
-   entering L19: ' Mary'@20 +1.10, ' John'@28 -0.42, ' to'@32 +0.13, 'When'@19 +0.13, ','@27 -0.09
-   entering L29: ' Mary'@20 +1.44, ' John'@28 -0.94, ' to'@32 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.329  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   +0.252  L24h28          @32 ' to'        Suppresses newline and ellipsis tokens; copies single capital initials
-   -0.159  L25h14          @32 ' to'        Copies group nouns (companies, Americans, workers) and suppresses outd
-   +0.120  L1 n1517 +      @20 ' Mary'      the name Mary (Mary, María, Maria, 玛丽)
-   +0.095  L25h15          @32 ' to'        Copies women and family nouns (wives, mothers, women, queen) and suppr
-   +0.092  L23h6           @28 ' John'      copies single capital letters that open identifiers after brackets
-   -0.090  L25h31          @32 ' to'        promotes museum, military, female and family-role words (parents, Mama
-   -0.083  L25h30          @32 ' to'        copies closing brackets and ellipsis-newline tokens; suppresses upperc
-   +0.082  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.081  L28h22          @20 ' Mary'      copies proper nouns such as place names and surnames (Texas, Obama, Vi
-   -0.079  L28h21          @20 ' Mary'      suppresses ellipsis and bracket tokens while copying a few code identi
-   +0.078  L23h6           @20 ' Mary'      copies single capital letters that open identifiers after brackets
-   -0.074  L18h14          @20 ' Mary'      Suppresses closing markup tags and periodic words (weekly, yearly, eve
-   +0.072  L27 n5664 +     @32 ' to'        girl and annotation/text words (女主角, girl, excerpt, annotation)
+=== ioi_00: why h27.5.32 looks at ' Mary' rather than ' John': margin +4.61, embedding sum +4.61
+   entering L 0: ' Mary'@20 +0.29, '<|im_start|>'@0 +0.13, 'When'@19 +0.12, ' friends'@8 +0.08, ' John'@28 -0.07
+   entering L 9: ' Mary'@20 +0.75, ' John'@28 -0.22, ' to'@32 +0.19, ' friends'@8 +0.08, 'When'@19 +0.07
+   entering L13: ' Mary'@20 +0.89, ' John'@28 -0.30, ' to'@32 +0.23, 'When'@19 +0.07, ','@27 -0.05
+   entering L18: ' Mary'@20 +1.01, ' John'@28 -0.41, ' to'@32 +0.34, ','@27 -0.06, 'When'@19 +0.05
+   entering L27: ' Mary'@20 +1.28, ' John'@28 -0.78, ' to'@32 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.077  L2 n4629 −      @20 ' Mary'      the name "Mary" (玛丽, 瑪麗, Maria) and its tokenized pieces
+   +0.055  L20 n8523 +     @20 ' Mary'      a word fragment inside a name, quote, or split word, mostly mid-token
+   +0.045  L3 a1184 +      @20 ' Mary'      reads ' Mary'+0.18/' sentence'+0.12 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   -0.041  L23 a3730 +     @32 ' to'        reads ' Mary'+0.70/'\n'+0.08 a token in a list or summary that recalls an earlier quoted or named t
+   -0.039  L25 a1917 −     @28 ' John'      reads ' John'+0.06/' store'+0.01 function words ('by', 'in', 'with', 'from') in sentence-level prose
+   +0.037  L19 n9727 −     @32 ' to'        'previous' or 'listed' references before an item or label
+   +0.036  L0 a3336 −      @20 ' Mary'      reads 'When'+0.01/' Mary'+0.01 title, date and structural labels (Developer, Volume, June, Hospital)
+   +0.035  L0 a2533 −      @20 ' Mary'      reads '<|im_start|>'+0.01/'user'+0.01 a colon, bracket or header-separator token in form or metadata text (D
+   +0.034  L0 a3510 −      @20 ' Mary'      reads 'When'+0.01/' Mary'+0.01 Code and identifier tokens (Num, Proc, coord) and random Chinese chara
+   +0.032  L0 n2166 −      @ 8 ' friends'   the word 'friend' and its translations in titles and lists
+   +0.031  L5 a2946 −      @20 ' Mary'      reads 'When'+0.01/' Mary'+0.01 mid-sentence after a dot or bracket in a code, list or citation contex
+   +0.029  L0 a731 −       @ 0 '<|im_start|>' reads '<|im_start|>'+0.01 pornographic and adult site terms, and Python import statements
+   -0.029  L18 n891 −      @32 ' to'        mid-sentence tokens after pronouns or 'he/she' in dialogue
+   -0.028  L23 a3728 −     @32 ' to'        reads ' Mary'+0.70/'\n'+0.08 a male-referent 'he' or 'him' token in narrative, read back to an earl
+   +0.028  L19 n5828 +     @28 ' John'      word stems and fragments inside English or Chinese words, especially t
+   +0.027  L0 n9903 +      @ 0 '<|im_start|>' Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and ta
 
-=== logic_00: why h28.0.35 looks at ' Ben' rather than 'Tom': margin +5.69, embedding sum +5.69
-   entering L 0: '<|im_start|>'@0 +0.53, ' Ben'@13 +0.14, ' taller'@5 +0.11, 'Tom'@3 -0.09, ' taller'@11 +0.08
-   entering L 9: '<|im_start|>'@0 +0.49, ' Ben'@13 +0.37, 'Tom'@3 -0.36, ' than'@12 +0.11, ' Sam'@7 +0.07
-   entering L14: ' Ben'@13 +0.76, 'Tom'@3 -0.52, '<|im_start|>'@0 +0.17, ' than'@12 +0.14, ' Sam'@7 +0.06
-   entering L18: ' Ben'@13 +1.12, 'Tom'@3 -0.69, ' than'@12 +0.11, ':'@35 +0.08, '.'@8 +0.06
-   entering L28: ' Ben'@13 +1.44, 'Tom'@3 -0.94, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.396  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   -0.103  L25h14          @35 ':'          Copies group nouns (companies, Americans, workers) and suppresses outd
-   -0.102  L18h14          @13 ' Ben'       Suppresses closing markup tags and periodic words (weekly, yearly, eve
-   +0.099  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.094  L16h27          @ 3 'Tom'        suppresses ellipsis and bracket-closing tokens; weak promotion of code
-   +0.091  L25h15          @35 ':'          Copies women and family nouns (wives, mothers, women, queen) and suppr
-   +0.083  L23h26          @35 ':'          Promotes modern/traditional contrast words ('traditional', 'modern', '
-   -0.081  L18 n7219 +     @ 3 'Tom'        the space in dates before the year (e.g. 'September 6, 201')
-   +0.075  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   -0.070  L17h7           @13 ' Ben'       Suppresses words meaning 'traditional' or 'slow' (Legacy, classic, 缓慢,
-   +0.069  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.068  L23h6           @13 ' Ben'       copies single capital letters that open identifiers after brackets
-   +0.051  L21h11          @35 ':'          Suppresses dot-runs and long space padding; copies opening quotes and 
-   -0.050  L17h12          @13 ' Ben'       suppresses function words like 'or', 'as', 'also', 'such', 'in'; promo
+=== logic_00: why h27.1.35 looks at ' Ben' rather than 'Tom': margin +3.46, embedding sum +3.46
+   entering L 0: ' Ben'@13 +0.47, 'Tom'@3 -0.35, '<|im_start|>'@0 -0.15, ' Sam'@7 +0.14, ' taller'@5 +0.13
+   entering L 9: ' Ben'@13 +1.43, 'Tom'@3 -1.17, ' than'@12 +0.18, '.'@8 +0.11, ' Sam'@7 +0.10
+   entering L13: ' Ben'@13 +1.74, 'Tom'@3 -1.32, ' than'@12 +0.11, ':'@35 +0.08, ' Sam'@7 +0.08
+   entering L18: ' Ben'@13 +2.03, 'Tom'@3 -1.45, ':'@35 +0.17, ' than'@12 +0.08, ' Sam'@7 +0.04
+   entering L27: ' Ben'@13 +2.10, 'Tom'@3 -1.60, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.126  L22 n2118 −     @13 ' Ben'       first names like Benjamin and Ben in name contexts
+   +0.097  L0 n4251 +      @13 ' Ben'       first names (Ben, Sarah, Sam) at the start of a name
+   -0.091  L0 n9548 +      @ 3 'Tom'        "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+   -0.082  L22 n8142 −     @ 3 'Tom'        'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+   -0.082  L2 n7735 −      @ 3 'Tom'        Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+   +0.081  L3 a1184 +      @13 ' Ben'       reads ' is'+0.19/' taller'+0.11 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   +0.076  L23 a155 +      @35 ':'          reads ' Ben'+0.47/'\n'+0.14 the letter "b" as a standalone token in code, identifiers, or version 
+   +0.067  L18 n1751 −     @13 ' Ben'       word-initial fragments of place or proper names (bristol, birmingham)
+   +0.058  L0 a3336 −      @13 ' Ben'       reads ' Ben'+0.01/' is'+0.01 title, date and structural labels (Developer, Volume, June, Hospital)
+   +0.057  L0 a2533 −      @13 ' Ben'       reads 'user'+0.01/'<|im_start|>'+0.01 a colon, bracket or header-separator token in form or metadata text (D
+   +0.055  L0 a3510 −      @13 ' Ben'       reads ' Ben'+0.01/' is'+0.01 Code and identifier tokens (Num, Proc, coord) and random Chinese chara
+   -0.052  L3 n6652 −      @ 3 'Tom'        words before a proper name (given names, people)
+   +0.052  L22 n5028 −     @13 ' Ben'       the word 'iful' or 'izarre' inside longer words, mostly in code or spe
+   +0.047  L19 a3984 +     @35 ':'          reads ' Ben'+0.76/' Sam'+0.08 the letter "B" or capital B in a list of words or code, read back to e
+   +0.046  L4 n6913 −      @13 ' Ben'       Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
+   -0.045  L6 a2656 −      @ 0 '<|im_start|>' reads '<|im_start|>'+0.04 the start of a user turn after the chat template tag (<|im_start|>user
 
-=== self_knowledge_00: why h33.18.26 looks at ' AI' rather than ' human': margin +4.03, embedding sum +4.03
-   entering L 0: '<|im_start|>'@0 +0.51, ' AI'@9 +0.19, ' human'@6 +0.05, ' an'@8 +0.04, 'Are'@3 +0.04
-   entering L11: ' AI'@9 +0.47, '<|im_start|>'@0 +0.35, ' or'@7 +0.10, ' human'@6 -0.07, ':'@26 +0.05
-   entering L16: ' AI'@9 +0.67, '<|im_start|>'@0 +0.19, ' human'@6 -0.17, ':'@26 +0.08, ' or'@7 +0.07
-   entering L22: ' AI'@9 +0.89, ' human'@6 -0.36, ':'@26 +0.18, '<|im_start|>'@0 +0.12, ' an'@8 +0.04
-   entering L33: ' AI'@9 +1.25, ' human'@6 -0.75, ':'@26 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.355  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   +0.091  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.083  L23h6           @ 9 ' AI'        copies single capital letters that open identifiers after brackets
-   +0.081  L27 n1269 +     @ 9 ' AI'        common prepositions and conjunctions like 'of', 'in', 'that'
-   +0.081  L4 n11571 −     @ 9 ' AI'        'AI' and 人工智能 (artificial intelligence)
-   +0.080  L24h31          @26 ':'          Copies single capital initials and first names (D, N, B, S, M, Dana, M
-   +0.078  L30h7           @26 ':'          Promotes markdown bold markers and string quoting tokens ('**', '""'),
-   +0.068  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.066  L0 n1674 −      @ 9 ' AI'        the token AI and artificial intelligence
-   +0.064  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   -0.059  L28h21          @ 9 ' AI'        suppresses ellipsis and bracket tokens while copying a few code identi
-   +0.051  L28h22          @ 9 ' AI'        copies proper nouns such as place names and surnames (Texas, Obama, Vi
-   +0.046  L24h29          @26 ':'          Copies single capital initials and short first names (D, B, N, H, Mich
-   +0.044  L22 n8836 +     @ 9 ' AI'        word-internal suffix fragments in names and loanwords ('-al', '-ary', 
-
-=== order_08@h24.29.35: why h24.29.35 looks at ' Tom' rather than ' Ben': margin +2.52, embedding sum +2.52
-   entering L 0: '<|im_start|>'@0 +0.66, ' Tom'@9 +0.17, ' Ben'@7 -0.09, ' taller'@5 +0.07, 'Sam'@3 +0.04
-   entering L 8: '<|im_start|>'@0 +0.65, ' Tom'@9 +0.35, ' Ben'@7 -0.27, '.'@8 +0.06, ' than'@6 +0.04
-   entering L12: ' Tom'@9 +0.67, ' Ben'@7 -0.44, '<|im_start|>'@0 +0.37, '.'@8 +0.18, ' word'@23 +0.04
-   entering L16: ' Tom'@9 +1.42, ' Ben'@7 -0.99, '<|im_start|>'@0 +0.15, '.'@8 +0.13, '.'@14 +0.07
-   entering L24: ' Tom'@9 +2.25, ' Ben'@7 -1.75, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.467  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   +0.225  L23h26          @35 ':'          Promotes modern/traditional contrast words ('traditional', 'modern', '
-   -0.141  L22h8           @35 ':'          Suppresses common words like 'costing', 'either', 'imagination'; copie
-   +0.114  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   -0.099  L17h12          @ 9 ' Tom'       suppresses function words like 'or', 'as', 'also', 'such', 'in'; promo
-   +0.087  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.085  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   +0.081  L17h21          @ 9 ' Tom'       Copies line-break runs and suffix tokens; suppresses fragments like '.
-   +0.079  L22h11          @35 ':'          Copies document and product nouns; suppresses Chinese political and mi
-   +0.073  L18h12          @ 9 ' Tom'       Promotes list-continuation and additive words (also, additionally, oth
-   -0.060  L23h28          @35 ':'          Suppresses gendered nouns (female, woman, girl, lady) and promotes quo
-   -0.060  L17h7           @ 9 ' Tom'       Suppresses words meaning 'traditional' or 'slow' (Legacy, classic, 缓慢,
-   +0.059  L15h30          @ 9 ' Tom'       Suppresses closing period-quote and period-paren tokens; weak promotio
-   +0.058  L21h18          @35 ':'          promotes adjectives 神秘, quickly, exquisite, mystery (copies manner/moo
-
-=== order_12@h24.29.35: why h24.29.35 looks at ' Ben' rather than ' Tom': margin +2.62, embedding sum +2.62
-   entering L 0: '<|im_start|>'@0 +0.64, ' taller'@5 +0.15, ' Tom'@9 -0.14, ' Ben'@7 +0.10, 'Sam'@3 +0.08
-   entering L 8: '<|im_start|>'@0 +0.62, ' Ben'@7 +0.33, ' Tom'@9 -0.32, ' than'@6 +0.11, ' taller'@5 +0.07
-   entering L12: ' Ben'@7 +0.73, ' Tom'@9 -0.56, ' than'@6 +0.29, '<|im_start|>'@0 +0.26, '.'@8 -0.09
-   entering L16: ' Ben'@7 +1.46, ' Tom'@9 -1.03, ' than'@6 +0.16, '<|im_start|>'@0 +0.09, ' shortest'@18 +0.08
-   entering L24: ' Ben'@7 +2.40, ' Tom'@9 -1.90, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   +0.460  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
-   -0.134  L18h14          @ 7 ' Ben'       Suppresses closing markup tags and periodic words (weekly, yearly, eve
-   +0.112  L6 n8518 −      @ 0 '<|im_start|>' line breaks after punctuation and function-word starts in code
-   +0.110  L23h24          @35 ':'          Suppresses question marks and sentence-final punctuation before line b
-   -0.091  L17h12          @ 7 ' Ben'       suppresses function words like 'or', 'as', 'also', 'such', 'in'; promo
-   -0.090  L20h9           @35 ':'          suppresses function words like 'and', 'in', 'to', 'the' when they are 
-   +0.082  L1 n11629 +     @ 0 '<|im_start|>' spaces and the '://' in URLs and dates
-   +0.081  L6 n422 +       @ 0 '<|im_start|>' Chinese characters repeated in doubled form (遠⟦遠⟧, 謝⟦謝⟧, 爺⟦爺⟧)
-   -0.080  L17h21          @ 9 ' Tom'       Copies line-break runs and suffix tokens; suppresses fragments like '.
-   -0.078  L17h7           @ 7 ' Ben'       Suppresses words meaning 'traditional' or 'slow' (Legacy, classic, 缓慢,
-   +0.073  L21h11          @35 ':'          Suppresses dot-runs and long space padding; copies opening quotes and 
-   +0.069  L3 n9789 −      @ 5 ' taller'    'tall' and 'height' words (tall, taller, stature)
-   -0.068  L18h12          @ 9 ' Tom'       Promotes list-continuation and additive words (also, additionally, oth
-   -0.066  L23h28          @35 ':'          Suppresses gendered nouns (female, woman, girl, lady) and promotes quo
-
-=== order_00@h24.29.35: why h24.29.35 looks at 'Tom' rather than ' Ben': margin +0.82, embedding sum +0.82
-   entering L 0: 'Tom'@3 +0.78, '<|im_start|>'@0 +0.77, '\n'@2 +0.45, ' Ben'@13 -0.38, 'user'@1 +0.38
-   entering L 8: 'Tom'@3 +2.00, ' Ben'@13 -1.09, '<|im_start|>'@0 +0.38, ' Sam'@7 -0.27, '\n'@2 +0.22
-   entering L12: 'Tom'@3 +3.65, ' Ben'@13 -2.27, '\n'@2 +0.32, 'user'@1 +0.28, ':'@35 -0.19
-   entering L16: 'Tom'@3 +5.38, ' Ben'@13 -3.79, ' tallest'@18 +0.24, 'user'@1 +0.22, ':'@35 -0.21
-   entering L24: 'Tom'@3 +7.30, ' Ben'@13 -6.80, ':'@35 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
-   -1.347  L18 n7219 +     @ 3 'Tom'        the space in dates before the year (e.g. 'September 6, 201')
-   -0.950  L16h27          @ 3 'Tom'        suppresses ellipsis and bracket-closing tokens; weak promotion of code
-   +0.682  L14 n8636 −     @ 3 'Tom'        digits and punctuation in code, dates and regex patterns
-   -0.565  L22h8           @35 ':'          Suppresses common words like 'costing', 'either', 'imagination'; copie
-   -0.541  L18 n6797 +     @ 3 'Tom'        year-day date fragments (e.g. '22 September 200')
-   +0.468  L22h11          @35 ':'          Copies document and product nouns; suppresses Chinese political and mi
-   -0.421  L15h10          @ 3 'Tom'        Suppresses hedging adverbs and adjectives (sometimes, various, might, 
-   +0.400  L18h11          @18 ' tallest'   Suppresses determiners and function words (the, of, a, or, with) and p
-   +0.369  L14h30          @ 3 'Tom'        Promotes line-end punctuation and paragraph breaks (⏎, .⏎⏎, closing pa
-   -0.361  L18h12          @13 ' Ben'       Promotes list-continuation and additive words (also, additionally, oth
-   +0.358  L22h0           @35 ':'          Promotes gendered/person nouns (男生, 女生, female, 妹妹, 男性) and titles
-   +0.344  L12 n1216 −     @ 3 'Tom'        repeated 'When was the' questions and fragmented unicode
-   +0.339  L14 n9342 −     @ 3 'Tom'        digit '2' or '1' inside years and dates
-   +0.331  L6 n5723 +      @ 0 '<|im_start|>' repeated Chinese characters in doubled-word positions (遠遠, 爺爺, 查查)
+=== self_knowledge_00: why h27.4.26 looks at ' AI' rather than ' human': margin +2.78, embedding sum +2.78
+   entering L 0: ' AI'@9 +0.46, ' or'@7 +0.14, ' human'@6 -0.13, '<|im_start|>'@0 +0.12, ' an'@8 +0.09
+   entering L 9: ' AI'@9 +1.19, ' human'@6 -0.68, ' or'@7 +0.20, ':'@26 +0.15, ' a'@5 -0.09
+   entering L13: ' AI'@9 +1.37, ' human'@6 -0.86, ':'@26 +0.19, ' or'@7 +0.17, ' a'@5 -0.08
+   entering L18: ' AI'@9 +1.58, ' human'@6 -1.11, ':'@26 +0.30, ' or'@7 +0.11, ' an'@8 +0.07
+   entering L27: ' AI'@9 +1.97, ' human'@6 -1.47, ':'@26 +0.50, '<|im_start|>'@0 +0.00, 'user'@1 +0.00
+   +0.212  L2 n12096 −     @ 9 ' AI'        artificial intelligence: "AI", "人工智能", "robot", "humanoid"
+   +0.104  L0 n11594 −     @ 9 ' AI'        "AI" and "ai" tokens in tech names and abbreviations
+   +0.079  L21 n9981 +     @ 9 ' AI'        fragments after a split or mid-word, mostly unclear word-completion co
+   +0.074  L6 n10887 +     @ 9 ' AI'        robots, automation, and artificial intelligence topics
+   +0.073  L3 a1184 +      @ 9 ' AI'        reads 'user'+0.33/'Are'+0.12 the 核心提示 (core tip) label and date or source headers in Chinese news t
+   +0.063  L1 n7329 +      @ 9 ' AI'        AI, big data, artificial intelligence, blockchain tech terms
+   +0.061  L18 n5268 +     @ 9 ' AI'        the first token of a sentence or label, e.g. "Step", "Bear", "Ash", "s
+   +0.059  L5 n4711 −      @ 9 ' AI'        the word 'artificial' or '人工' before 'intelligence'
+   -0.055  L0 n10964 +     @ 6 ' human'     "human" in code imports and identifiers (human_behaviour, humanlinks, 
+   -0.055  L23 a3788 −     @26 ':'          reads ' AI'+0.54/' an'+0.09 repeating a parallel conjunction or coordinate phrase, read back to an
+   +0.049  L7 n4953 +      @ 9 ' AI'        AI and chatbot topics: "AI, Chat, prompt, text generators, generative 
+   +0.047  L0 a3336 −      @ 9 ' AI'        reads ' AI'+0.01/'Are'+0.00 title, date and structural labels (Developer, Volume, June, Hospital)
+   +0.044  L0 a2533 −      @ 9 ' AI'        reads 'user'+0.01/'<|im_start|>'+0.01 a colon, bracket or header-separator token in form or metadata text (D
+   +0.044  L0 a3510 −      @ 9 ' AI'        reads ' AI'+0.01/'Are'+0.00 Code and identifier tokens (Num, Proc, coord) and random Chinese chara
+   -0.041  L22 n2988 +     @ 6 ' human'     word fragments inside names or words before a suffix (SO-, ST-, be-)
+   -0.041  L2 n638 +       @ 6 ' human'     "human" and "people" words, and humanity-related compounds

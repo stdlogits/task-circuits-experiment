@@ -1687,7 +1687,7 @@ def page(args) -> None:
         ov["recur"] = [{**{k: x[k] for k in ("graphs", "tasks", "n", "size", "reads", "roots")},
                         "members": [{k: m[k] for k in ("graph", "id", "size", "layers")} for m in x["members"]]}
                        for x in json.loads((OUT / "rep" / "recur.json").read_text())]
-    (dest / "overview.json").write_text(json.dumps(ov, ensure_ascii=False).replace("�", ""))
+    (dest / "overview.json").write_text(json.dumps(ov, ensure_ascii=False, separators=(",", ":")).replace("�", ""))
     graphs = []
     for gk in GRAPHS + ORDER_GRAPHS + FREE_GRAPHS:
         path = OUT / "graphs" / f"{gk}.json"
@@ -1720,7 +1720,7 @@ def page(args) -> None:
                        "lens": json.loads((OUT / "lens" / f"{gk}.json").read_text()) if (OUT / "lens" / f"{gk}.json").exists() else None,
                        "rep": json.loads(rep.read_text()) if rep.exists() else None,
                        "ablate": {k: abl[gk][k] for k in ("groups", "r_alone", "negative", "alone")} if gk in abl else None})
-    (dest / "graphs.json").write_text(json.dumps(graphs, ensure_ascii=False).replace("�", ""))
+    (dest / "graphs.json").write_text(json.dumps(graphs, ensure_ascii=False, separators=(",", ":")).replace("�", ""))
     print(f"wrote {dest}: overview {(dest / 'overview.json').stat().st_size / 1e3:.0f} kB, graphs {(dest / 'graphs.json').stat().st_size / 1e3:.0f} kB")
 
 

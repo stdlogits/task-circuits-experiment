@@ -1,5 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qwen3.5-9B Task Circuits</title>
+<meta name="claude:search" content="An interactive interpretability report on how the Qwen3.5-9B language model answers ten kinds of question. Readers pick a traced prompt and explore its relevance graph of MLP neurons and attention neurons, lens reads of the residual stream, and the representations the units write. Charts compare question kinds layer by layer; flat white pages with violet-to-cyan depth colours.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1661,7 +1666,22 @@ function tidy(gs) {
   }
   return gs;
 }
-Promise.all([fetch("overview.json").then(r => r.text()).then(loose), fetch("graphs.json").then(r => r.text()).then(loose).then(tidy)]).then(([ov, gs]) => {
+const loadMsg = document.createElement("div");
+loadMsg.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:14px;z-index:50";
+loadMsg.textContent = "Loading the graphs…"; document.body.appendChild(loadMsg);
+/** a file's text, reporting the bytes received as they arrive */
+async function fetchText(url, onBytes) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ": " + r.status);
+  if (!r.body || !onBytes) return r.text();
+  const rd = r.body.getReader(), chunks = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); n += value.length; onBytes(n); }
+  return new Blob(chunks).text();
+}
+const mb = n => (n / 1e6).toFixed(1) + " MB";
+Promise.all([fetchText("overview.json").then(loose),
+             fetchText("graphs.json", n => { loadMsg.textContent = `Loading the graphs: ${mb(n)} received`; }).then(loose).then(tidy)]).then(([ov, gs]) => {
+  loadMsg.remove();
   const anyFlow = Object.values(ov.flow)[0];
   if (anyFlow) NL = anyFlow.start.length - 1;
   if (ov.bands) BANDS = ov.bands.map(([n, lo, hi]) => [n, lo, hi - 1]);   // the data's bands end exclusive
@@ -1674,5 +1694,5 @@ Promise.all([fetch("overview.json").then(r => r.text()).then(loose), fetch("grap
     select(start);
   }
   window.addEventListener("hashchange", readHash);
-}).catch(err => { console.error(err); $("#panels").innerHTML = `<p class="small">The page's data didn't load (${esc(err.message)}). Reload to try again.</p>`; });
+}).catch(err => { console.error(err); loadMsg.remove(); $("#panels").innerHTML = `<p class="small">The page's data didn't load (${esc(err.message)}). Reload to try again.</p>`; });
 </script>

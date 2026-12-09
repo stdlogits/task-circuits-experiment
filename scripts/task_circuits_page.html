@@ -119,6 +119,10 @@ table.yn td:first-child, table.yn th:first-child { text-align: left; color: var(
 .tk.ans { background: color-mix(in oklch, var(--late) 24%, var(--paper)); }
 .tk.dis { background: color-mix(in oklab, var(--ink) 12%, var(--paper)); }
 .strip svg { display: block; width: 100%; height: auto; }
+.cands { display: flex; flex-wrap: wrap; gap: 3px; }
+.cv { font: 500 12px/1.3 var(--text); padding: 2px 6px; border-radius: 5px; background: var(--paper); color: var(--ink); white-space: pre; cursor: pointer; border: 0; }
+.cv i { font-style: normal; margin-left: 4px; font-size: 11px; opacity: .8; }
+.cv.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .share3 { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--wash2); }
 .share3 span { display: block; height: 100%; }
 .abl { display: grid; gap: 6px; font: var(--type-small); }
@@ -316,8 +320,9 @@ b.mk { background: color-mix(in oklch, var(--tint) 22%, var(--paper)); padding: 
   <section id="graphs">
     <div class="head">
       <h2 id="graphsTitle">Traced prompts</h2>
-      <p class="small">Columns are the prompt's tokens; rows are layers, the embedding at the bottom and the answer at the top. In the unit graph, circles are MLP neuron poles, squares attention neurons of Gated DeltaNet layers and diamonds attention neurons of softmax layers (set just under their layer, where they write), sized by relevance and coloured by depth; grey ones, and grey dashed links, push against the answer. The representation graph merges units whose writes read the same in both lenses: each disc is one representation, sized by its units' relevance and coloured by where in the prompt that relevance comes from. The background shows where the margin sits in the residual stream. Drag to move, ⌘ or ctrl and scroll (or pinch) to zoom, and open it full screen to explore.</p>
+      <p class="small">Columns are the prompt's tokens; rows are layers, the embedding at the bottom and the answer at the top. In the unit graph, circles are MLP neuron poles, squares attention neurons of Gated DeltaNet layers and diamonds attention neurons of softmax layers (set just under their layer, where they write), sized by relevance and coloured by depth; grey ones, and grey dashed links, push against the answer. The representation graph merges units whose writes read the same in both lenses: each disc is one representation, sized by its units' relevance and coloured by where in the prompt that relevance comes from. The background shows where the target sits in the residual stream. Drag to move, ⌘ or ctrl and scroll (or pinch) to zoom, and open it full screen to explore.</p>
     </div>
+    <div class="head"><p class="small" id="targetsNote">Each prompt is traced for several targets. The margin T, the answer's logit minus the distractor's, cancels whatever the two have in common: a unit that raises both cities moves T only by the difference. So each candidate's own logit (centred over the vocabulary) is traced as well: the answer, the distractor and the model's next likeliest tokens. A trace is linear in its target, so the views add up exactly: unit by unit, the answer's relevance minus the distractor's is the unit's relevance to T. <i>Shared</i> shows what the answer and the distractor draw on together: for each unit the smaller of its two shares where both have the same sign, coloured by whether it raises both, lowers both, or separates them.</p></div>
     <div class="picker" id="picker"></div>
     <div class="prompt" id="prompt"></div>
     <div class="ex" id="ex">
@@ -327,6 +332,7 @@ b.mk { background: color-mix(in oklch, var(--tint) 22%, var(--paper)); padding: 
         <div class="seg" id="mode" role="group" aria-label="Graph shown">
           <button data-mode="units" aria-pressed="true">Units</button><button data-mode="reps" aria-pressed="false">Representations</button>
         </div>
+        <div class="seg" id="target" role="group" aria-label="Target traced" hidden></div>
         <div class="seg" id="show" role="group" aria-label="Nodes shown"></div>
         <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
           <input id="find" type="search" placeholder="Find L30 a1918, L27 h4, Paris" aria-label="Find a unit by its ID or a word in its labels" autocomplete="off"><span class="count" id="findCount"></span></label>
@@ -382,6 +388,7 @@ b.mk { background: color-mix(in oklch, var(--tint) 22%, var(--paper)); padding: 
       <p><b>Relevance.</b> Under RelP's rules (norms hold their scale, SiLU its ratio, a gate passes half of each factor's change), with softmax attention's patterns and output gates and DeltaNet's mixing held at their values, the model is a linear map at the prompt. A unit's relevance is its activation times T's derivative, and it counts every path from the unit to the answer, so units of different layers overlap. At every depth the residual stream's relevances sum to T over positions. Over all prompts the sums hold within 10⁻⁶ of T, and in the graphs every node's inflows and roots sum to its relevance within 2.4·10⁻⁶.</p>
       <p><b>Flows.</b> A flow is the part of one unit's relevance that another puts in directly: into a neuron from the units at its position, into an attention neuron from the units at every position its head reads, weighted by its pattern (a DeltaNet channel also reads its own position through its gate). Each unit's inflows sum to its relevance.</p>
       <p><b>Where a head reads.</b> A softmax head's pattern, or a DeltaNet head's mixing (signed and unnormalised), at the attention neuron's position: its top positions. Holding them means relevance never passes through queries, keys or gates. For the softmax heads at the last position whose channels are most relevant, the score margin between the answer's position and the distractor's is split exactly over the units that build the query and the two keys.</p>
+      <p><b>Targets.</b> Besides T, each graph is traced from the logits of up to five candidate tokens (the answer, the distractor and the model's likeliest others), each centred over the vocabulary, with the same rules and the same held patterns. Relevance is linear in the target, so a unit's relevance to the answer minus its relevance to the distractor is its relevance to T. Shares of a candidate are of its own centred logit; the shared view takes, for each unit and each flow, the smaller of the answer's and the distractor's shares where both have the same sign.</p>
       <p><b>Roots.</b> Each node's relevance traced back along the flows to the prompt's tokens: the question's, the template's (the chat template, the instruction and the prefill, which every prompt of a kind shares), and the template's first tokens, where the attention sink is. They sum to the node's relevance.</p>
       <p><b>Lenses.</b> The residual entering each layer, read two ways: through the R-lens, carried to the readout (what it makes the model say), and against the S-lens's footprints (which input tokens it looks as if were there). Beside the real residual, the part of it the graph's own units wrote. A unit's catalog reads are the same two lenses applied to what it reads and what it writes.</p>
       <p><b>Representations.</b> Each node writes a vector into the residual. Two writes are the same representation where both lenses read them alike, and related where the less similar lens still reads them somewhat alike (signed: a negative value is an opposite write). A representation is a cluster of same writes, which may span layers and positions; tokens are each their own. Its edges are the unit graph's flows summed between clusters, labelled by the units that carry them; flow within one cluster is that representation carried along. Same is at least 0.4 in both lenses, related at least 0.2, chosen by reading pairs: France across layers merges at 0.4, Paris and France stay apart (0.2–0.3). The similarity spectra are flat, so the choice of metric barely moves them.</p>
@@ -591,7 +598,68 @@ function colours() {
 }
 const rampAt = l => C.ramp[clamp(Math.round(l), 0, NL)];
 
-const S = {graphs: [], g: null, show: 40, unit2rep: new Map(), lensSrc: "real", lensFrame: "R", lensPin: null};
+const S = {graphs: [], g: null, show: 40, unit2rep: new Map(), lensSrc: "real", lensFrame: "R", lensPin: null, target: "T"};
+/* Targets: "T" (the margin), a candidate's index into g.cands (its own centred logit), or "shared" (what the answer and the
+   distractor draw on together: the smaller of their two shares where both have the same sign, else 0). Graphs traced
+   before the candidates were added have no cands, Rc or flows; their only target is T. */
+const hasC = g => !!(g && g.cands && g.cands.length);
+const sameSign = (a, b) => a == null || b == null ? 0 : a > 0 && b > 0 ? Math.min(a, b) : a < 0 && b < 0 ? Math.max(a, b) : 0;
+/** the target in effect: the one picked, where the graph (and the view) has it */
+function tgt() {
+  const t = S.target, g = S.g; if (t === "T" || !hasC(g)) return "T";
+  if (X.mode === "reps" && !(g.rep && g.rep.cands)) return "T";
+  return t === "shared" || t < g.cands.length ? t : "T";
+}
+const nodeVal = (n, t = tgt()) => t === "T" ? n.R : !n.Rc ? (n.k === "l" ? 1 : 0) : t === "shared" ? sameSign(n.Rc[0], n.Rc[1]) : n.Rc[t] ?? 0;
+const edgeVal = (e, t = tgt()) => t === "T" ? e[2] : !e[3] ? 0 : t === "shared" ? sameSign(e[3][0], e[3][1]) : e[3][t] ?? 0;
+const repVal = (r, t = tgt()) => t === "T" ? r.R : !r.Rc ? 0 : t === "shared" ? (r.shared ?? sameSign(r.Rc[0], r.Rc[1])) : r.Rc[t] ?? 0;
+const repEdgeVal = (e, t = tgt()) => t === "T" ? e.flow : !e.flows ? 0 : t === "shared" ? sameSign(e.flows[0], e.flows[1]) : e.flows[t] ?? 0;
+/** where a node stands between the answer and the distractor, from its shares of the two (under 0.5% of either: neutral) */
+function sector(c) {
+  if (!c) return "neutral"; const [a, b] = c;
+  if (Math.max(Math.abs(a), Math.abs(b)) < 0.005) return "neutral";
+  return a > 0 && b > 0 ? "shared" : a < 0 && b < 0 ? "lowers" : a > 0 ? "separates" : b > 0 ? "against" : "neutral";
+}
+const secCol = s => ({shared: C.late, lowers: C.deep, separates: C.ink, against: C.ink3, neutral: C.ink3})[s];
+/** what a value is a share of, under the target in effect */
+function per(t = tgt()) { const g = S.g; return t === "T" ? "of T" : t === "shared" ? "shared by the answer and the distractor" : `of “${vis(g.cands[t].tok)}”'s logit`; }
+/** the residual's relevance by position for the target */
+function resFor(g, t) {
+  if (t === "T" || !g.res_c) return g.res;
+  if (t !== "shared") return g.res_c[t] || g.res;
+  const [a, b] = g.res_c; return a.map((row, l) => row.map((v, p) => sameSign(v, b[l][p])));
+}
+/** a node's share of every target, as a row of chips: click one to trace that target */
+function candRow(Rc, R, label = "its share of each target") {
+  const g = S.g; if (!Rc || !hasC(g)) return "";
+  const t = tgt();
+  const chip = (lab, v, key, title) => {
+    const a = Math.min(1, Math.abs(v) / 0.25), pc = Math.round(10 + 62 * a);
+    const bg = v > 0 ? `color-mix(in oklch, var(--late) ${pc}%, var(--paper))` : v < 0 ? `color-mix(in oklab, var(--ink) ${Math.round(6 + 34 * a)}%, var(--paper))` : "var(--paper)";
+    const fg = v > 0 && pc > 52 ? "var(--paper)" : "var(--ink)";
+    return `<button class="cv${String(t) === String(key) ? " on" : ""}" data-target="${key}" style="background:${bg};color:${fg}" title="${esc(title)}">${lab}<i>${fmt(v)}</i></button>`;
+  };
+  return `<div class="rd"><em>${label}</em><div class="cands">${R != null ? chip("T", R, "T", "share of the margin T") : ""}` +
+    g.cands.map((c, i) => chip(chipTok(c.tok), Rc[i] ?? 0, i, `share of ${short(c.tok)}'s own logit (${i === 0 ? "the answer" : i === 1 ? "the distractor" : "p " + (c.p * 100).toFixed(1) + "%"})`)).join("") +
+    chip("shared", sameSign(Rc[0], Rc[1]), "shared", "the smaller of the answer's and the distractor's shares, where both have the same sign") + `</div></div>`;
+}
+function targetBar() {
+  const box = $("#target"), g = S.g, c = hasC(g) ? g.cands : [];
+  box.hidden = !c.length; if (!c.length) { box.innerHTML = ""; return; }
+  const pct = p => p >= 0.01 ? Math.round(p * 100) + "%" : (p * 100).toPrecision(1) + "%";
+  box.innerHTML = `<button data-t="T" title="the answer's logit minus the distractor's">margin (T)</button>` +
+    c.map((x, i) => `<button data-t="${i}" title="${i === 0 ? "the answer" : i === 1 ? "the distractor" : "the model's next likeliest"}: its own centred logit, ${x.V.toFixed(1)}">${esc(short(x.tok))} ${pct(x.p)}</button>`).join("") +
+    `<button data-t="shared" title="what the answer and the distractor draw on together">shared</button>`;
+  syncTarget();
+}
+function syncTarget() {
+  const t = tgt(), reps = X.mode === "reps" && !(S.g?.rep && S.g.rep.cands);
+  $("#target").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(String(t) === b.dataset.t)); b.disabled = b.dataset.t !== "T" && reps; });
+}
+function setTarget(v) {
+  S.target = v === "T" || v === "shared" ? v : +v;
+  syncTarget(); X.retarget();
+}
 const X = {
   view: {k: 1, tx: 0, ty: 0}, anim: null, fling: null, frame: 0, pointers: new Map(), drag: null, pinch: null,
   hot: null, sel: null, lit: null, litDir: null, hl: null, hlFrom: null, found: null, foundIdx: -1, rings: [], titles: new Map(), moving: false, full: false,
@@ -616,6 +684,7 @@ const X = {
     $("#zFit").addEventListener("click", () => this.fit(true));
     $("#full").addEventListener("click", () => this.setFull(!this.full));
     $("#mode").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b && !b.disabled) this.setMode(b.dataset.mode); });
+    $("#target").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && !b.disabled) setTarget(b.dataset.t); });
     const fi = $("#find"); let ft;
     fi.addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(() => this.find(fi.value), 140); });
     fi.addEventListener("keydown", e => {
@@ -639,7 +708,17 @@ const X = {
   syncMode() {
     $("#mode").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.mode === this.mode)); if (b.dataset.mode === "reps") b.disabled = !this.g?.rep; });
     $("#find").placeholder = this.mode === "reps" ? "Find r12, L27, Paris" : "Find L30 a1918, L27 h4, Paris";
-    exKey();
+    syncTarget(); exKey();
+  },
+  /** redraw for another target, keeping the view and the node picked where it stays among those shown */
+  retarget() {
+    if (!this.g) return;
+    const sel = this.sel; this.lit = null; this.litDir = null; this.found = null; this.rings = [];
+    this.layout(); exKey();
+    if (sel && !this.byId.has(sel)) { setShow(999); this.layout(); }
+    this.view = this.bounded({...this.view, k: clamp(this.view.k, this.kMin(), this.kMax())});
+    this.sel = sel && this.byId.has(sel) ? sel : null;
+    detail(this.node(this.sel)); this.place(); this.draw();
   },
   /** switch graphs, carrying the selection: a representation lights its units; a unit selects its representation */
   setMode(mode) {
@@ -679,37 +758,49 @@ const X = {
   },
   layout() { if (this.mode === "reps" && this.g.rep) this.layoutReps(); else this.layoutUnits(); this.finish(); },
   layoutUnits() {
-    const g = this.g, P = g.toks.length;
-    const units = g.nodes.filter(isUnit).sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+    const g = this.g, P = g.toks.length, t = tgt();
+    // which units are shown: the most relevant to the target (for shared, to either the answer or the distractor)
+    const mag = n => t === "shared" && n.Rc ? Math.max(Math.abs(n.Rc[0]), Math.abs(n.Rc[1])) : Math.abs(nodeVal(n, t) || 0);
+    const units = g.nodes.filter(isUnit).sort((a, b) => mag(b) - mag(a));
     const keep = new Set(units.slice(0, S.show).map(n => n.id));
+    // sizes: shares of different logits differ in scale, so a view's largest unit is drawn as large as the largest at T
+    const most = arr => Math.max(1e-9, ...arr);
+    const norm = t === "T" ? 1 : most(units.filter(n => keep.has(n.id)).map(n => Math.abs(nodeVal(n, t) || 0))) / Math.min(1, most(units.map(n => Math.abs(n.R))));
+    this.norm = norm;
     const nodes = [], groups = new Map();
     for (const n of g.nodes) {
       if (isUnit(n) && !keep.has(n.id)) continue;
-      const m = {...n}; nodes.push(m);
+      const v = nodeVal(n, t), m = {...n, R: v == null ? null : v, mag: mag(n)}; nodes.push(m);
       if (isUnit(m)) { const key = m.p + ":" + m.k + m.l; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(m); }
     }
     const {w, colX} = this.columns(groups, P);
     const Y = this.Y = l => TOP + (NL - l) * ROW;
     groups.forEach(arr => {
-      arr.sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
+      arr.sort((a, b) => b.mag - a.mag);
       const n0 = arr.length, p = arr[0].p, sp = Math.min(34, w[p] * CW * 0.88 / n0);
-      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = m.k === "a" ? Y(m.l) + 0.42 * ROW : Y(m.l); m.r = 5 + 21 * Math.sqrt(Math.min(1, Math.abs(m.R))); });
+      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = m.k === "a" ? Y(m.l) + 0.42 * ROW : Y(m.l); m.r = 5 + 21 * Math.sqrt(Math.min(1, Math.abs(m.R) / norm)); });
     });
     for (const m of nodes) {
-      if (m.k === "e") { m.x = colX(m.p); m.y = Y(-1); m.r = 4 + 16 * Math.sqrt(Math.min(1, Math.abs(m.R))); }
+      if (m.k === "e") { m.x = colX(m.p); m.y = Y(-1); m.r = 4 + 16 * Math.sqrt(Math.min(1, Math.abs(m.R) / norm)); }
       if (m.k === "s") { m.x = colX(0); m.y = Y(-1); m.r = 15; }
       if (m.k === "l") { m.x = colX(P - 1); m.y = Y(NL) - 0.15 * ROW; m.r = 18; }
     }
     this.nodes = nodes;
     const byId = new Map(nodes.map(m => [m.id, m]));
-    this.edges = g.edges.filter(([s, d]) => byId.has(s) && byId.has(d)).map(([s, d, f]) => ({s: byId.get(s), d: byId.get(d), f}));
+    this.edges = g.edges.filter(([s, d]) => byId.has(s) && byId.has(d)).map(e => ({s: byId.get(e[0]), d: byId.get(e[1]), f: edgeVal(e, t)}))
+      .filter(e => t === "T" || Math.abs(e.f) > 1e-4);
     this.related = [];
   },
   layoutReps() {
     const g = this.g, R = g.rep, P = g.toks.length, nodeOf = new Map(g.nodes.map(n => [n.id, n]));
     const Y = this.Y = l => TOP + (NL - l) * ROW;
-    const reps = R.reps.slice().sort((a, b) => b.size - a.size);
+    const t = tgt();
+    // a representation's size under the target: Σ|R| of its nodes as a share of it (for shared, its shared share)
+    const sz = r => t === "T" ? r.size : t === "shared" ? Math.abs(repVal(r, t)) : (r.size_c ? r.size_c[t] : Math.abs(repVal(r, t)));
+    const mag = r => t === "shared" ? Math.max(r.size_c?.[0] ?? 0, r.size_c?.[1] ?? 0) : sz(r);
+    const reps = R.reps.slice().sort((a, b) => mag(b) - mag(a));
     const keep = new Set(reps.slice(0, S.show).map(r => r.id));
+    const norm = t === "T" ? 1 : Math.max(1e-9, ...reps.filter(r => keep.has(r.id)).map(sz)) / Math.min(1, Math.max(1e-9, ...R.reps.map(r => r.size)));
     const nodes = [], groups = new Map();
     for (const r of R.reps) {
       if (!keep.has(r.id)) continue;
@@ -719,7 +810,7 @@ const X = {
       const p = [...byPos.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? r.pos[0];
       const l = r.kinds.emb ? -1 : ms.reduce((a, m) => a + m.l * Math.abs(m.R || 0), 0) / wsum;
       const net = ms.reduce((a, m) => a + (m.R || 0), 0);
-      const m = {id: r.id, k: "r", rep: r, p, l, R: net, size: r.size, ms};
+      const m = {id: r.id, k: "r", rep: r, p, l, R: t === "T" ? (r.R ?? net) : repVal(r, t), size: sz(r), rad: sz(r) / norm, mag: mag(r), ms};
       nodes.push(m);
       const key = p + ":" + Math.round(l); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(m);
     }
@@ -727,7 +818,7 @@ const X = {
     groups.forEach(arr => {
       arr.sort((a, b) => b.size - a.size);
       const n0 = arr.length, p = arr[0].p, sp = Math.min(40, w[p] * CW * 0.88 / n0);
-      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = Y(m.l); m.r = 6 + 24 * Math.sqrt(Math.min(1, m.size)); });
+      arr.forEach((m, i) => { const off = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); m.x = colX(p) + off * sp; m.y = Y(m.l); m.r = 6 + 24 * Math.sqrt(Math.min(1, m.rad)); });
     });
     // marks of one column at nearby depths push each other aside
     const byCol = new Map(); nodes.forEach(m => { if (!byCol.has(m.p)) byCol.set(m.p, []); byCol.get(m.p).push(m); });
@@ -744,10 +835,12 @@ const X = {
       }
     });
     nodes.push({id: "logit", k: "l", l: NL, p: P - 1, R: 1, x: colX(P - 1), y: Y(NL) - 0.15 * ROW, r: 18});
-    nodes.push({id: "start", k: "s", l: -1, p: 0, R: null, x: colX(0), y: Y(-1), r: 15});
+    const st = g.nodes.find(n => n.id === "start");
+    nodes.push({id: "start", k: "s", l: -1, p: 0, R: st ? nodeVal(st, t) : null, Rc: st?.Rc, R0: st?.R, x: colX(0), y: Y(-1), r: 15});
     this.nodes = nodes;
     const byId = new Map(nodes.map(m => [m.id, m]));
-    this.edges = R.edges.filter(e => byId.has(e.src) && byId.has(e.dst)).map(e => ({s: byId.get(e.src), d: byId.get(e.dst), f: e.flow, via: e.via}));
+    this.edges = R.edges.filter(e => byId.has(e.src) && byId.has(e.dst)).map(e => ({s: byId.get(e.src), d: byId.get(e.dst), f: repEdgeVal(e, t), via: e.via}))
+      .filter(e => t === "T" || Math.abs(e.f) > 1e-4);
     this.related = (R.related || []).filter(x => byId.has(x.a) && byId.has(x.b)).map(x => ({a: byId.get(x.a), b: byId.get(x.b), v: x.same, frame: x.frame}));
   },
   finish() {
@@ -761,7 +854,8 @@ const X = {
     }
     const xs = this.nodes.map(m => m.x);
     this.ext = {x0: Math.min(this.cols[0].x0, ...xs.map(x => x - 30)) - 10, x1: Math.max(this.cols[P - 1].x1, ...xs.map(x => x + 30)) + 10, y0: Y(NL) - 0.9 * ROW, y1: Y(-1) + 0.6 * ROW};
-    let mx = 0; g.res.forEach(r => r.forEach((v, p) => { if (g.roles[p] !== "pre") mx = Math.max(mx, Math.abs(v)); }));
+    this.res = resFor(g, tgt());
+    let mx = 0; this.res.forEach(r => r.forEach((v, p) => { if (g.roles[p] !== "pre") mx = Math.max(mx, Math.abs(v)); }));
     this.resMax = mx || 1;
     this.titles = new Map();
   },
@@ -1016,7 +1110,7 @@ const X = {
     const allowed = m => (!this.found || this.found.has(m.id)) && (!act || !act.lit || act.set.has(m.id));
     // a token's title is its column's label, so it gets one only when picked or pointed at
     const order = vis.filter(m => isUnit(m) || (m.k === "r" && !m.rep.kinds.emb) || ((m.k === "e" || (m.k === "r" && m.rep.kinds.emb)) && (m.id === this.sel || m.id === this.hot))).filter(allowed)
-      .sort((p, q) => (q.id === this.sel) - (p.id === this.sel) || (q.id === this.hot) - (p.id === this.hot) || Math.abs(q.k === "r" ? q.size : q.R) - Math.abs(p.k === "r" ? p.size : p.R));
+      .sort((p, q) => (q.id === this.sel) - (p.id === this.sel) || (q.id === this.hot) - (p.id === this.hot) || (q.mag ?? Math.abs(q.R)) - (p.mag ?? Math.abs(p.R)));
     for (const m of order) {
       const t = this.title(m); if (!t) continue;
       const [x, y] = this.sxy(m), r = this.rs(m), g = 4;
@@ -1056,15 +1150,15 @@ const X = {
     const bg = this.full ? C.paper : C.wash, alt = this.full ? C.wash : C.paper;
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     const sx = x => x * v.k + v.tx, sy = y => y * v.k + v.ty;
-    const act = this.active(), F = this.found, reps = this.mode === "reps";
+    const act = this.active(), F = this.found, reps = this.mode === "reps", sh = tgt() === "shared";
     // bands, alternately washed
     BANDS.forEach(([, lo, hi], i) => { if (i % 2) { ctx.globalAlpha = this.full ? 0.7 : 0.55; ctx.fillStyle = alt; const y0 = sy(Y(hi) - 0.5 * ROW), y1 = sy(Y(lo) + 0.5 * ROW); ctx.fillRect(sx(this.ext.x0), y0, (this.ext.x1 - this.ext.x0) * v.k, y1 - y0); } });
     ctx.globalAlpha = 1;
     // where the margin sits: the residual's relevance entering each layer, by position
-    for (let l = 0; l < g.res.length; l++) {
+    for (let l = 0; l < this.res.length; l++) {
       const y0 = sy(Y(l) + 0.08 * ROW), y1 = sy(Y(l - 1) - 0.08 * ROW); if (y1 < 0 || y0 > H) continue;
       for (const c of this.cols) {
-        if (!c.w || g.roles[c.p] === "pre") continue; const val = g.res[l][c.p]; if (Math.abs(val) < 0.01) continue;
+        if (!c.w || g.roles[c.p] === "pre") continue; const val = this.res[l][c.p]; if (Math.abs(val) < 0.01) continue;
         const x0 = sx(c.x0) + 1, x1 = sx(c.x1) - 1; if (x1 < 0 || x0 > W) continue;
         ctx.globalAlpha = Math.min(1, Math.abs(val) / this.resMax) * (val > 0 ? 0.24 : 0.14) * (reps ? 0.6 : 1); ctx.fillStyle = val > 0 ? C.late : C.ink3;
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
@@ -1101,7 +1195,7 @@ const X = {
       if (act) alpha = hot ? 0.35 + 0.6 * s : 0.03;
       if (F && !(F.has(e.s.id) && F.has(e.d.id))) alpha = Math.min(alpha, 0.03);
       ctx.globalAlpha = alpha; ctx.lineWidth = (0.5 + 3.8 * Math.sqrt(s)) * zoomW * (act && hot ? 1.2 : 1);
-      ctx.strokeStyle = e.f >= 0 ? rampAt(e.s.l) : C.ink3;
+      ctx.strokeStyle = sh ? (e.f >= 0 ? C.late : C.deep) : e.f >= 0 ? rampAt(e.s.l) : C.ink3;
       ctx.setLineDash(e.f >= 0 ? [] : [3 * zoomW, 3 * zoomW]);
       const bend = Math.max(24, (y1 - y2) * 0.45);
       // within one column a link would run through the marks between its ends: it arcs out to the side instead
@@ -1119,7 +1213,12 @@ const X = {
         ctx.fillStyle = C.paper; ctx.font = `600 13px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(raw(g.answer).replace(/^·/, ""), x, y + 0.5); continue;
       }
       if (m.k === "s") { const w = Math.max(20, 30 * v.k), h = Math.max(10, 14 * v.k); ctx.globalAlpha = dim ? 0.12 : 0.45; ctx.fillStyle = C.ink3; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); continue; }
-      if (m.k === "r") {
+      if (m.k === "r" && sh) {
+        // in the shared view, a disc of its sector
+        const sc = sector(m.rep.Rc); ctx.globalAlpha = (dim ? 0.16 : 1) * (sc === "neutral" ? 0.35 : 0.92); ctx.fillStyle = secCol(sc);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        if (m.rep.kinds.emb) { ctx.globalAlpha = dim ? 0.2 : 0.9; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, r * 0.28), 0, Math.PI * 2); ctx.fill(); }
+      } else if (m.k === "r") {
         // a disc of its roots: question cyan, template violet, start grey
         const ro = m.rep.roots.map(v => Math.max(0, v)), tot = ro.reduce((a, b) => a + b, 0) || 1;
         let a0 = -Math.PI / 2;
@@ -1129,8 +1228,11 @@ const X = {
         if (m.rep.kinds.emb) { ctx.globalAlpha = dim ? 0.2 : 0.9; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, r * 0.28), 0, Math.PI * 2); ctx.fill(); }
       } else {
         const neg = m.R < 0;
-        ctx.fillStyle = m.k === "e" ? C.ink3 : neg ? C.ink3 : rampAt(m.l);
-        ctx.globalAlpha = (dim ? 0.16 : 1) * (m.k === "e" ? 0.75 : neg ? 0.6 : 0.95);
+        if (sh) { const sc = sector(m.Rc); ctx.fillStyle = secCol(sc); ctx.globalAlpha = (dim ? 0.16 : 1) * (sc === "neutral" ? 0.35 : sc === "against" ? 0.7 : 0.95); }
+        else {
+          ctx.fillStyle = m.k === "e" ? C.ink3 : neg ? C.ink3 : rampAt(m.l);
+          ctx.globalAlpha = (dim ? 0.16 : 1) * (m.k === "e" ? 0.75 : neg ? 0.6 : 0.95);
+        }
         this.shape(ctx, m, x, y, r); ctx.fill();
       }
       if (m.id === this.sel || m.id === this.hot) {
@@ -1183,7 +1285,7 @@ const X = {
       ctx.fillText(lab, cw > 70 ? 0 : 4, 0); ctx.restore();
     }
     ctx.restore();
-    if (this.full) { ctx.font = `500 12px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = C.ink3; ctx.fillText(`Qwen3.5-9B · ${reps ? "representations" : "units"} · traced with neuron-lens`, LEFT_AXIS + 10, 10); }
+    if (this.full) { ctx.font = `500 12px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = C.ink3; ctx.fillText(`Qwen3.5-9B · ${reps ? "representations" : "units"} · ${tgt() === "T" ? "the margin T" : tgt() === "shared" ? "shared by the answer and the distractor" : raw(g.cands[tgt()].tok) + "'s logit"} · traced with neuron-lens`, LEFT_AXIS + 10, 10); }
   },
 
   setFull(on) {
@@ -1210,12 +1312,19 @@ function repTitle(r, g) {
 }
 function repLabel(r, g) { const t = repTitle(r, g); return `${r.id} ${t.label}`; }
 function exKey() {
-  const k = $("#exKey");
+  const k = $("#exKey"), t = tgt();
+  if (t === "shared") {
+    k.innerHTML = `<span><i class="dot" style="background:var(--late)"></i>shared: raises both</span><span><i class="dot" style="background:var(--deep)"></i>lowers both</span><span><i class="dot" style="background:var(--ink)"></i>separates: raises the answer, not the distractor</span><span><i class="dot" style="background:var(--ink3)"></i>raises the distractor, not the answer</span><span><i class="dot" style="background:var(--ink3);opacity:.35"></i>neutral (under 0.5% of either)</span>
+      <span class="meta">size: the share both take (the smaller of the two, where they have the same sign), so a separating mark is small · links: cyan raises both, violet dashed lowers both${X.mode === "reps" ? " · dotted links: related representations" : ""}</span>${X.mode === "reps" ? `<button class="chip" id="relToggle" aria-pressed="${X.showRelated}">Related links</button>` : ""}`;
+    const r = $("#relToggle"); if (r) r.addEventListener("click", () => { X.showRelated = !X.showRelated; r.setAttribute("aria-pressed", String(X.showRelated)); X.draw(); });
+    return;
+  }
+  const scale = t === "T" ? "" : ` · sizes and links: shares of “${esc(short(S.g.cands[t].tok))}”'s own logit, the largest drawn as large as the largest at T`;
   if (X.mode === "reps") k.innerHTML = `<span><i class="dot" style="background:var(--late)"></i>from the question</span><span><i class="dot" style="background:var(--deep)"></i>from the template</span><span><i class="dot" style="background:var(--ink3)"></i>from the template's first tokens</span>
-    <span class="meta">a disc's slices: where its relevance comes from · dashed ring: its units push against the answer on net · white centre: a token · dotted links: related, not the same (long dashes: opposite)</span>
+    <span class="meta">a disc's slices: where its relevance comes from · dashed ring: its units push against the target on net · white centre: a token · dotted links: related, not the same (long dashes: opposite)${scale}</span>
     <button class="chip" id="relToggle" aria-pressed="${X.showRelated}">Related links</button>`;
-  else k.innerHTML = `<span><i class="dot" style="background:var(--tint)"></i>MLP neuron</span><span><i class="sq" style="background:var(--tint)"></i>DeltaNet attention neuron</span><span><i class="dm" style="background:var(--tint)"></i>softmax attention neuron</span><span><i style="background:var(--ink3)"></i>pushes against</span><span class="meta">colour: depth · bold layer numbers: softmax attention</span>`;
-  const t = $("#relToggle"); if (t) t.addEventListener("click", () => { X.showRelated = !X.showRelated; t.setAttribute("aria-pressed", String(X.showRelated)); X.draw(); });
+  else k.innerHTML = `<span><i class="dot" style="background:var(--tint)"></i>MLP neuron</span><span><i class="sq" style="background:var(--tint)"></i>DeltaNet attention neuron</span><span><i class="dm" style="background:var(--tint)"></i>softmax attention neuron</span><span><i style="background:var(--ink3)"></i>pushes against</span><span class="meta">colour: depth · bold layer numbers: softmax attention${scale}</span>`;
+  const rt = $("#relToggle"); if (rt) rt.addEventListener("click", () => { X.showRelated = !X.showRelated; rt.setAttribute("aria-pressed", String(X.showRelated)); X.draw(); });
 }
 
 /* the address: a plain #name opens a graph full screen, and a node in it (#ioi-00-a29-1918-32, #ioi-00-r12) */
@@ -1289,7 +1398,7 @@ function select(i) {
   const repLine = g.rep ? ` · ${g.rep.n_units} units write ${g.rep.n_reps} representations` : "";
   $("#prompt").innerHTML = `<div class="q">${esc(g.q + g.instr)}</div><div class="small ans">${opening} · traced: <b>${vis(g.answer)}</b> over ${vis(g.distractor)} · T = ${g.T.toFixed(2)} · the model's top tokens: ${top}${cover}${repLine}</div>${neg}`;
   $("#fsQ").innerHTML = `${esc(g.q)} <b>${vis(g.answer)}</b> over ${vis(g.distractor)}, T ${g.T.toFixed(1)}`;
-  ablation(g); qkCard(g); note(g); X.setGraph(g); detail(null);
+  ablation(g); qkCard(g); note(g); targetBar(); X.setGraph(g); detail(null);
   S.lensPin = null; lensView();
   try { localStorage.setItem("tc-graph", g.key); } catch (e) {}
 }
@@ -1344,14 +1453,14 @@ function name(n) {
 function at(n) { const g = S.g; return n.k === "s" ? "the first template tokens" : n.k === "l" ? "" : n.k === "r" ? "" : `at ${vis(g.toks[n.p])}`; }
 function tipFor(n, e) {
   const g = S.g;
-  let s = n.R != null && n.k !== "r" ? `relevance ${fmt(n.R)} of T` : n.k === "s" ? "every unit at those positions, pooled" : "";
+  let s = n.R != null && n.k !== "r" && n.k !== "l" ? `${fmt(n.R)} ${per()}` : n.k === "s" ? "every unit at those positions, pooled" : "";
   if (n.k === "n") s += ` · ${esc(n.fires)}`;
   if (n.k === "a") s += ` · ${n.delta ? "DeltaNet" : "softmax"} h${n.h} reads ${n.look.map(([q, v]) => vis(g.toks[q]) + " " + v.toFixed(2)).join(", ")}`;
   if (n.k === "e") s += ` · says ${(n.reads?.write_R_z || []).slice(0, 4).map(vis).join(", ")}`;
   if (n.k === "l") s = `${vis(g.answer)} over ${vis(g.distractor)}, T ${g.T.toFixed(2)}`;
   if (n.k === "r") {
     const r = n.rep;
-    s = `${r.members.length} node${r.members.length > 1 ? "s" : ""} · ${span(r.layers)} at ${r.pos.map(p => vis(g.toks[p])).join(", ")} · size ${r.size.toFixed(2)} · roots ${r.roots.map((v, i) => ROOTS[i] + " " + v.toFixed(2)).join(", ")}`;
+    s = `${r.members.length} node${r.members.length > 1 ? "s" : ""} · ${span(r.layers)} at ${r.pos.map(p => vis(g.toks[p])).join(", ")} · size ${n.size.toFixed(2)}${tgt() === "T" ? "" : " " + per()} · roots ${r.roots.map((v, i) => ROOTS[i] + " " + v.toFixed(2)).join(", ")}`;
     showTip(`<div class="t">${n.id}</div><div class="s">${s}</div>${tokRow("says (R)", r.reads.R.slice(0, 5), g)}${tokRow("lowers (R)", (r.reads.R_low || []).slice(0, 5), g)}${tokRow("reads like (S)", r.reads.S.slice(0, 5), g)}`, e.clientX, e.clientY);
     return;
   }
@@ -1363,8 +1472,8 @@ function qkId(u, pos) {
 }
 /** where a node's relevance comes from, over the prompt's tokens, as shares of its own: a strip of signed bars */
 function rootStrip(n) {
-  const g = S.g; if (!n.roots || !n.R) return "";
-  const v = n.roots.map(x => x / n.R), P = v.length, part = rootOf(g);
+  const g = S.g, shares = hasC(g); if (!n.roots || (!shares && !n.R)) return "";
+  const v = shares ? n.roots : n.roots.map(x => x / n.R), P = v.length, part = rootOf(g);
   const nz = v.filter(x => Math.abs(x) > 1e-4).length; if (nz <= 1 && n.k === "e") return "";
   const W = 308, H = 70, mx = Math.max(0.05, ...v.map(Math.abs)), neg = v.some(x => x < -0.01 * mx);
   const base = neg ? 34 : 60, up = neg ? 30 : 56, dn = neg ? 22 : 0, bw = W / P;
@@ -1381,7 +1490,7 @@ function rootStrip(n) {
   const bins = [0, 0, 0]; v.forEach((x, p) => bins[part[p]] += x);
   return `<h3>where it comes from</h3><div class="strip">${svg}</div>
     <div class="toks">${top.map(([p, x]) => `<span class="tk">${esc(short(g.toks[p]))}<i>${fmt(x)}</i></span>`).join("")}</div>
-    <div class="meta">${bins.map((x, i) => `${ROOTS[i]} ${fmt(x)}`).join(" · ")} · shares of its own relevance</div>`;
+    <div class="meta">${bins.map((x, i) => `${ROOTS[i]} ${fmt(x)}`).join(" · ")} · shares of its own relevance${shares ? ", the same for every target" : ""}</div>`;
 }
 const READS = {
   n: [["read_S_z", "reads, as input tokens (S)"], ["read_R_z", "reads, as output tokens (R)"], ["write_R_z", "writes (R)"]],
@@ -1400,13 +1509,16 @@ function detail(n) {
     return;
   }
   if (n.k === "r") return detailRep(n);
-  const ins = g.edges.filter(e => e[1] === n.id).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 8);
-  const outs = g.edges.filter(e => e[0] === n.id).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, 8);
+  const t = tgt(), ev = e => edgeVal(e, t), v = nodeVal(n, t);
+  const ins = g.edges.filter(e => e[1] === n.id && (t === "T" || Math.abs(ev(e)) > 1e-4)).sort((a, b) => Math.abs(ev(b)) - Math.abs(ev(a))).slice(0, 8);
+  const outs = g.edges.filter(e => e[0] === n.id && (t === "T" || Math.abs(ev(e)) > 1e-4)).sort((a, b) => Math.abs(ev(b)) - Math.abs(ev(a))).slice(0, 8);
   const byId = id => g.nodes.find(x => x.id === id);
-  const lst = arr => arr.map(([s, d, f]) => { const oid = s === n.id ? d : s, o = byId(oid); return `<div class="it go" data-go="${oid}"><span class="v">${fmt(f)}</span><span class="w">${name(o)} ${o && o.k !== "l" && o.k !== "s" ? "at " + vis(g.toks[o.p]) : ""}</span></div>`; }).join("");
+  const lst = arr => arr.map(e => { const [s, d] = e, f = ev(e); const oid = s === n.id ? d : s, o = byId(oid); return `<div class="it go" data-go="${oid}"><span class="v">${fmt(f)}</span><span class="w">${name(o)} ${o && o.k !== "l" && o.k !== "s" ? "at " + vis(g.toks[o.p]) : ""}</span></div>`; }).join("");
   let html = `<div class="row" style="align-items:center"><div class="id">${name(n)}</div><button class="btn x" data-close aria-label="Let go of this unit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="line">${n.k === "l" ? `${vis(g.answer)} over ${vis(g.distractor)}` : n.k === "s" ? "the units at the template's first tokens, pooled" : g.roles[n.p] === "last" ? `at the last position, “${vis(g.toks[n.p])}”` : "at " + vis(g.toks[n.p])}${n.k === "e" ? ` (position ${n.p})` : ""}</div>`;
-  if (n.R != null) html += `<div class="big">${fmt(n.R)}<span class="meta"> of T</span></div>`;
+  if (v != null && n.k !== "l") html += `<div class="big">${fmt(v)}<span class="meta"> ${per(t)}</span></div>`;
+  if (n.k !== "l") html += candRow(n.Rc, n.R);
+  if (n.k === "l" && hasC(g)) html += `<div class="line"><em>candidates traced</em> ${g.cands.map(c => `${vis(c.tok)} ${(c.p * 100).toPrecision(2)}% (logit ${c.V.toFixed(1)})`).join(" · ")}</div>`;
   if (isUnit(n)) {
     html += `<div class="line"><em>fires on</em> ${esc(n.fires)}</div><div class="line"><em>writes</em> ${esc(n.writes)}</div>
       <div class="line"><em>this firing</em> ${(n.a * 100).toFixed(0)}% of its typical top activation${n.d ? ` · direct to the answer ${fmt(n.d)}` : ""}</div>`;
@@ -1418,7 +1530,7 @@ function detail(n) {
     html += `<h3>catalog reads</h3>` + READS[n.k].map(([k, lab]) => tokRow(lab, n.reads?.[k], g)).join("");
   }
   if (n.k === "e") html += READS.e.map(([k, lab]) => tokRow(lab, n.reads?.[k], g)).join("");
-  if (n.ik != null && n.R) html += `<div class="line"><em>its inflow</em> kept units ${fmt(n.ik)} · template start ${fmt(n.ist)} · the rest ${fmt(n.ir)}</div>`;
+  if (t === "T" && n.ik != null && n.R) html += `<div class="line"><em>its inflow</em> kept units ${fmt(n.ik)} · template start ${fmt(n.ist)} · the rest ${fmt(n.ir)}</div>`;
   const rid = S.unit2rep.get(n.id);
   if (rid) { const r = g.rep.reps.find(x => x.id === rid); html += `<div class="line"><em>writes the representation</em> <button class="unit" data-go="${rid}">${esc(repLabel(r, g))}</button>${r.members.length > 1 ? ` <span class="meta">with ${r.members.length - 1} other${r.members.length > 2 ? "s" : ""}</span>` : ""}</div>`; }
   html += rootStrip(n);
@@ -1443,28 +1555,31 @@ function detailRep(m) {
   const repOf = id => id === "logit" ? "the answer" : id === "start" ? "template start" : repLabel(g.rep.reps.find(x => x.id === id), g);
   const kinds = [["neuron", "MLP neuron"], ["attn", "attention neuron"], ["emb", "token"]].filter(([k]) => r.kinds[k]).map(([k, l]) => `${r.kinds[k]} ${l}${r.kinds[k] > 1 ? "s" : ""}`).join(", ");
   const members = r.members.map(nodeOf).filter(Boolean).sort((a, b) => Math.abs(b.R) - Math.abs(a.R));
-  const E = g.rep.edges, ins = E.filter(e => e.dst === r.id).sort((a, b) => Math.abs(b.flow) - Math.abs(a.flow)).slice(0, 8), outs = E.filter(e => e.src === r.id).sort((a, b) => Math.abs(b.flow) - Math.abs(a.flow)).slice(0, 8);
+  const t = tgt(), ev = e => repEdgeVal(e, t), keepE = e => t === "T" || Math.abs(ev(e)) > 1e-4;
+  const E = g.rep.edges, ins = E.filter(e => e.dst === r.id && keepE(e)).sort((a, b) => Math.abs(ev(b)) - Math.abs(ev(a))).slice(0, 8), outs = E.filter(e => e.src === r.id && keepE(e)).sort((a, b) => Math.abs(ev(b)) - Math.abs(ev(a))).slice(0, 8);
   const via = e => e.via && e.via.length ? `<span class="meta">via ${e.via.map(([u, v]) => `${esc(u)} (${fmt(v)})`).join(", ")}</span>` : "";
-  const el_ = (e, other) => `<div class="it go" data-go="${other}"><span class="v">${fmt(e.flow)}</span><span class="w">${esc(repOf(other))}${via(e)}</span></div>`;
+  const el_ = (e, other) => `<div class="it go" data-go="${other}"><span class="v">${fmt(ev(e))}</span><span class="w">${esc(repOf(other))}${via(e)}</span></div>`;
   const rel = (g.rep.related || []).filter(x => x.a === r.id || x.b === r.id).sort((a, b) => Math.abs(b.same) - Math.abs(a.same)).slice(0, 6);
   let html = `<div class="row" style="align-items:center"><div class="id">${r.id}</div><button class="btn x" data-close aria-label="Let go of this representation"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="line">${kinds} · ${span(r.layers)} · at ${r.pos.map(p => vis(g.toks[p])).join(", ")}</div>
-    <div class="big">${r.size.toFixed(2)}<span class="meta"> Σ|R| of its nodes, of T · net ${fmt(m.R)}</span></div>
+    <div class="big">${m.size.toFixed(2)}<span class="meta"> ${t === "shared" ? "the share it takes of both the answer and the distractor" : `Σ|R| of its nodes, ${per(t)} · net ${fmt(m.R)}`}</span></div>
+    ${candRow(r.Rc, r.R ?? null)}${r.separating != null ? `<div class="line"><em>shared</em> ${fmt(r.shared)} · <em>separating</em> ${fmt(r.separating)} <span class="meta">(the answer's share minus the largest other's)</span></div>` : ""}
     ${tokRow("says (R)", r.reads.R, g, 3)}${tokRow("lowers (R)", r.reads.R_low, g)}${tokRow("reads like (S)", r.reads.S, g)}
     <h3>where it comes from</h3>${share3(r.roots)}
     <div class="toks">${r.root_toks.filter(([, v]) => Math.abs(v) >= 0.005).map(([p, v]) => `<span class="tk">${esc(short(g.toks[p]))}<i>${fmt(v)}</i></span>`).join("")}</div>
     ${r.carried != null ? `<div class="line"><em>carried along within it</em> ${fmt(r.carried)} of T</div>` : ""}`;
   html += `<div class="row">${ins.length ? `<button class="chip" data-reach="up" aria-pressed="${X.litDir === "up"}">Light its sources</button>` : ""}${outs.length ? `<button class="chip" data-reach="down" aria-pressed="${X.litDir === "down"}">Light what it feeds</button>` : ""}<button class="chip" data-units="${r.id}">Show its units</button></div>`;
   if (X.lit) html += `<div class="line meta">${X.lit.size - 1} nodes ${X.litDir === "up" ? "reach it" : "it reaches"} through the drawn flows</div>`;
-  html += `<h3>its nodes</h3><div class="list">${members.slice(0, 12).map(u => `<div class="it go" data-go="${u.id}"><span class="v">${fmt(u.R)}</span><span class="w">${name(u)} ${u.k === "e" ? vis(g.toks[u.p]) : "at " + vis(g.toks[u.p])}<span class="meta">${esc(((u.l >= MOTOR ? u.writes : u.fires) || "").split(" (")[0])}</span></span></div>`).join("")}</div>${members.length > 12 ? `<div class="meta">and ${members.length - 12} more</div>` : ""}`;
+  html += `<h3>its nodes</h3><div class="list">${members.slice(0, 12).map(u => `<div class="it go" data-go="${u.id}"><span class="v">${fmt(nodeVal(u, t) ?? 0)}</span><span class="w">${name(u)} ${u.k === "e" ? vis(g.toks[u.p]) : "at " + vis(g.toks[u.p])}<span class="meta">${esc(((u.l >= MOTOR ? u.writes : u.fires) || "").split(" (")[0])}</span></span></div>`).join("")}</div>${members.length > 12 ? `<div class="meta">and ${members.length - 12} more</div>` : ""}`;
   if (ins.length) html += `<h3>flows in</h3><div class="list">${ins.map(e => el_(e, e.src)).join("")}</div>`;
   if (outs.length) html += `<h3>flows out</h3><div class="list">${outs.map(e => el_(e, e.dst)).join("")}</div>`;
   if (rel.length) html += `<h3>related, not the same</h3><div class="list">${rel.map(x => { const o = x.a === r.id ? x.b : x.a; return `<div class="it go" data-go="${o}"><span class="v">${fmt(x.same)}</span><span class="w">${esc(repOf(o))}<span class="meta">${x.frame === "S" ? "in the S lens" : "in both lenses"}${x.same < 0 ? ", opposite" : ""}</span></span></div>`; }).join("")}</div>`;
   box.innerHTML = html;
 }
 $("#detail").addEventListener("click", e => {
-  const go = e.target.closest("[data-go]"), rc = e.target.closest("[data-reach]"), cl = e.target.closest("[data-close]"), un = e.target.closest("[data-units]");
-  if (go) goTo(go.dataset.go);
+  const go = e.target.closest("[data-go]"), rc = e.target.closest("[data-reach]"), cl = e.target.closest("[data-close]"), un = e.target.closest("[data-units]"), tg = e.target.closest("[data-target]");
+  if (tg) setTarget(tg.dataset.target);
+  else if (go) goTo(go.dataset.go);
   else if (rc) X.reach(X.litDir === rc.dataset.reach ? null : rc.dataset.reach);
   else if (un) X.setMode("units");
   else if (cl) X.pick(null);
@@ -1549,7 +1664,7 @@ function recurSection(ov) {
     const list = R.filter(x => !kind || x.tasks.includes(kind)), shown = all ? list : list.slice(0, 18);
     $("#recur").innerHTML = shown.map(x => {
       const flat = !x.reads.R.length || x.reads.R[0][1] < 0.02;
-      return `<div class="rc"><div class="top"><span class="small"><b style="color:var(--ink)">${x.graphs.length} graphs</b> · ${x.n} instances · size ${x.size.toFixed(2)}</span></div>
+      return `<div class="rc"><div class="top"><span class="small"><b style="color:var(--ink)">${x.graphs.length} graphs</b> · ${x.n} instances · size ${x.size.toFixed(2)}${x.shared != null ? ` · shared ${fmt(x.shared)}` : ""}</span></div>
         ${tokRow(flat ? "says (R), flat" : "says (R)", x.reads.R.slice(0, 6), null, 3)}${tokRow("lowers (R)", (x.reads.R_low || []).slice(0, 6), null)}${tokRow("reads like (S)", x.reads.S.slice(0, 6), null)}
         <div class="rd"><em>kinds</em><div class="toks">${x.tasks.map(t => `<span class="tk">${esc(nameOf[t] || t)}</span>`).join("")}</div></div>
         <div class="rd"><em>where it comes from</em>${share3(x.roots)}</div>

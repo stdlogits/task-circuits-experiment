@@ -26,6 +26,9 @@ neurons and attention neurons, without a replacement model.
   choose between names. The 24 DeltaNet layers do little of that.
 - **Suppression.** The last layers carry units that fire on the token about to be said and suppress it. Together they
   outweigh the units that write it.
+- **Candidates traced alone.** Tracing each candidate's own logit, not only the margin between two, shows the sector
+  both share and the margin cancels: a category (a capital city, a first name, a sentiment label) with its own writers
+  and suppressors, from which item-specific units set the answer apart.
 - **Representation graphs.** Merging units into the representations they write (after Vogel's adaptive representation
   model) keeps the steps readable and finds representations that recur across kinds of question, but compresses little.
 - **The readout's blind directions.** Softmax attention reads the readout's weakest directions, and they carry part of
@@ -37,7 +40,7 @@ Exploratory ([§26](docs/findings.md#26-circuits-by-task-ten-kinds-of-question-t
 
 - `scripts/task_circuits.py` (§26): the prompts (`task_circuits_prompts.json`), with these parts:
   - checked, traced and compared by kind;
-  - graphed with their flows and roots (`graph`);
+  - graphed with their flows and roots, for the margin and for each candidate token alone (`graph`);
   - the residual read by both lenses (`lens`);
   - the late units that write or suppress the answer (`writers`);
   - the graphs' units ablated in the real model (`ablate`);

@@ -34,6 +34,10 @@ What decides where a head reads is held, so relevance never flows through querie
 unit whose job is to make a head look somewhere gets none. ``graph`` lists, for the softmax heads it keeps, where they
 look and which units set their query; ``decide`` traces that choice as its own target.
 
+Beside ``T``, ``graph`` traces each *candidate* token alone (the answer, the distractor and the model's next likeliest
+tokens): its logit centred over the vocabulary, a linear target like ``T``. Traces are linear in the target, so the
+answer's minus the distractor's is ``T``'s, unit by unit; what both draw on cancels in ``T`` and shows in theirs.
+
 A node's *roots* split its relevance by the input token it comes from (one backward pass from its activation to the
 embeddings, times its relevance over its activation); they sum to its relevance too (``graph`` checks it).
 
@@ -252,14 +256,21 @@ class Tracer:
     def logits(self, ids: torch.Tensor) -> torch.Tensor:
         return self.lm(input_ids=ids[None].to(self.dev)).logits[0, -1].float()
 
-    def run(self, ids: torch.Tensor, a: int, d: int, choice: tuple | None = None, retain: bool = False) -> dict:
+    def run(self, ids: torch.Tensor, a: int, d: int, choice: tuple | None = None, retain: bool = False,
+            read: tuple | None = None) -> dict:
         """One forward pass under RelP with the mixers held, and the backward pass from ``T``: everything a trace reads
         (activations, attention neurons, patterns, the residual at each norm's input) and their gradients.
 
         With ``choice`` (a softmax layer M, head h, query position p, positions a and b), the target is instead that
         head's score margin ``s(p, a) − s(p, b)``: why it looks at a rather than b. Its query and keys read the residual
         entering layer M through the input norm and the q/k norms, all held (the LN rule), and the score is bilinear in
-        them, so the half rule splits it: the relevances still sum to the margin at every cut below layer M."""
+        them, so the half rule splits it: the relevances still sum to the margin at every cut below layer M.
+
+        With ``read`` (``i``, a position ``p``, a covector ``w`` and a lens ``J`` or None), the target is a lens read of
+        the residual entering layer ``i`` (``i = L``: the model's output) at ``p``: ``w · (J x) / rms(J x)``, the norm
+        held as RelP holds every norm, so it is linear in ``x`` and the relevances sum to it at every cut below layer
+        ``i`` (units at layer ``i`` and above get no gradient). With ``w = γ ⊙ (u_t − ū)`` it is token ``t``'s centred
+        logit under the lens: why the residual there reads ``t``."""
         L = self.L
         cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "zv", "r", "a", "g", "u", "x1", "x2", "x1g", "x2g")}
         patched = []
@@ -312,6 +323,14 @@ class Tracer:
                 dvec = self.lm.lm_head.weight[a] - self.lm.lm_head.weight[d]
                 cap["cov_T"] = (dvec * self.gf * r[-1]).detach()  # the readout's covector at the last position
                 T = (self.gf * xf[-1] * r[-1]) @ dvec
+                if read:
+                    i, p, w, J = read
+                    x = cap["x1g"][i][0, p] if i < L else cap["xf"][0, p]
+                    z = J @ x if J is not None else x
+                    rr = torch.rsqrt(z.pow(2).mean() + self.eps).detach()
+                    T = (w @ z) * rr
+                    if i == L and J is None:  # a read of the output: its covector there, for direct relevances
+                        cap["cov_T"] = (w * rr).detach()
                 if choice:
                     M, h, p, pa, pb = choice
                     q, k = cap["q"][0, h, p], cap["k"][0, h, pa] - cap["k"][0, h, pb]
@@ -823,17 +842,68 @@ def look(cap: dict, l: int, h: int, t: int, k: int = 3) -> list:
     return [(int(q), round(float(row[q]), 3)) for q in top.tolist()]
 
 
+CANDS = 5  # targets beside T: the answer, the distractor and the model's next most likely tokens, this many in all
+
+
+def candidates(tr: Tracer, it: dict, ids: torch.Tensor) -> list[dict]:
+    """The tokens traced one by one: the answer, the distractor, and the model's most likely next tokens after them
+    (one per spelling: a token whose stripped, lower-cased text is already a candidate's is skipped), ``CANDS`` in
+    all. Each with its probability and rank in the real model."""
+    with torch.no_grad():
+        lo = tr.lm(input_ids=ids[None].to(tr.dev)).logits[0, -1].float()
+    pr = lo.softmax(-1)
+    order = lo.argsort(descending=True)
+    rank = torch.empty_like(order)
+    rank[order] = torch.arange(len(order), device=order.device)
+    chosen, seen = [], set()
+
+    def add(t):
+        s = tr.tok.decode([t])
+        if s.strip().lower() in seen:
+            return
+        seen.add(s.strip().lower())
+        chosen.append({"tok": s, "id": int(t), "p": pr[t].item(), "rank": int(rank[t])})
+    add(it["answer_tok"]), add(it["distractor_tok"])
+    for t in order[:50].tolist():
+        if len(chosen) >= CANDS:
+            break
+        add(t)
+    return chosen
+
+
+def cand_read(tr: Tracer, t: int) -> tuple:
+    """The target for one candidate token ``t``: its logit at the last position, centred over the vocabulary (the
+    softmax ignores what raises every token alike), as a ``read`` of the model's output (``Tracer.run``)."""
+    if not hasattr(tr, "_ubar"):
+        tr._ubar = tr.lm.lm_head.weight.float().mean(0)
+    return tr.L, -1, tr.gf * (tr.lm.lm_head.weight[t].float() - tr._ubar), None
+
+
 def build_graph(tr: Tracer, it: dict, qk_heads: int = 6) -> dict:
-    """One prompt's graph: the units at least ``NODE_MIN`` of ``T`` relevant outside the template's first tokens (the
-    sink's, which every head reads by default: one node, ``start``), the embedding's (each token a node, with its
-    end-to-end read), and the flows between them, each target's inflow split into its kept sources, ``start`` and the
-    rest (which sum to its relevance: the check). Each unit carries its labels and catalog reads; each attention
-    neuron where its head reads. For the softmax heads at the last position whose channels are most relevant, the QK
-    split: why they look at the answer rather than the distractor."""
+    """One prompt's graph, traced for several targets at once: ``T`` (the answer's logit minus the distractor's) and
+    each candidate's own centred logit (``candidates``). A trace is linear in its target, so the answer's trace minus
+    the distractor's is ``T``'s, unit by unit: what both draw on (the shared sector, the sink included) cancels in
+    ``T`` and shows here. Nodes are the units at least ``NODE_MIN`` of some target's value relevant outside the
+    template's first tokens (the sink's, which every head reads by default: one node, ``start``), the embedding's (each
+    token a node, with its end-to-end read), and the flows between them, each target's inflow split into its kept
+    sources, ``start`` and the rest (which sum to its relevance for that target: the check). A node's ``R`` is its
+    relevance to ``T``, ``Rc`` to each candidate; an edge's ``flow`` is to ``T``, ``flows`` to each candidate. A node's
+    ``roots`` split it by input token, as shares (the split is the same for every target). Each unit carries its labels
+    and catalog reads; each attention neuron where its head reads. For the softmax heads at the last position whose
+    channels are most relevant, the QK split: why they look at the answer rather than the distractor."""
     ids, toks, roles = encode(tr.tok, it)
+    P, L = len(toks), tr.L
+    cands = candidates(tr, it, ids)
     cap = tr.run(ids, it["answer_tok"], it["distractor_tok"], retain=True)
-    rel = tr.relevances(cap)
-    T, P, L = cap["T"], len(toks), tr.L
+    caps, rels = [cap], [tr.relevances(cap)]
+    for c in cands:
+        cc = tr.run(ids, it["answer_tok"], it["distractor_tok"], read=cand_read(tr, c["id"]))
+        caps.append(cc)
+        rels.append(tr.relevances(cc))
+        c["V"] = cc["T"]
+    rel, T = rels[0], cap["T"]
+    V = [T] + [c["V"] for c in cands]
+    K = len(V)
     start = torch.tensor([r == "pre" for r in roles], device=tr.dev)
     tread = token_reads()
     nodes, index = [], {}
@@ -841,23 +911,27 @@ def build_graph(tr: Tracer, it: dict, qk_heads: int = 6) -> dict:
     def add(node):
         index[node["id"]] = len(nodes)
         nodes.append(node)
-    add({"id": "logit", "kind": "logit", "layer": L, "pos": P - 1, "R": T})
-    add({"id": "start", "kind": "start", "layer": -1, "pos": 0, "R": None})
+    add({"id": "logit", "kind": "logit", "layer": L, "pos": P - 1, "R": T, "Rc": V[1:]})
+    add({"id": "start", "kind": "start", "layer": -1, "pos": 0, "R": rel["emb"][start].sum().item(),
+         "Rc": [r["emb"][start].sum().item() for r in rels[1:]]})  # the template's first tokens' embeddings: the sink's share
+    emb_share = torch.stack([r["emb"].abs() / abs(v) for r, v in zip(rels, V)]).max(0).values
     for p in range(P):
-        if not start[p] and abs(rel["emb"][p].item()) >= NODE_MIN * abs(T):
-            add({"id": f"e{p}", "kind": "emb", "layer": -1, "pos": p, "R": rel["emb"][p].item(), "token": toks[p],
-                 "reads": tread.get(int(ids[p]), {})})
-    for site, R, acts, cap_n, kind, pre in (("mlp", rel["neurons"], rel["acts"], MAX_NEURONS, "neuron", "n"),
-                                            ("attn", rel["attn"], rel["yacts"], MAX_ATTN, "attn", "a")):
-        Rm = R.abs() * (~start)[None, :, None]
-        cand = torch.nonzero(Rm >= NODE_MIN * abs(T))
-        cand = cand[Rm[cand[:, 0], cand[:, 1], cand[:, 2]].argsort(descending=True)][:cap_n]
-        direct = rel["direct_neurons"] if site == "mlp" else rel["direct_attn"]
-        for l, p, n in cand.tolist():
+        if not start[p] and emb_share[p].item() >= NODE_MIN:
+            add({"id": f"e{p}", "kind": "emb", "layer": -1, "pos": p, "R": rel["emb"][p].item(),
+                 "Rc": [r["emb"][p].item() for r in rels[1:]], "token": toks[p], "reads": tread.get(int(ids[p]), {})})
+    for site, rk, acts, cap_n, kind, pre in (("mlp", "neurons", rel["acts"], MAX_NEURONS, "neuron", "n"),
+                                              ("attn", "attn", rel["yacts"], MAX_ATTN, "attn", "a")):
+        share = torch.stack([r[rk].abs() / abs(v) for r, v in zip(rels, V)]).max(0).values * (~start)[None, :, None]
+        sel = torch.nonzero(share >= NODE_MIN)
+        sel = sel[share[sel[:, 0], sel[:, 1], sel[:, 2]].argsort(descending=True)][:cap_n]
+        dkey = "direct_neurons" if site == "mlp" else "direct_attn"
+        for l, p, n in sel.tolist():
             a = acts[l, p, n].item()
             u = tr.unit(site, l, n, a)
-            node = {"id": f"{pre}{l}.{n}.{p}", "kind": kind, "layer": l, "unit": n, "pos": p, "R": R[l, p, n].item(), "act": a,
-                    **u, "reads": unit_reads(site, l, n, u["pole"]), "direct": direct[l, n].item() if p == P - 1 else 0.0}
+            node = {"id": f"{pre}{l}.{n}.{p}", "kind": kind, "layer": l, "unit": n, "pos": p, "R": rel[rk][l, p, n].item(),
+                    "Rc": [r[rk][l, p, n].item() for r in rels[1:]], "act": a, **u, "reads": unit_reads(site, l, n, u["pole"]),
+                    "direct": rel[dkey][l, n].item() if p == P - 1 else 0.0,
+                    "direct_c": [r[dkey][l, n].item() if p == P - 1 else 0.0 for r in rels[1:]]}
             if site == "attn":
                 node["look"] = look(cap, l, u["head"], p)
                 node["delta"] = tr.delta[l]
@@ -868,64 +942,77 @@ def build_graph(tr: Tracer, it: dict, qk_heads: int = 6) -> dict:
             kept[nd["kind"]][(nd["layer"], nd["pos"], nd["unit"])] = nd["id"]
         elif nd["kind"] == "emb":
             kept["emb"][nd["pos"]] = nd["id"]
-    edges, worst = [], 0.0
+    edges, worst = {}, 0.0
     for nd in nodes:
-        if nd["kind"] == "logit":
-            pos, cov, na, nn_ = torch.tensor([P - 1], device=tr.dev), cap["cov_T"][None], L, L
-        elif nd["kind"] == "neuron":
-            pos, cov = torch.tensor([nd["pos"]], device=tr.dev), tr.neuron_cov(cap, nd["layer"], nd["unit"], nd["pos"])
-            na, nn_ = nd["layer"] + 1, nd["layer"]
-        elif nd["kind"] == "attn":
-            pos, cov = tr.attn_cov(cap, nd["layer"], nd["unit"], nd["pos"])
-            na, nn_ = nd["layer"], nd["layer"]
-        else:
+        if nd["kind"] == "start" or nd["kind"] == "emb":
             continue
-        with torch.no_grad():
-            src = tr.sources(cap, cov, pos, na, nn_)
-        total = src["emb"].sum() + (src["attn"].sum() if na else 0) + (src["neurons"].sum() if nn_ else 0)
-        worst = max(worst, abs(total.item() - nd["R"]) / abs(T))
-        st = start[pos]
-        from_start = src["emb"][st].sum() + (src["attn"][:, st].sum() if na else 0) + (src["neurons"][:, st].sum() if nn_ else 0)
-        pl = pos.tolist()
-        where = {q: k for k, q in enumerate(pl)}
-        ins = [(kept["emb"][q], src["emb"][k].item()) for k, q in enumerate(pl) if q in kept["emb"]]
-        for kind, n_l, name in (("neuron", nn_, "neurons"), ("attn", na, "attn")):
-            for (l, q, n), nid in kept[kind].items():
-                if l < n_l and q in where:
-                    ins.append((nid, src[name][l, where[q], n].item()))
-        nd["in_kept"], nd["in_start"] = sum(v for _, v in ins), from_start.item()
-        nd["in_rest"] = total.item() - nd["in_kept"] - nd["in_start"]
-        for nid, v in ins:
-            if abs(v) >= FLOW_MIN * abs(T):
-                edges.append({"src": nid, "dst": nd["id"], "flow": v})
-        if abs(nd["in_start"]) >= FLOW_MIN * abs(T):
-            edges.append({"src": "start", "dst": nd["id"], "flow": nd["in_start"]})
+        ins_k, flows_start, flows_total = [], [], []
+        for k, (cp, v) in enumerate(zip(caps, V)):
+            if nd["kind"] == "logit":
+                pos, cov, na, nn_ = torch.tensor([P - 1], device=tr.dev), cp["cov_T"][None], L, L
+            elif nd["kind"] == "neuron":
+                pos, cov = torch.tensor([nd["pos"]], device=tr.dev), tr.neuron_cov(cp, nd["layer"], nd["unit"], nd["pos"])
+                na, nn_ = nd["layer"] + 1, nd["layer"]
+            else:
+                pos, cov = tr.attn_cov(cp, nd["layer"], nd["unit"], nd["pos"])
+                na, nn_ = nd["layer"], nd["layer"]
+            with torch.no_grad():
+                src = tr.sources(cp, cov, pos, na, nn_)
+            total = src["emb"].sum() + (src["attn"].sum() if na else 0) + (src["neurons"].sum() if nn_ else 0)
+            mine = nd["R"] if k == 0 else nd["Rc"][k - 1]
+            worst = max(worst, abs(total.item() - mine) / abs(v))
+            st = start[pos]
+            flows_start.append((src["emb"][st].sum() + (src["attn"][:, st].sum() if na else 0)
+                                + (src["neurons"][:, st].sum() if nn_ else 0)).item())
+            flows_total.append(total.item())
+            pl = pos.tolist()
+            where = {q: j for j, q in enumerate(pl)}
+            ins = {kept["emb"][q]: src["emb"][j].item() for j, q in enumerate(pl) if q in kept["emb"]}
+            for kind, n_l, name in (("neuron", nn_, "neurons"), ("attn", na, "attn")):
+                for (l, q, n), nid in kept[kind].items():
+                    if l < n_l and q in where:
+                        ins[nid] = src[name][l, where[q], n].item()
+            ins_k.append(ins)
+        in_kept = [sum(ins.values()) for ins in ins_k]
+        nd["in_kept"], nd["in_start"] = in_kept[0], flows_start[0]
+        nd["in_rest"] = flows_total[0] - in_kept[0] - flows_start[0]
+        nd["in_c"] = [[in_kept[k], flows_start[k], flows_total[k] - in_kept[k] - flows_start[k]] for k in range(1, K)]
+        for nid in ins_k[0]:
+            f = [ins_k[k][nid] for k in range(K)]
+            if any(abs(x) >= FLOW_MIN * abs(v) for x, v in zip(f, V)):
+                edges[(nid, nd["id"])] = {"src": nid, "dst": nd["id"], "flow": f[0], "flows": f[1:]}
+        if any(abs(x) >= FLOW_MIN * abs(v) for x, v in zip(flows_start, V)):
+            edges[("start", nd["id"])] = {"src": "start", "dst": nd["id"], "flow": flows_start[0], "flows": flows_start[1:]}
+    del caps
     qk = qk_entries(tr, cap, rel, it, toks, qk_heads)
     roots_worst = 0.0
-    # each node's relevance by the input token it comes from (``roots``; it sums to the node's). Last: autograd.grad also
-    # accumulates into the retained gradients, which nothing reads after this
+    # each node's split by the input token it comes from, as shares (``roots``; they sum to 1). The split is a property
+    # of the node's activation, not of the target. Last: autograd.grad also accumulates into the retained gradients,
+    # which nothing reads after this
     for nd in nodes:
         if nd["kind"] == "logit":
-            nd["roots"] = rel["emb"].tolist()
+            nd["roots"] = (rel["emb"] / T).tolist()
             continue
         if nd["kind"] == "start":
             continue
         if nd["kind"] == "emb":
-            nd["roots"] = [nd["R"] if q == nd["pos"] else 0.0 for q in range(P)]
+            nd["roots"] = [1.0 if q == nd["pos"] else 0.0 for q in range(P)]
             continue
         src = cap["a"] if nd["kind"] == "neuron" else cap["y"]
         x = src[nd["layer"]]
         (ge,) = torch.autograd.grad(x[0, nd["pos"], nd["unit"]], cap["emb"], retain_graph=True)
-        r = (cap["emb"][0].detach() * ge[0]).sum(-1) * (nd["R"] / nd["act"])
+        r = (cap["emb"][0].detach() * ge[0]).sum(-1) / nd["act"]
         nd["roots"] = r.tolist()
-        roots_worst = max(roots_worst, abs(r.sum().item() - nd["R"]) / abs(T))
+        big = max([abs(nd["R"]) / abs(T)] + [abs(rc) / abs(v) for rc, v in zip(nd["Rc"], V[1:])])
+        roots_worst = max(roots_worst, abs(r.sum().item() - 1) * big)
     out = {"qk": qk, "key": key(it), "item": {k: it.get(k) for k in ("task", "i", "q", "instr", "prefill", "answer", "distractor",
                                                                      "p_answer", "rank", "top", "set", "reply")},
-           "T": T, "toks": toks, "ids": ids.tolist(), "roles": roles, "nodes": nodes, "edges": edges,
-           "res": (rel["res"] / T).tolist(), "check": worst, "check_roots": roots_worst,
+           "T": T, "cands": cands, "toks": toks, "ids": ids.tolist(), "roles": roles, "nodes": nodes, "edges": list(edges.values()),
+           "res": (rel["res"] / T).tolist(), "res_c": [(r["res"] / v).tolist() for r, v in zip(rels[1:], V[1:])],
+           "check": worst, "check_roots": roots_worst,
            "heads_last": [[l, h, rel["heads"][l, P - 1, h].item() / T, look(cap, l, h, P - 1)]
                           for l, h in [divmod(k, tr.HMAX) for k in rel["heads"][:, P - 1].flatten().abs().topk(12).indices.tolist()]]}
-    del cap, rel
+    del cap, rel, rels
     if tr.dev == "mps":
         torch.mps.empty_cache()
     return out
@@ -999,7 +1086,7 @@ def graph(args) -> None:
         cnt = {k: sum(nd["kind"] == k for nd in nodes) for k in ("neuron", "attn", "emb")}
         print(f"\n=== {gk}: {it['q']!r} → {it['answer']!r} vs {it['distractor']!r}  T {T:+.2f}  {cnt['neuron']} neurons, "
               f"{cnt['attn']} attention neurons, {cnt['emb']} tokens, {len(g['edges'])} flows; logit's inflow from kept nodes "
-              f"{nodes[0]['in_kept'] / T:.2f}; worst inflow check {g['check']:.1e}, roots {g['check_roots']:.1e}")
+              f"{nodes[0]['in_kept'] / T:.2f}; worst inflow check (any target) {g['check']:.1e}, roots {g['check_roots']:.1e}")
         print("  heads at the last position: " + ", ".join(f"L{l}h{h} {r:+.2f} ({'Δ' if l not in (3, 7, 11, 15, 19, 23, 27, 31) else 'σ'} "
                                                          f"{'/'.join(f'{toks[q]!r}{v:+.2f}' for q, v in lk[:2])})" for l, h, r, lk in g["heads_last"][:8]))
         for nd in sorted(nodes[2:], key=lambda x: -abs(x["R"]))[:50]:
@@ -1012,6 +1099,47 @@ def graph(args) -> None:
                       f"writes: {nd['writes'][:45]}")
             else:
                 print(f"  {nd['R'] / T:+.3f}  token          {wh} reads as {', '.join(nd['reads'].get('write_R_z', [])[:5])}")
+        print_sectors(g)
+
+
+def sectors(g: dict) -> dict:
+    """Each node's shares of every candidate's own logit, sorted into sectors: ``shared`` (what the answer and the
+    distractor both draw on, which cancels in ``T``: the smaller of their two shares where they have the same sign),
+    and ``separating`` (the answer's share minus the largest other candidate's)."""
+    V = [c["V"] for c in g["cands"]]
+    out = {}
+    for nd in g["nodes"]:
+        if nd["kind"] not in ("neuron", "attn", "emb", "start") or "Rc" not in nd:
+            continue
+        s = np.array(nd["Rc"]) / np.array(V)
+        ad = s[:2]
+        shared = ad.min() if (ad > 0).all() else ad.max() if (ad < 0).all() else 0.0
+        out[nd["id"]] = {"shares": s, "shared": float(shared), "separating": float(s[0] - s[1:].max())}
+    return out
+
+
+def print_sectors(g: dict) -> None:
+    """The candidates and the units each sector holds most of (``sectors``)."""
+    if not g.get("cands"):
+        return
+    toks, by = g["toks"], {nd["id"]: nd for nd in g["nodes"]}
+    print("  candidates (centred logit, its kept inflow, probability): " + ", ".join(
+        f"{c['tok']!r} {c['V']:+.1f} ({by['logit']['in_c'][k][0] / c['V']:.2f}, p {c['p']:.3f})" for k, c in enumerate(g["cands"])))
+    sec = sectors(g)
+    names = "  ".join(f"{c['tok'].strip()[:7]:>7s}" for c in g["cands"])
+
+    def row(nid):
+        nd, x = by[nid], sec[nid]
+        what = f"{nd['name']:14s}" if nd["kind"] in ("neuron", "attn") else f"{nd['kind'] if nd['kind'] == 'start' else 'token':14s}"
+        label = nd.get("fires", "")[:60]
+        return (f"    {what} @{nd['pos']:2d} {toks[nd['pos']]!r:14s} " + "  ".join(f"{v:+7.3f}" for v in x["shares"]) + f"   {label}")
+    for title, keyf, k in (("shared: raising answer and distractor", lambda i: sec[i]["shared"], 12),
+                           ("shared: lowering both", lambda i: -sec[i]["shared"], 6),
+                           (f"separating {g['cands'][0]['tok']!r} from the rest", lambda i: sec[i]["separating"], 8)):
+        print(f"  {title}{' ' * max(1, 34 - len(title))}{names}")
+        for nid in sorted(sec, key=keyf, reverse=True)[:k]:
+            if keyf(nid) > 0:
+                print(row(nid))
 
 
 # --------------------------------------------------------------------------------------------- the residual, read
@@ -1684,7 +1812,7 @@ def page(args) -> None:
                             "units": [{**u, "R": round(u["R"], 4)} for u in v["units"][:24]]}
                         for k, v in json.loads((OUT / "decide.json").read_text()).items()}
     if (OUT / "rep" / "recur.json").exists():
-        ov["recur"] = [{**{k: x[k] for k in ("graphs", "tasks", "n", "size", "reads", "roots")},
+        ov["recur"] = [{**{k: x[k] for k in ("graphs", "tasks", "n", "size", "shared", "reads", "roots") if k in x},
                         "members": [{k: m[k] for k in ("graph", "id", "size", "layers")} for m in x["members"]]}
                        for x in json.loads((OUT / "rep" / "recur.json").read_text())]
     (dest / "overview.json").write_text(json.dumps(ov, ensure_ascii=False, separators=(",", ":")).replace("�", ""))
@@ -1695,9 +1823,12 @@ def page(args) -> None:
             continue
         g = json.loads(path.read_text())
         T = g["T"]
+        Vc = [c["V"] for c in g.get("cands", [])]
         nodes = []
         for nd in g["nodes"]:
             x = {"id": nd["id"], "k": nd["kind"][0], "l": nd["layer"], "p": nd["pos"], "R": None if nd["R"] is None else round(nd["R"] / T, 4)}
+            if "Rc" in nd:  # each candidate's share: of that candidate's own centred logit
+                x["Rc"] = [round(r / v, 4) for r, v in zip(nd["Rc"], Vc)]
             if nd["kind"] in ("neuron", "attn"):
                 x.update(u=nd["unit"], s=nd["pole"], a=round(nd["act"] / nd["act_top"], 2), fires=nd["fires"], writes=nd["writes"],
                          d=round(nd["direct"] / T, 4), reads=nd["reads"], name=nd["name"])
@@ -1706,7 +1837,7 @@ def page(args) -> None:
             elif nd["kind"] == "emb":
                 x.update(reads=nd["reads"])
             if "roots" in nd:
-                x["roots"] = [round(v / T, 4) for v in nd["roots"]]
+                x["roots"] = [round(v, 4) for v in nd["roots"]]
             if "in_kept" in nd:
                 x.update(ik=round(nd["in_kept"] / T, 4), ist=round(nd["in_start"] / T, 4), ir=round(nd["in_rest"] / T, 4))
             nodes.append(x)
@@ -1715,8 +1846,11 @@ def page(args) -> None:
                        "q": g["item"]["q"], "instr": g["item"]["instr"], "reply": g["item"].get("reply"), "prefill": g["item"]["prefill"],
                        "answer": g["item"]["answer"], "distractor": g["item"]["distractor"], "T": round(T, 2), "p": round(g["item"]["p_answer"], 3),
                        "top": g["item"]["top"][:3], "toks": g["toks"], "roles": g["roles"], "nodes": nodes,
-                       "edges": [[e["src"], e["dst"], round(e["flow"] / T, 4)] for e in g["edges"]], "qk": g.get("qk", []),
+                       "edges": [[e["src"], e["dst"], round(e["flow"] / T, 4)] + ([[round(f / v, 4) for f, v in zip(e["flows"], Vc)]] if "flows" in e else [])
+                                 for e in g["edges"]], "qk": g.get("qk", []),
+                       "cands": [{"tok": c["tok"], "p": round(c["p"], 4), "rank": c["rank"], "V": round(c["V"], 2)} for c in g.get("cands", [])],
                        "res": [[round(v, 3) for v in row] for row in g["res"]],
+                       "res_c": [[[round(v, 3) for v in row] for row in rc] for rc in g.get("res_c", [])],
                        "lens": json.loads((OUT / "lens" / f"{gk}.json").read_text()) if (OUT / "lens" / f"{gk}.json").exists() else None,
                        "rep": json.loads(rep.read_text()) if rep.exists() else None,
                        "ablate": {k: abl[gk][k] for k in ("groups", "r_alone", "negative", "alone")} if gk in abl else None})

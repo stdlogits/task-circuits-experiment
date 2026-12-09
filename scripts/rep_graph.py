@@ -199,7 +199,7 @@ def roots(g: dict) -> dict:
     for nd in g["nodes"]:
         if "roots" not in nd or nd["kind"] == "start":
             continue
-        r = np.array(nd["roots"]) / nd["R"]
+        r = np.array(nd["roots"])  # shares: they sum to 1
         out[nd["id"]] = (np.bincount(where, weights=r, minlength=3), r)
     return out
 
@@ -229,15 +229,29 @@ def build_one(gk: str, verbose: bool = True) -> dict:
     RV = torch.stack([vR[[ids.index(m) for m in r["members"]]].sum(0) for r in reps])
     SV = torch.stack([vS[[ids.index(m) for m in r["members"]]].sum(0) for r in reps])
     rd = reads(RV, SV)
+    Vc = [c["V"] for c in g.get("cands", [])]
+
+    def weight(m):  # a node's largest share of any target: what a representation's roots are weighted by
+        nd = byid[m]
+        return max([abs(nd["R"]) / abs(T)] + [abs(x) / abs(v) for x, v in zip(nd.get("Rc", []), Vc)])
     for r, x in zip(reps, rd):
         r["reads"] = x
         r["size"] = sum(abs(byid[m]["R"]) for m in r["members"]) / abs(T)
+        # each candidate's own trace (task_circuits.build_graph): the representation's size and signed share of that
+        # candidate's centred logit, and its sector (task_circuits.sectors, on the summed shares)
+        r["size_c"] = [sum(abs(byid[m]["Rc"][k]) for m in r["members"]) / abs(v) for k, v in enumerate(Vc)]
+        r["Rc"] = [sum(byid[m]["Rc"][k] for m in r["members"]) / v for k, v in enumerate(Vc)]
+        r["R"] = sum(byid[m]["R"] for m in r["members"]) / T
+        if len(Vc) >= 2:
+            sa, sd = r["Rc"][0], r["Rc"][1]
+            r["shared"] = min(sa, sd) if sa > 0 and sd > 0 else max(sa, sd) if sa < 0 and sd < 0 else 0.0
+            r["separating"] = sa - max(r["Rc"][1:])
         r["layers"] = sorted({byid[m]["layer"] for m in r["members"]})
         r["pos"] = sorted({byid[m]["pos"] for m in r["members"]})
         r["kinds"] = {k: sum(byid[m]["kind"] == k for m in r["members"]) for k in ("emb", "neuron", "attn")}
-        w = np.array([abs(byid[m]["R"]) for m in r["members"]])
-        r["roots"] = (sum(rt[m][0] * abs(byid[m]["R"]) for m in r["members"]) / w.sum()).tolist()
-        bytok = sum(rt[m][1] * abs(byid[m]["R"]) for m in r["members"]) / w.sum()
+        w = np.array([weight(m) for m in r["members"]])
+        r["roots"] = (sum(rt[m][0] * weight(m) for m in r["members"]) / w.sum()).tolist()
+        bytok = sum(rt[m][1] * weight(m) for m in r["members"]) / w.sum()
         r["root_toks"] = [(int(q), round(float(bytok[q]), 3)) for q in np.argsort(-np.abs(bytok))[:4]]
     # edges: flows summed between representations (and into the logit, from start)
     E = {}
@@ -247,17 +261,19 @@ def build_one(gk: str, verbose: bool = True) -> dict:
         d = col.get(e["dst"], e["dst"])
         s = f"r{s}" if isinstance(s, int) else s
         d = f"r{d}" if isinstance(d, int) else d
+        fc = [f / v for f, v in zip(e.get("flows", []), Vc)]
         if s == d:
             internal += abs(e["flow"])
             reps[int(s[1:])].setdefault("carried", 0.0)
             reps[int(s[1:])]["carried"] += e["flow"] / T
             continue
         between += abs(e["flow"])
-        x = E.setdefault((s, d), {"flow": 0.0, "via": {}})
+        x = E.setdefault((s, d), {"flow": 0.0, "flows": [0.0] * len(Vc), "via": {}})
         x["flow"] += e["flow"] / T
+        x["flows"] = [a + b for a, b in zip(x["flows"], fc)]
         if e["dst"] in byid and byid[e["dst"]]["kind"] in ("neuron", "attn"):
             x["via"][byid[e["dst"]]["name"]] = x["via"].get(byid[e["dst"]]["name"], 0.0) + e["flow"] / T
-    edges = [{"src": s, "dst": d, "flow": x["flow"], "via": sorted(x["via"].items(), key=lambda kv: -abs(kv[1]))[:4]}
+    edges = [{"src": s, "dst": d, "flow": x["flow"], "flows": x["flows"], "via": sorted(x["via"].items(), key=lambda kv: -abs(kv[1]))[:4]}
              for (s, d), x in E.items()]
     # related: representation pairs whose writes are similar but not the same (mean over member pairs)
     related = []
@@ -271,7 +287,7 @@ def build_one(gk: str, verbose: bool = True) -> dict:
             v = float((Ss if tok else S)[np.ix_(ia, ib)].mean())
             if abs(v) >= RELATED:
                 related.append({"a": reps[a]["id"], "b": reps[b]["id"], "same": v, "frame": "S" if tok else "RS"})
-    out = {"key": gk, "T": T, "n_units": len(ids), "n_reps": len(reps), "reps": reps, "edges": edges, "related": related,
+    out = {"key": gk, "T": T, "cands": [c["tok"] for c in g.get("cands", [])], "n_units": len(ids), "n_reps": len(reps), "reps": reps, "edges": edges, "related": related,
            "flow_internal": internal / (internal + between), "logit_in": sum(e["flow"] for e in edges if e["dst"] == "logit")}
     if verbose:
         report(out, g)
@@ -291,6 +307,18 @@ def report(rep: dict, g: dict) -> None:
         print(f"  {r['id']:4s} size {r['size']:5.2f}  {mem:11s} L{r['layers'][0]}–{r['layers'][-1]:<2d} at {pos:28s} "
               f"roots q {ro[0]:+.2f} tmpl {ro[1]:+.2f} start {ro[2]:+.2f} (" + " ".join(f"{toks[q]!r}{v:+.2f}" for q, v in r["root_toks"][:3]) + ")\n"
               f"        R {', '.join(t for t, _ in r['reads']['R'][:6])}   lowers {', '.join(r['reads']['R_low'][:4])}   |   S {', '.join(t for t, _ in r['reads']['S'][:6])}")
+    if rep.get("cands"):
+        print(f"  by candidate ({', '.join(repr(c) for c in rep['cands'])}; shares of each one's centred logit):")
+        for title, keyf in (("shared by answer and distractor", lambda r: r.get("shared", 0)), ("lowering both", lambda r: -r.get("shared", 0)),
+                            ("separating the answer", lambda r: r.get("separating", 0))):
+            print(f"   {title}:")
+            for r in sorted(rep["reps"], key=keyf, reverse=True)[:6]:
+                if keyf(r) <= 0:
+                    continue
+                k = r["kinds"]
+                what = f"tok {toks[r['pos'][0]]!r}" if k["emb"] else f"{k['neuron']}n {k['attn']}a L{r['layers'][0]}–{r['layers'][-1]}"
+                print(f"    {r['id']:5s} {what:22s} " + " ".join(f"{v:+.3f}" for v in r["Rc"]) +
+                      f"   R {', '.join(t for t, _ in r['reads']['R'][:4])}   lowers {', '.join(r['reads']['R_low'][:3])}   S {', '.join(t for t, _ in r['reads']['S'][:4])}")
     name = {r["id"]: (("tok " + repr(g["toks"][r["pos"][0]])) if r["kinds"]["emb"] else ",".join(t.strip() or repr(t) for t, _ in r["reads"]["R"][:2]))
             for r in rep["reps"]}
     name.update(logit="LOGIT", start="start")
@@ -317,7 +345,7 @@ REP_MIN = 0.03  # of T: representations matched across graphs
 
 
 def recur(args) -> None:
-    """The graphs' representations (units', at least ``REP_MIN`` of T) matched across graphs by the same rule as within
+    """The graphs' representations (units', at least ``REP_MIN`` of T or of a candidate's own logit) matched across graphs by the same rule as within
     one (average linkage on ``min(cos_R, cos_S)`` of their writes, at least ``SAME``): those found in more than one
     graph, with the kinds of prompt they come from, their reads and roots. Writes ``rep/recur.json``."""
     p = parts()
@@ -329,9 +357,10 @@ def recur(args) -> None:
         V = torch.load(OUT / f"{path.stem}.pt")
         task = json.loads((tc.OUT / "graphs" / f"{path.stem}.json").read_text())["item"]["task"]
         for k, r in enumerate(rep["reps"]):
-            if r["kinds"]["emb"] or r["size"] < REP_MIN:
+            size = max([r["size"]] + r.get("size_c", []))
+            if r["kinds"]["emb"] or size < REP_MIN:
                 continue
-            rows.append({"graph": path.stem, "task": task, "id": r["id"], "size": r["size"], "R": r["reads"]["R"][:4],
+            rows.append({"graph": path.stem, "task": task, "id": r["id"], "size": size, "shared": r.get("shared", 0.0), "R": r["reads"]["R"][:4],
                          "S": r["reads"]["S"][:4], "roots": r["roots"], "layers": r["layers"]})
             RVs.append(V["R"][k])
             SVs.append(V["S"][k])
@@ -345,6 +374,7 @@ def recur(args) -> None:
             continue
         rd = reads(RV[lab == c].sum(0, keepdim=True), SV[lab == c].sum(0, keepdim=True))[0]
         groups.append({"graphs": graphs, "tasks": sorted({m["task"] for m in mem}), "n": len(mem), "size": sum(m["size"] for m in mem),
+                       "shared": sum(m["shared"] for m in mem),
                        "reads": rd, "members": mem,
                        "roots": np.average([m["roots"] for m in mem], axis=0, weights=[m["size"] for m in mem]).tolist()})
     groups.sort(key=lambda x: (-len(x["graphs"]), -x["size"]))

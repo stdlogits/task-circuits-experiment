@@ -27,10 +27,15 @@ write, and what the lenses do and don't read of it (§26). Exploratory.
   rule would not conserve), and DeltaNet's queries, keys, write strengths and decay. Held, a DeltaNet head's output is
   linear in its values, `o_t = Σ_s C[t, s] v_s`, with `C` its mixing (signed, unnormalised); its output gate keeps RelP's
   identity and half rules. The residual's relevances sum to `T` at every layer on every prompt (within 10⁻⁶ of `T`).
-  Twenty-one prompts get graphs: the units past 1% of `T` outside the template's first tokens, at most 160 neurons and
-  120 attention neurons, the tokens, and the flows between them. A node's inflows sum to its relevance (within 2.4·10⁻⁶
-  of `T`), and so do its *roots*, its relevance split by the input token it comes from (one backward pass from its
-  activation; within 2·10⁻⁶).
+- **Candidates.** Beside `T`, each graph traces five *candidates* one by one: the answer, the distractor and the
+  model's next most likely tokens (one per spelling), each by its own logit centred over the vocabulary (the softmax
+  ignores what raises every token alike). A trace is linear in its target, so the answer's trace minus the
+  distractor's is `T`'s, unit by unit (within 7·10⁻⁶).
+- **Graphs.** Twenty-one prompts get graphs: the units past 1% of `T` or of a candidate's logit outside the template's
+  first tokens, at most 160 neurons and 120 attention neurons, the tokens, and the flows between them, for every target.
+  A node's inflows sum to its relevance for each target (within 2.4·10⁻⁶ of that target), and its *roots* split it by
+  the input token it comes from (one backward pass from its activation, the same split for every target; they sum to
+  it within 2·10⁻⁶).
 - **Reads.** Each unit carries its catalog labels and weight reads (what it reads through the S- and R-lens, what it
   writes through the R-lens), each token its end-to-end read ([§28](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/tokens.md)),
   and each graph the residual read by both lenses at every layer and position, beside the part the graph's own units
@@ -82,18 +87,39 @@ stay roots. Edges are the flows summed between representations, each through the
   L16-L29, from " France" to the last position, reading 法国, France, French) that feeds a Paris representation (L26
   n5893 at four positions) through n5893, which writes the logit, beside spelling representations ("Par", "P") that push
   for and against. Similar but not the same: Paris and France meet at cosine 0.2-0.3.
-- **They compress little.** 90-307 writes become 72-255 representations; 0-5% of the flow stays within one. Most late
+- **They compress little.** 161-311 writes become 116-248 representations; 0-5% of the flow stays within one. Most late
   units at the last position write directions of their own (letter forms, function words), and most writes have no
   second unit in their graph that reads the same.
-- **They recur.** Matched across the 21 graphs by the same rule, 186 of 907 representations (past 3% of `T`) recur, 647
-  writes among them: France in recall, two-hop recall and translation; Ben's and Tom's identities (L22 n2118, n8142) and
-  their suppressors in logic and order; a "P" representation shared by Paris and Positive; and in theory of mind and
-  knowing what it knows a family of yes and no writers (L21-L29), no and yes suppressors (L31), "not yet / but not"
-  (在未, 而未, 但并不) and "neither, only, -less". Two generic directions (function words and punctuation) recur in 18.
+- **They recur.** Matched across the 21 graphs by the same rule, 223 of 1,139 representations (past 3% of `T` or of a
+  candidate's logit) recur, 834 writes among them: France in recall, two-hop recall and translation; Ben's and Tom's
+  identities (L22 n2118, n8142) and their suppressors in logic and order; a first-name representation (Andrew, Richard,
+  Stephen, Peter) in IOI, logic and order; "cities" and "London, Paris" in recall and two-hop recall; a "P"
+  representation shared by Paris and Positive; and in theory of mind and knowing what it knows a family of yes and no
+  writers (L21-L29), no and yes suppressors (L31), "not yet / but not" (在未, 而未, 但并不) and "neither, only, -less".
+  Two generic directions (function words and punctuation) recur in 20 and 21.
 - **Roots.** The first units on a content token are rooted in it (L2 and L6 France units 0.88-0.94 in the question, 0.53
   -0.75 in " France" itself); the late representations at the last position in the question for 0.3-0.5, the template
   for 0.2-0.3 and the template's first token (the sink) for 0.2-0.3, alike across representations: Vogel's inherent and
   dependent roots, mixed in every late representation.
+
+**The candidates share most of their logits.** Traced alone, each candidate's centred logit is mostly what the answer
+and the distractor have in common: `T` is 0.18-0.46 of the answer's own logit on questions with a content answer (0.78
+for the free self-knowledge reply) and 0.08-0.10 on yes/no questions. The template's first tokens (the sink) give 0.24-0.47 of every candidate's logit, nearly
+the same for each (about 0.5 for `<|im_end|>`). Between the answer and the distractor, raising both and not the model's
+other candidates, sits a *category* sector:
+- **Recall and two-hop recall:** "London, Paris" (an L26 neuron and three attention neurons; +0.06 of Paris's logit,
+  +0.08 of London's), "cities" (L5), "capital" (L2), "Washington, 北京" attention neurons (L25).
+- **Names:** in IOI a first-name representation at L30-L31 (Andrew, Richard, Stephen) gives +0.07 of Mary's logit and
+  +0.14 of John's; the same representation in logic and order.
+- **Sentiment:** "positive, Positive" (L26-L28) raises both labels (+0.06, +0.08).
+- **Translation:** "home, Home" (L25-L31) raises maison and casa (+0.04, +0.08).
+
+The category has its suppressors too, lowering both and not the rest: city names (L27-L31, writes that lower "London,
+Paris": −0.06 and −0.09), "house" in translation (L29-L31: maison −0.08, casa −0.14), the sentiment labels (an L30
+neuron: −0.10, −0.16), male first names (L31 n1537). Item-specific units separate the answer from the category (France
+and L26 n5893 for Paris; the name-identity units for Tom and Ben). So at the category level as at the token's, the
+margin is a difference: units that write the field of candidates and units that suppress it, with the answer set apart
+by what only it has. In the yes/no graphs the shared sector is small.
 
 **Kinds of question.**
 - **Association by kind, motor by answer.** Over each prompt's units (relevance per pole, neurons and attention neurons,
@@ -139,17 +165,21 @@ about 20-140 times the median there).
 **What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
 recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose
 between candidates, and the DeltaNet layers do little of that at the last position. The answer's margin is a small
-difference between units that write it and units that suppress what the model is about to say. Merging units into the
-representations they write keeps the steps readable (France, Paris, a name's identity, yes and no and their suppressors)
-and makes recurring ones visible across kinds, but compresses little: most late writes are directions of their own. The
-readout's weak directions carry part of the choice here, not a name's identity.
+difference between units that write it and units that suppress what the model is about to say, on top of a larger
+category sector (a capital city, a first name, a sentiment label) that both candidates share and that has its own
+writers and suppressors. Merging units into the representations they write keeps the steps readable (France, Paris, a
+name's identity, yes and no and their suppressors) and makes recurring ones visible across kinds, but compresses little:
+most late writes are directions of their own. The readout's weak directions carry part of the choice here, not a name's
+identity.
 
 **Limits.** One model; 10-14 questions a kind, one graph each for 21 prompts. Relevance holds the patterns, the softmax
 gates and DeltaNet's mixing, so where a head reads enters only through the QK splits and `decide`, which cover the
 softmax layers. The half rule gives the template's first tokens, where the sink is, a large and steady share. Labels
 describe a unit's top firings, not the firing traced. The representation graph's thresholds were chosen by reading
 pairs (France across layers merges at 0.4, Paris and France stay apart), and its R frame reads every write at the
-penultimate layer. Writers and suppressors are read by the readout directly, without the final norm's position-specific
+penultimate layer. A candidate is traced by its centred logit, not its probability, and the candidates are the model's own likeliest
+tokens, so the shared sector is defined against the answer and distractor chosen for each prompt. Writers and
+suppressors are read by the readout directly, without the final norm's position-specific
 scale. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
 names.
 
@@ -161,3 +191,5 @@ names.
   compresses more (§26).
 - Where the DeltaNet layers' share of the answer's movement comes from, and what a DeltaNet head's choice is, with its
   mixing held (§26).
+- What decides the category sector's size, and whether the category writers and suppressors are the same units across
+  questions of a kind (the first-name representation recurs in IOI, logic and order; §26).

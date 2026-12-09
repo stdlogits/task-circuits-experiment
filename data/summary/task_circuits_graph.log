@@ -1,182 +1,5 @@
-  QK h27.4.35: looks at 'Tom'@3 0.04 vs ' Ben'@13 0.22, margin -1.70 (query side -1.70; keys +8.68 at the answer, -10.37 at the distractor); query from L22 n11287 + -0.22, L19 a3860 − +0.17, L23 a65 + +0.14, L22 n4882 − -0.13
-  QK h27.5.35: looks at 'Tom'@3 0.36 vs ' Ben'@13 0.02, margin +2.72 (query side +2.72; keys +9.64 at the answer, -6.92 at the distractor); query from L22 n11287 + -0.19, L19 a3860 − +0.19, L25 a1917 − +0.12, L23 a65 + +0.12
-  QK h31.14.35: looks at 'Tom'@3 0.00 vs ' Ben'@13 0.00, margin +1.34 (query side +1.34; keys +7.35 at the answer, -6.01 at the distractor); query from L29 n1118 + +0.32, L27 a329 + -0.26, L30 a1176 − +0.21, L30 a926 − +0.15
-  QK h27.1.35: looks at 'Tom'@3 0.93 vs ' Ben'@13 0.01, margin +4.54 (query side +4.54; keys +15.97 at the answer, -11.42 at the distractor); query from L23 a65 + +0.85, L19 a3860 − +0.55, L24 n3750 + -0.48, L20 a2723 − +0.28
-  QK h31.15.35: looks at 'Tom'@3 0.04 vs ' Ben'@13 0.00, margin +3.02 (query side +3.02; keys +8.65 at the answer, -5.63 at the distractor); query from L29 n1118 + +0.16, L30 a926 − +0.11, L30 a1176 − +0.11, L23 a65 + +0.09
-  QK h19.15.35: looks at 'Tom'@3 0.55 vs ' Ben'@13 0.01, margin +3.74 (query side +3.74; keys +11.95 at the answer, -8.22 at the distractor); query from L18 a3479 − +0.62, L18 n653 + -0.62, L18 a596 + +0.50, L18 a3338 − +0.40
 
-=== order_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest?' → ' Tom' vs ' Ben'  T +4.44  100 neurons, 120 attention neurons, 22 tokens, 420 flows; logit's inflow from kept nodes -0.09; worst inflow check 5.4e-07, roots 5.4e-07
-  heads at the last position: L27h4 -0.65 (σ ' Ben'+0.22/'\n'+0.18), L27h5 +0.51 (σ 'Tom'+0.36/'\n'+0.20), L31h14 +0.27 (σ '\n'+0.28/'\n\n'+0.16), L27h1 +0.15 (σ 'Tom'+0.93/' Sam'+0.01), L31h15 -0.12 (σ ':'+0.22/'Answer'+0.14), L30h21 +0.10 (Δ 'Answer'+0.01/':'+0.00), L30h20 -0.10 (Δ 'Answer'+0.01/':'+0.00), L30h9 +0.09 (Δ '\n\n'+0.01/'Answer'+0.01)
-  -0.931  L31 n649 +      @35 ':'          a/top +0.80  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
-  +0.426  L22 n8142 −     @ 3 'Tom'        a/top -0.72  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
-  +0.413  token          @ 3 'Tom'        reads as ass, my, boy, ber, big
-  -0.389  L22 n2118 −     @13 ' Ben'       a/top -0.63  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
-  -0.248  L30 n2115 −     @35 ':'          a/top -0.38  fires: "Peter/Tom/tau" in names and questions, plus "任务/Task"  | writes: mixed names and unrelated tokens like "激活", "
-  -0.215  token          @13 ' Ben'       reads as î,  Holiday, big, oh, 起的
-  +0.172  L29 n3232 +     @35 ':'          a/top +0.25  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
-  +0.171  L31 n8563 +     @35 ':'          a/top +0.17  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
-  +0.100  L31 a3777 −     @35 ':'          a/top -0.39 h14 reads '\n'+0.28/'\n\n'+0.16  fires: the "t" that opens a name or word, reading back to an e | writes: the uppercase and lowercase letter "T"/"t" co
-  +0.099  L30 a2723 +     @35 ':'          a/top +0.27 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
-  +0.099  L0 n9548 +      @ 3 'Tom'        a/top +1.11  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
-  +0.090  L2 n7735 −      @ 3 'Tom'        a/top -0.70  fires: Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks) | writes: place names and nouns: Greenland, Labour, Org
-  -0.090  L29 n1394 −     @35 ':'          a/top -0.07  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
-  +0.077  L31 n11135 −    @35 ':'          a/top -0.35  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
-  +0.077  L30 n5924 −     @35 ':'          a/top -0.07  fires: chemical and generic "-benzene/-bench" tails, the "b" i | writes: "-b"/B-style letter tokens
-  -0.074  L30 a2573 +     @35 ':'          a/top +0.10 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
-  +0.073  L31 n9131 −     @35 ':'          a/top -0.19  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
-  -0.073  L31 n5043 −     @35 ':'          a/top -0.17  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
-  -0.071  L31 n1537 +     @35 ':'          a/top +0.37  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
-  -0.070  L27 a1243 −     @35 ':'          a/top -0.53 h4 reads ' Ben'+0.22/'\n'+0.18  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
-  -0.068  L31 a4033 −     @35 ':'          a/top -0.27 h15 reads ':'+0.22/'Answer'+0.14  fires: a number or token just before a value, inside a measure | writes: unrelated nouns (泓, 梦, 地支, 皇后), no clear them
-  +0.066  L20 n9783 +     @ 3 'Tom'        a/top +0.58  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
-  -0.065  L31 a3265 −     @35 ':'          a/top -0.34 h12 reads ':'+0.92/'\n\n'+0.05  fires: numbers and years (2009, 1027) and table-like contexts  | writes: fragments of unrelated words (etime, umé, idi
-  -0.065  L26 n10533 +    @13 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
-  +0.060  L30 a1176 −     @35 ':'          a/top -0.64 h9 reads '\n\n'+0.01/'Answer'+0.01  fires: ordinary English function words in running prose (a, an | writes: function words and prepositions, a, the, to, 
-  +0.056  L31 n11804 +    @35 ':'          a/top +0.32  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
-  +0.056  L31 n3093 −     @35 ':'          a/top -0.14  fires: 'T' or 'tt' fragments, dosage and math exponents | writes: titanium, Titan, Torres, Tut-like words
-  -0.053  token          @ 7 ' Sam'       reads as í, .F, ata, ag, ó
-  -0.050  L19 n5921 −     @13 ' Ben'       a/top -0.40  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
-  +0.049  L18 n9644 +     @ 3 'Tom'        a/top +0.36  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
-  -0.049  L0 n4251 +      @13 ' Ben'       a/top +0.90  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
-  +0.048  L19 n7847 +     @ 3 'Tom'        a/top +0.62  fires: 'T' letter as a type or template token in code | writes: the letter T in code and variable names
-  +0.047  L18 n2928 −     @ 3 'Tom'        a/top -0.48  fires: a word cut mid-token before its completion, e.g. 'tur|k | writes: time-related and tangled tokens: =T, Tuesday,
-  +0.046  L29 n1118 +     @35 ':'          a/top +0.41  fires: coordinating conjunctions ("and", "or", ",") in lists | writes: prepositions and articles ("in", "as", "a", "
-  +0.045  L30 a926 −      @35 ':'          a/top -0.39 h7 reads ':'+0.03/'<think>'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
-  +0.043  L21 n161 +      @ 3 'Tom'        a/top +0.33  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
-  +0.043  L27 a1438 −     @35 ':'          a/top -0.57 h5 reads 'Tom'+0.36/'\n'+0.20  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
-  -0.038  L18 n1751 −     @13 ' Ben'       a/top -0.64  fires: word-initial fragments of place or proper names (bristo | writes: fragments like "(b", "bourne"; no clear outpu
-  +0.037  L25 n10981 +    @ 3 'Tom'        a/top +0.44  fires: word-internal fragments of compound words (-atically, - | writes: word fragments completing material/magnetic/m
-  -0.037  L27 a2980 +     @35 ':'          a/top +0.11 h11 reads 'Tom'+0.24/'\n'+0.11  fires: code base classes and class names (Base, Doxy*, Best-in | writes: bare letter "B"/"b" tokens as the next item
-  +0.037  L23 a65 +       @35 ':'          a/top +0.20 h0 reads 'Tom'+0.31/' is'+0.17  fires: the letter T/t as a token, read back to a preceding T-l | writes: T/t letter tokens in math notation and names
-  -0.037  L27 a1086 +     @35 ':'          a/top +0.19 h4 reads ' Ben'+0.22/'\n'+0.18  fires: Eth-prefixed names and chemistry (ethyl, Beth, methyl,  | writes: Eth-/Meth-/Beth- roots and Greek letters (乙, 
-  +0.037  L3 a1184 +      @ 3 'Tom'        a/top +0.81 h4 reads 'user'+0.42/'<|im_start|>'+0.26  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
-  -0.036  L27 a1258 −     @35 ':'          a/top -0.29 h4 reads ' Ben'+0.22/'\n'+0.18  fires: "Ben"/"bench"/"tree" fragments read back to earlier nam | writes: ben, bench, benz, 苯 (benzene), tree, 树 (tree)
-  +0.036  L31 n9782 −     @35 ':'          a/top -0.08  fires: "t" and "T" letter fragments inside code identifiers an | writes: "T"/"t" prefixed completions (TB, TC, Ta, Ty,
-  +0.034  L23 n1072 −     @ 3 'Tom'        a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
-  -0.034  L3 a1184 +      @13 ' Ben'       a/top +0.85 h4 reads ' is'+0.19/' taller'+0.11  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
-  +0.033  L0 a3336 −      @ 3 'Tom'        a/top -1.00 h26 reads 'Tom'+0.01/'<|im_start|>'+0.00  fires: title, date and structural labels (Developer, Volume, J | writes: sentence particles (when, under, simply, curr
-  -0.033  token          @12 ' than'      reads as ×, 预期, 有所,  exceeds, NK
-  +0.032  L27 a340 +      @35 ':'          a/top +0.68 h1 reads 'Tom'+0.93/' Sam'+0.01  fires: word-level or code tokens inside identifiers and suffix | writes: past-tense/-d/-t word endings and letter-d/t 
-  QK h27.4.35: looks at ' Tom'@9 0.06 vs ' Ben'@7 0.16, margin -1.09 (query side -1.09; keys +8.53 at the answer, -9.61 at the distractor); query from L19 a3860 − +0.26, L23 a65 + +0.20, L23 a3749 − -0.19, L24 n3750 + -0.15
-  QK h27.5.35: looks at ' Tom'@9 0.39 vs ' Ben'@7 0.02, margin +3.26 (query side +3.26; keys +9.44 at the answer, -6.18 at the distractor); query from L19 a3860 − +0.28, L23 a3749 − -0.18, L23 a65 + +0.17, L23 a3662 + -0.13
-  QK h31.14.35: looks at ' Tom'@9 0.00 vs ' Ben'@7 0.00, margin +1.02 (query side +1.02; keys +7.21 at the answer, -6.19 at the distractor); query from L23 a3749 − -0.20, L22 a3501 − +0.13, L30 a1176 − +0.12, L30 a1994 + +0.12
-  QK h27.1.35: looks at ' Tom'@9 0.89 vs ' Ben'@7 0.01, margin +4.33 (query side +4.33; keys +14.91 at the answer, -10.59 at the distractor); query from L23 a65 + +1.09, L19 a3860 − +0.81, L24 n3750 + -0.60, L23 a3662 + -0.28
-  QK h31.15.35: looks at ' Tom'@9 0.01 vs ' Ben'@7 0.00, margin +1.29 (query side +1.29; keys +7.17 at the answer, -5.89 at the distractor); query from L23 a65 + +0.14, L19 a3860 − +0.11, L30 a1176 − +0.10, L24 n3750 + -0.08
-  QK h23.9.35: looks at ' Tom'@9 0.60 vs ' Ben'@7 0.04, margin +2.73 (query side +2.73; keys +10.67 at the answer, -7.94 at the distractor); query from L17 n8464 + -0.28, L19 a143 + +0.15, L17 a459 + +0.15, L20 a1895 − -0.14
-
-=== order_08: 'Sam is taller than Ben. Tom is taller than Sam. Who is the tallest?' → ' Tom' vs ' Ben'  T +5.78  80 neurons, 80 attention neurons, 16 tokens, 262 flows; logit's inflow from kept nodes -0.33; worst inflow check 6.6e-07, roots 4.9e-07
-  heads at the last position: L27h4 -0.41 (σ '\n'+0.23/' Ben'+0.16), L27h5 +0.41 (σ ' Tom'+0.39/'\n'+0.19), L31h14 +0.24 (σ '\n'+0.23/'\n\n'+0.18), L27h1 +0.13 (σ ' Tom'+0.89/'\n'+0.02), L31h15 -0.11 (σ ':'+0.24/'Answer'+0.16), L30h9 +0.09 (Δ '\n\n'+0.02/'<think>'+0.01), L30h20 -0.08 (Δ 'Answer'+0.01/':'+0.00), L23h9 +0.08 (σ ' Tom'+0.60/'\n'+0.09)
-  -0.731  L31 n649 +      @35 ':'          a/top +0.80  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
-  +0.292  L22 n8142 −     @ 9 ' Tom'       a/top -0.57  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
-  +0.263  token          @ 9 ' Tom'       reads as 也许, boy, ber, ws, .T
-  -0.262  L22 n2118 −     @ 7 ' Ben'       a/top -0.62  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
-  -0.239  L30 n2115 −     @35 ':'          a/top -0.49  fires: "Peter/Tom/tau" in names and questions, plus "任务/Task"  | writes: mixed names and unrelated tokens like "激活", "
-  +0.143  L29 n3232 +     @35 ':'          a/top +0.28  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
-  -0.094  token          @ 7 ' Ben'       reads as î,  Holiday, big, oh, 起的
-  +0.081  L31 a3777 −     @35 ':'          a/top -0.44 h14 reads '\n'+0.23/'\n\n'+0.18  fires: the "t" that opens a name or word, reading back to an e | writes: the uppercase and lowercase letter "T"/"t" co
-  +0.074  L30 a2723 +     @35 ':'          a/top +0.27 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
-  +0.071  token          @ 8 '.'          reads as Each, 之所以, 作为, 很不,  Each
-  -0.065  L30 a2573 +     @35 ':'          a/top +0.09 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
-  -0.063  L31 a4033 −     @35 ':'          a/top -0.34 h15 reads ':'+0.24/'Answer'+0.16  fires: a number or token just before a value, inside a measure | writes: unrelated nouns (泓, 梦, 地支, 皇后), no clear them
-  +0.060  L30 a1176 −     @35 ':'          a/top -0.62 h9 reads '\n\n'+0.02/'<think>'+0.01  fires: ordinary English function words in running prose (a, an | writes: function words and prepositions, a, the, to, 
-  +0.059  L31 n9131 −     @35 ':'          a/top -0.20  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
-  +0.059  L31 n11135 −    @35 ':'          a/top -0.34  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
-  +0.057  L31 n3093 −     @35 ':'          a/top -0.18  fires: 'T' or 'tt' fragments, dosage and math exponents | writes: titanium, Titan, Torres, Tut-like words
-  -0.056  L29 n1394 −     @35 ':'          a/top -0.04  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
-  -0.055  L31 a3265 −     @35 ':'          a/top -0.39 h12 reads ':'+0.92/'\n\n'+0.05  fires: numbers and years (2009, 1027) and table-like contexts  | writes: fragments of unrelated words (etime, umé, idi
-  +0.055  L18 n9644 +     @ 9 ' Tom'       a/top +0.39  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
-  -0.051  L31 n5043 −     @35 ':'          a/top -0.15  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
-  -0.050  L31 n1537 +     @35 ':'          a/top +0.34  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
-  +0.048  L0 n9548 +      @ 9 ' Tom'       a/top +0.79  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
-  -0.045  L27 a1243 −     @35 ':'          a/top -0.36 h4 reads '\n'+0.23/' Ben'+0.16  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
-  -0.044  L26 n10533 +    @ 7 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
-  +0.042  L30 a926 −      @35 ':'          a/top -0.36 h7 reads ':'+0.03/'<think>'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
-  +0.042  L31 n8563 +     @35 ':'          a/top +0.05  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
-  +0.041  L29 n1118 +     @35 ':'          a/top +0.40  fires: coordinating conjunctions ("and", "or", ",") in lists | writes: prepositions and articles ("in", "as", "a", "
-  +0.041  L18 n2928 −     @ 9 ' Tom'       a/top -0.65  fires: a word cut mid-token before its completion, e.g. 'tur|k | writes: time-related and tangled tokens: =T, Tuesday,
-  +0.040  L31 n11804 +    @35 ':'          a/top +0.29  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
-  +0.040  L3 a1184 +      @ 9 ' Tom'       a/top +0.83 h4 reads ' is'+0.18/' Ben'+0.16  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
-  -0.040  L31 n10187 −    @35 ':'          a/top -0.16  fires: "'t' as a suffix or Greek/Thai/Hebrew letter inside tex | writes: "rare characters and fragments from foreign s
-  +0.039  L21 n161 +      @ 9 ' Tom'       a/top +0.34  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
-  +0.036  token          @ 3 'Sam'        reads as í, ila, ik, oh, ith
-  +0.036  L2 n7735 −      @ 9 ' Tom'       a/top -0.39  fires: Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks) | writes: place names and nouns: Greenland, Labour, Org
-  +0.035  L27 a1438 −     @35 ':'          a/top -0.61 h5 reads ' Tom'+0.39/'\n'+0.19  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
-  +0.035  token          @ 4 ' is'        reads as omers, otope, 另一种, 那么的,  очень
-  +0.034  L27 a340 +      @35 ':'          a/top +0.74 h1 reads ' Tom'+0.89/'\n'+0.02  fires: word-level or code tokens inside identifiers and suffix | writes: past-tense/-d/-t word endings and letter-d/t 
-  +0.034  L20 n9783 +     @ 9 ' Tom'       a/top +0.34  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
-  +0.031  L25 n10981 +    @ 9 ' Tom'       a/top +0.45  fires: word-internal fragments of compound words (-atically, - | writes: word fragments completing material/magnetic/m
-  +0.031  L23 a65 +       @35 ':'          a/top +0.23 h0 reads '.'+0.26/' Tom'+0.25  fires: the letter T/t as a token, read back to a preceding T-l | writes: T/t letter tokens in math notation and names
-  -0.030  L19 n5921 −     @ 7 ' Ben'       a/top -0.36  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
-  +0.029  L29 n10611 +    @35 ':'          a/top +0.23  fires: the first letter "t" of a split word or token, like "St | writes: words starting with "Te/Tr/Ta" (Test, Temp, T
-  +0.029  L23 n1072 −     @ 9 ' Tom'       a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
-  +0.029  L31 a3521 −     @35 ':'          a/top -0.21 h13 reads ':'+0.46/'\n\n'+0.17  fires: "t" glyphs inside broken Unicode or split words, same c | writes: "tend" and "team" stems (teamwork, tendency, 
-  +0.029  token          @23 ' word'      reads as about, less,  emph, .h,  ls
-  +0.029  L0 a3336 −      @ 9 ' Tom'       a/top -1.00 h26 reads ' is'+0.01/' Tom'+0.00  fires: title, date and structural labels (Developer, Volume, J | writes: sentence particles (when, under, simply, curr
-  -0.028  L0 n4251 +      @ 7 ' Ben'       a/top +0.96  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
-  +0.027  L19 n3079 −     @ 9 ' Tom'       a/top -0.54  fires: surnames and names containing 'me' or 'ma' sounds | writes: words starting with 'mo', 'mi' and 'ma' (mole
-  +0.027  L0 a3510 −      @ 9 ' Tom'       a/top -1.00 h27 reads ' Tom'+0.01/' is'+0.00  fires: Code and identifier tokens (Num, Proc, coord) and rando | writes: Sentence-internal function-word continuations
-  +0.027  L0 a2533 −      @ 9 ' Tom'       a/top -0.99 h19 reads '<|im_start|>'+0.01/'user'+0.01  fires: a colon, bracket or header-separator token in form or m | writes: short tokens after a header or list separator
-  QK h27.5.35: looks at ' Ben'@7 0.05 vs ' Tom'@9 0.24, margin -1.61 (query side -1.61; keys +7.07 at the answer, -8.67 at the distractor); query from L25 n5307 − -0.15, L25 a1917 − -0.11, L19 a3984 + +0.11, L23 a3749 + -0.10
-  QK h27.4.35: looks at ' Ben'@7 0.36 vs ' Tom'@9 0.03, margin +2.63 (query side +2.63; keys +9.49 at the answer, -6.86 at the distractor); query from L19 a3984 + +0.20, L25 n5307 − -0.18, L19 n10246 + +0.11, L23 a155 + +0.10
-  QK h31.14.35: looks at ' Ben'@7 0.00 vs ' Tom'@9 0.00, margin +0.40 (query side +0.40; keys +6.78 at the answer, -6.38 at the distractor); query from L30 n5924 − -0.19, L27 a289 + -0.18, L30 a1176 − -0.12, L23 a3749 + -0.11
-  QK h31.12.35: looks at ' Ben'@7 0.00 vs ' Tom'@9 0.00, margin +1.92 (query side +1.92; keys +8.12 at the answer, -6.19 at the distractor); query from L30 n5924 − +0.17, L27 a289 + +0.10, L29 n1118 + +0.09, L30 n2219 + -0.09
-  QK h31.15.35: looks at ' Ben'@7 0.01 vs ' Tom'@9 0.00, margin +1.07 (query side +1.07; keys +7.51 at the answer, -6.44 at the distractor); query from L27 a289 + +0.11, L30 a1176 − -0.10, L30 n5924 − +0.09, L29 n1394 − +0.08
-  QK h27.1.35: looks at ' Ben'@7 0.78 vs ' Tom'@9 0.06, margin +2.57 (query side +2.57; keys +13.85 at the answer, -11.28 at the distractor); query from L23 a155 + +0.73, L19 a3984 + +0.65, L25 n5307 − -0.24, L23 a2509 − +0.24
-
-=== order_12: 'Sam is taller than Ben. Tom is taller than Sam. Who is the shortest?' → ' Ben' vs ' Tom'  T +3.71  140 neurons, 120 attention neurons, 17 tokens, 541 flows; logit's inflow from kept nodes -0.67; worst inflow check 1.2e-06, roots 1.7e-06
-  heads at the last position: L27h5 -0.72 (σ '\n'+0.24/' Tom'+0.24), L27h4 +0.67 (σ ' Ben'+0.36/' shortest'+0.11), L31h14 +0.25 (σ ':'+0.20/'\n'+0.16), L31h12 -0.19 (σ ':'+0.91/'\n\n'+0.06), L31h15 -0.16 (σ ':'+0.23/'\n\n'+0.15), L27h1 +0.13 (σ ' Ben'+0.78/' Tom'+0.06), L30h20 +0.11 (Δ 'Answer'+0.01/':'+0.00), L19h15 +0.08 (σ ' Ben'+0.82/' Tom'+0.06)
-  -1.064  L31 n8563 +     @35 ':'          a/top +0.88  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
-  +0.480  L22 n2118 −     @ 7 ' Ben'       a/top -0.62  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
-  -0.479  L22 n8142 −     @ 9 ' Tom'       a/top -0.57  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
-  -0.427  L30 n5924 −     @35 ':'          a/top -0.57  fires: chemical and generic "-benzene/-bench" tails, the "b" i | writes: "-b"/B-style letter tokens
-  +0.348  L31 n649 +      @35 ':'          a/top +0.25  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
-  +0.336  token          @ 7 ' Ben'       reads as î,  Holiday, big, oh, 起的
-  -0.281  token          @ 9 ' Tom'       reads as 也许, boy, ber, ws, .T
-  -0.139  L29 n3232 +     @35 ':'          a/top +0.09  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
-  +0.132  L31 a3595 +     @35 ':'          a/top +0.47 h14 reads ':'+0.20/'\n'+0.16  fires: the letter 'b' in code and in math or sequence fragment | writes: the letter 'b' and 'B' as identifier suffixes
-  -0.119  L31 a3851 +     @35 ':'          a/top +0.41 h15 reads ':'+0.23/'\n\n'+0.15  fires: the "b" character and digits inside code strings, bytes | writes: bytes and digits, mostly "b"-type tokens in c
-  +0.118  L29 n1394 −     @35 ':'          a/top -0.16  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
-  +0.109  token          @ 3 'Sam'        reads as í, ila, ik, oh, ith
-  -0.096  L31 a3083 +     @35 ':'          a/top +0.45 h12 reads ':'+0.91/'\n\n'+0.06  fires: the letter B and its look-alikes (Б, Ｂ, バ, bb-type toke | writes: short unclear fragments (涛, 昕, 贯, 薰), low con
-  +0.091  L31 n10854 +    @35 ':'          a/top +0.16  fires: word-initial B in Broadcast, Blob, Binary, Budget, Benc | writes: programming and technical nouns (Broadcast, B
-  -0.088  L30 a2723 +     @35 ':'          a/top +0.12 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
-  -0.084  L31 n11135 −    @35 ':'          a/top -0.32  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
-  +0.081  L26 n10533 +    @ 7 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
-  -0.079  L31 n9131 −     @35 ':'          a/top -0.17  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
-  +0.076  L0 n4251 +      @ 7 ' Ben'       a/top +0.96  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
-  -0.075  L27 a1438 −     @35 ':'          a/top -0.50 h5 reads '\n'+0.24/' Tom'+0.24  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
-  +0.073  token          @ 5 ' taller'    reads as 唯独, -than, 的人口, anging, amento
-  +0.072  token          @ 4 ' is'        reads as omers, otope, 另一种, 那么的,  очень
-  +0.072  L30 n1827 +     @35 ':'          a/top +0.23  fires: "b" fragment token in code or units (-b, +b, bn, 'b) | writes: "B" capitalized variants and b-prefixed token
-  -0.071  L31 n9782 −     @35 ':'          a/top -0.14  fires: "t" and "T" letter fragments inside code identifiers an | writes: "T"/"t" prefixed completions (TB, TC, Ta, Ty,
-  -0.070  L31 n12046 −    @35 ':'          a/top -0.22  fires: Burmese/Arabic/Cyrillic b-like characters and translite | writes: miscellaneous unrelated words (文章来源, 上瘾)
-  +0.070  token          @ 6 ' than'      reads as ×, 预期, 有所,  exceeds, NK
-  +0.070  L31 n1537 +     @35 ':'          a/top +0.31  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
-  -0.070  L18 n9644 +     @ 9 ' Tom'       a/top +0.39  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
-  -0.068  L31 n11804 +    @35 ':'          a/top +0.32  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
-  +0.064  L18 n1751 −     @ 7 ' Ben'       a/top -0.58  fires: word-initial fragments of place or proper names (bristo | writes: fragments like "(b", "bourne"; no clear outpu
-  -0.060  L21 n161 +      @ 9 ' Tom'       a/top +0.34  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
-  +0.060  L27 a1243 −     @35 ':'          a/top -0.87 h4 reads ' Ben'+0.36/' shortest'+0.11  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
-  +0.059  L30 a2573 +     @35 ':'          a/top +0.13 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
-  -0.057  L31 a497 +      @35 ':'          a/top +0.23 h1 reads ' Ben'+0.21/'\n'+0.14  fires: the letter 'T' or 'TL' in an identifier or name, read b | writes: t, ta, te, tr, th as word starts in names and
-  -0.057  L27 a1334 −     @35 ':'          a/top -0.25 h5 reads '\n'+0.24/' Tom'+0.24  fires: tuning/tunnel words and quoted T's, plus "Taylor" | writes: tunnel, tuning, turbine (隧道, tune, turbo)
-  -0.056  L0 n9548 +      @ 9 ' Tom'       a/top +0.79  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
-  +0.055  L19 n5921 −     @ 7 ' Ben'       a/top -0.36  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
-  -0.055  token          @ 8 '.'          reads as Each, 之所以, 作为, 很不,  Each
-  +0.054  L31 a753 +      @35 ':'          a/top +0.13 h2 reads ' Ben'+0.25/'\n'+0.14  fires: capital T letter tokens at the start of a name or word  | writes: Capital-T letter fragments (T, Te, Tor, Th)
-  +0.053  L31 a3777 +     @35 ':'          a/top +0.24 h14 reads ':'+0.20/'\n'+0.16  fires: "t" or "T" as a mid-token letter in code identifiers an | writes: word fragments beginning with "t" (txt, tel, 
-  +0.053  L3 a1184 +      @ 7 ' Ben'       a/top +0.83 h4 reads ' is'+0.38/'user'+0.14  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
-  +0.052  L31 n7698 −     @35 ':'          a/top -0.13  fires: Chinese name characters like 仁, 亨, and the "ren"/"hen"  | writes: names with "en" endings (Ken, Jen, Zen) and r
-  -0.051  L20 n9783 +     @ 9 ' Tom'       a/top +0.34  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
-  +0.049  L31 n5043 −     @35 ':'          a/top -0.10  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
-  -0.048  L23 n1072 −     @ 9 ' Tom'       a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
-  +0.048  L31 a3339 +     @35 ':'          a/top +0.22 h13 reads ':'+0.36/'\n\n'+0.18  fires: "b" letters in a tech or networking context (IP, bitmas | writes: "bit-/bo-/bl-" word starts (bitmask, boosts, 
-  +0.047  L27 a1057 −     @35 ':'          a/top -0.52 h4 reads ' Ben'+0.36/' shortest'+0.11  fires: mid-sentence or mid-code tokens inside running text, be | writes: nothing coherent; weak diffuse output
-  -0.044  L3 a1184 +      @ 9 ' Tom'       a/top +0.83 h4 reads ' is'+0.18/' Ben'+0.16  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
-  +0.044  L30 n10548 −    @35 ':'          a/top -0.16  fires: the letter "B" as a choice label in multiple-choice opt | writes: single-letter tokens "b", "ba", "bs" and Cyri
-  +0.044  L18 n11381 −    @ 7 ' Ben'       a/top -0.35  fires: fragmentary tokens in mixed text, mostly word-internal  | writes: fragments of common words like normal, networ
-
-=== recall_00: 'What is the capital of France?' → ' Paris' vs ' London'  T +5.56  79 neurons, 39 attention neurons, 20 tokens, 225 flows; logit's inflow from kept nodes 0.55; worst inflow check 2.6e-07, roots 3.2e-07
+=== recall_00: 'What is the capital of France?' → ' Paris' vs ' London'  T +5.56  108 neurons, 70 attention neurons, 23 tokens, 343 flows; logit's inflow from kept nodes 0.51; worst inflow check (any target) 3.6e-07, roots 2.8e-07
   heads at the last position: L31h14 +0.18 (σ '\n'+0.71/'\n\n'+0.08), L23h8 +0.16 (σ ' France'+0.64/'\n'+0.10), L30h20 +0.14 (Δ 'Answer'+0.01/'<think>'+0.00), L30h14 -0.14 (Δ ':'+0.03/'Answer'+0.01), L25h1 +0.10 (Δ ':'+0.00/'\n\n'+0.00), L31h15 -0.06 (σ ':'+0.31/'\n\n'+0.11), L24h30 +0.05 (Δ ':'+0.02/' France'+0.01), L23h9 +0.05 (σ '\n'+0.34/' France'+0.18)
   -0.322  L30 n9100 +     @25 ':'          a/top +0.37  fires: words for parity, par, and Paraguayan/Parsons-style pro | writes: Pa-/Par- word-initial stems and pitch-like ka
   +0.235  L26 n5893 −     @25 ':'          a/top -0.72  fires: Paris and France place names (PAR, 巴黎) | writes: Paris, par, pari (parity, paragraph starts)
@@ -228,8 +51,37 @@
   -0.023  L31 a3807 +     @25 ':'          a/top +0.63 h14 reads '\n'+0.71/'\n\n'+0.08  fires: 'fucking/damn' and profanity inside quoted speech and o | writes: word stems that continue a longer word (ache,
   -0.023  L31 n10745 −    @25 ':'          a/top -0.04  fires: "l"-initial word fragments and tokens like "lambda", "l | writes: code identifiers and library/link terms (_lin
   +0.023  token          @10 ' Answer'    reads as 人体, ito,  asked, see, So
+  candidates (centred logit, its kept inflow, probability): ' Paris' +21.3 (0.34, p 0.912), ' London' +15.7 (0.28, p 0.004), '<|im_end|>' +17.5 (0.39, p 0.020), ' **' +17.2 (0.32, p 0.016), ' No' +16.1 (0.24, p 0.005)
+  shared: raising answer and distractor   Paris   London  <|im_en       **       No
+    start          @ 0 '<|im_start|>'  +0.364   +0.367   +0.516   +0.362   +0.378   
+    token          @ 6 ' capital'      +0.082   +0.085   +0.054   +0.066   +0.062   
+    token          @ 3 'What'          +0.064   +0.061   +0.048   +0.055   +0.057   
+    L0 n6545 −     @ 6 ' capital'      +0.044   +0.047   +0.028   +0.035   +0.032   "Capital" and "capit-" stems in economics and geography text
+    L30 a1176 −    @25 ':'             +0.038   +0.038   +0.034   +0.037   +0.048   ordinary English function words in running prose (a, and, th
+    token          @13 ' word'         +0.037   +0.043   +0.032   +0.040   +0.040   
+    L5 n3541 −     @ 6 ' capital'      +0.033   +0.035   +0.020   +0.026   +0.024   capital cities and city-status words (capital of a country, 
+    L2 n4025 −     @ 6 ' capital'      +0.033   +0.037   +0.021   +0.026   +0.024   the word "capital" in finance and government contexts (資本, c
+    token          @24 'Answer'        +0.033   +0.039   +0.024   +0.039   +0.049   
+    token          @25 ':'             +0.033   +0.036   +0.021   +0.035   +0.032   
+    token          @10 ' Answer'       +0.032   +0.035   +0.029   +0.033   +0.035   
+    token          @ 8 ' France'       +0.061   +0.031   +0.035   +0.038   +0.040   
+  shared: lowering both               Paris   London  <|im_en       **       No
+    L31 n531 −     @25 ':'             -0.041   -0.060   +0.000   -0.000   +0.000   Beijing/Berlin/Tokyo mentions and misc. tokens before a city
+    L27 n7938 +    @25 ':'             -0.019   -0.034   -0.002   -0.001   -0.002   big city names used as locations, mainly London and New York
+    L29 n5632 +    @25 ':'             -0.018   -0.025   +0.001   +0.004   +0.003   Beijing and Washington, DC (capital cities, 北京/华盛顿)
+    L28 a800 −     @25 ':'             -0.015   -0.018   -0.015   -0.018   -0.022   function-argument and attribute tokens in Python/code, where
+    L28 n12239 −   @25 ':'             -0.017   -0.015   +0.002   +0.003   +0.004   country names such as China, Japan, Korea, Taiwan, Texas
+  separating ' Paris' from the rest   Paris   London  <|im_en       **       No
+    L26 n5893 −    @25 ':'             +0.064   +0.003   +0.007   +0.013   -0.003   Paris and France place names (PAR, 巴黎)
+    L30 a2610 +    @25 ':'             +0.039   +0.005   +0.001   +0.003   -0.002   parallel, paradox, par-prefixed words (par, para, parab)
+    L26 n5893 −    @19 '\n'            +0.033   +0.001   +0.010   +0.012   +0.007   Paris and France place names (PAR, 巴黎)
+    token          @ 8 ' France'       +0.061   +0.031   +0.035   +0.038   +0.040   
+    L31 n1496 −    @25 ':'             +0.020   -0.000   -0.001   -0.002   -0.001   the letter "p" beginning a tech term such as "-pro", "-p"
+    L25 a157 +     @25 ':'             +0.019   -0.011   +0.000   +0.001   +0.005   French language and France (法国, French, Paris)
+    L31 n7630 −    @25 ':'             +0.031   +0.017   +0.000   -0.001   -0.001   French place names and French-speaking contexts, mainly Fran
+    L29 a3071 +    @25 ':'             +0.012   -0.005   -0.000   -0.000   -0.001   France and French names/places (法国, Paris, French)
 
-=== multihop_00: 'Name the capital city of the country where the Eiffel Tower is located.' → ' Paris' vs ' Rome'  T +9.23  59 neurons, 30 attention neurons, 26 tokens, 171 flows; logit's inflow from kept nodes 0.49; worst inflow check 2.6e-07, roots 1.4e-07
+=== multihop_00: 'Name the capital city of the country where the Eiffel Tower is located.' → ' Paris' vs ' Rome'  T +9.23  87 neurons, 57 attention neurons, 29 tokens, 271 flows; logit's inflow from kept nodes 0.50; worst inflow check (any target) 2.6e-07, roots 1.4e-07
   heads at the last position: L23h8 +0.14 (σ ' Eiff'+0.38/'el'+0.36), L31h14 +0.13 (σ '\n'+0.59/':'+0.13), L30h14 -0.09 (Δ ':'+0.02/'Answer'+0.02), L26h30 +0.07 (Δ ':'+0.01/'Answer'+0.00), L30h20 +0.07 (Δ 'Answer'+0.01/'<think>'+0.00), L31h12 -0.06 (σ ':'+0.94/'\n\n'+0.05), L25h1 +0.05 (Δ ':'+0.00/'\n\n'+0.00), L31h15 -0.04 (σ '\n\n'+0.25/':'+0.23)
   +0.279  L26 n5893 −     @33 ':'          a/top -0.88  fires: Paris and France place names (PAR, 巴黎) | writes: Paris, par, pari (parity, paragraph starts)
   -0.211  L30 n9100 +     @33 ':'          a/top +0.42  fires: words for parity, par, and Paraguayan/Parsons-style pro | writes: Pa-/Par- word-initial stems and pitch-like ka
@@ -281,8 +133,37 @@
   +0.020  L23 n8861 −     @33 ':'          a/top -0.27  fires: "Paris" and "France/French" proper nouns, and 开封 in the | writes: Scattered Western surnames and technical iden
   +0.020  L27 n8977 +     @33 ':'          a/top +0.21  fires: the word before a quote-end or end-of-phrase in motivat | writes: unclear fragments; no consistent theme
   -0.019  L28 n12239 −    @33 ':'          a/top -0.44  fires: country names such as China, Japan, Korea, Taiwan, Texa | writes: place names and nationalities (中国, 北京, Britis
+  candidates (centred logit, its kept inflow, probability): ' Paris' +21.3 (0.35, p 0.885), ' Rome' +12.1 (0.23, p 0.000), ' **' +18.4 (0.33, p 0.050), '<|im_end|>' +17.0 (0.48, p 0.012), ' None' +16.5 (0.26, p 0.008)
+  shared: raising answer and distractor   Paris     Rome       **  <|im_en     None
+    start          @ 0 '<|im_start|>'  +0.348   +0.362   +0.351   +0.509   +0.346   
+    token          @ 5 ' capital'      +0.064   +0.068   +0.054   +0.044   +0.054   
+    token          @ 3 'Name'          +0.048   +0.049   +0.045   +0.037   +0.046   
+    L30 a1176 −    @33 ':'             +0.042   +0.046   +0.041   +0.035   +0.039   ordinary English function words in running prose (a, and, th
+    token          @ 4 ' the'          +0.038   +0.040   +0.034   +0.028   +0.035   
+    token          @ 6 ' city'         +0.037   +0.037   +0.031   +0.025   +0.030   
+    L22 n2364 −    @33 ':'             +0.040   +0.036   +0.014   +0.013   +0.011   capital city names, especially after a place or in dateline 
+    L31 n3465 −    @33 ':'             +0.035   +0.054   -0.000   -0.001   -0.001   Chinese city names in lists and weather or travel pages
+    L0 n6545 −     @ 5 ' capital'      +0.034   +0.038   +0.029   +0.023   +0.029   "Capital" and "capit-" stems in economics and geography text
+    token          @33 ':'             +0.033   +0.036   +0.030   +0.018   +0.036   
+    token          @32 'Answer'        +0.033   +0.044   +0.045   +0.027   +0.052   
+    L5 n3541 −     @ 5 ' capital'      +0.033   +0.036   +0.026   +0.021   +0.027   capital cities and city-status words (capital of a country, 
+  shared: lowering both               Paris     Rome       **  <|im_en     None
+    L31 n531 −     @33 ':'             -0.056   -0.038   -0.000   +0.000   -0.002   Beijing/Berlin/Tokyo mentions and misc. tokens before a city
+    L27 n7938 +    @33 ':'             -0.030   -0.020   -0.003   -0.004   -0.005   big city names used as locations, mainly London and New York
+    L28 a800 −     @33 ':'             -0.017   -0.021   -0.021   -0.017   -0.025   function-argument and attribute tokens in Python/code, where
+    L30 n9100 +    @33 ':'             -0.100   -0.015   -0.001   +0.008   -0.006   words for parity, par, and Paraguayan/Parsons-style proper n
+    L29 n5632 +    @33 ':'             -0.013   -0.071   +0.004   +0.001   +0.000   Beijing and Washington, DC (capital cities, 北京/华盛顿)
+  separating ' Paris' from the rest   Paris     Rome       **  <|im_en     None
+    L26 n5893 −    @33 ':'             +0.081   -0.069   +0.015   +0.010   +0.011   Paris and France place names (PAR, 巴黎)
+    L31 n1496 −    @33 ':'             +0.026   -0.003   -0.003   -0.001   -0.001   the letter "p" beginning a tech term such as "-pro", "-p"
+    token          @12 ' Eiff'         +0.040   -0.000   +0.020   +0.020   +0.021   
+    L30 a2610 +    @33 ':'             +0.019   -0.004   +0.001   +0.001   -0.000   parallel, paradox, par-prefixed words (par, para, parab)
+    L26 n5893 −    @27 '\n'            +0.029   +0.004   +0.012   +0.011   +0.007   Paris and France place names (PAR, 巴黎)
+    L26 a3955 −    @33 ':'             +0.041   +0.025   +0.012   +0.012   +0.013   city names and place-name fragments, often at datelines or a
+    L25 a157 +     @33 ':'             +0.016   -0.011   +0.003   -0.000   +0.001   French language and France (法国, French, Paris)
+    L29 n2940 −    @33 ':'             +0.015   -0.006   +0.001   +0.002   +0.003   standalone "par" / "parabola" / "than par" in golf and compa
 
-=== arithmetic_07: 'What is 36 + 59?' → '5' vs '4'  T +9.37  71 neurons, 32 attention neurons, 24 tokens, 231 flows; logit's inflow from kept nodes 0.61; worst inflow check 2.3e-07, roots 1.4e-07
+=== arithmetic_07: 'What is 36 + 59?' → '5' vs '4'  T +9.37  99 neurons, 65 attention neurons, 26 tokens, 352 flows; logit's inflow from kept nodes 0.68; worst inflow check (any target) 2.3e-07, roots 1.4e-07
   heads at the last position: L31h10 -0.30 (σ '9'+0.89/'<think>'+0.01), L28h6 +0.17 (Δ '9'+0.03/' '+0.00), L31h14 +0.16 (σ '\n'+0.83/' '+0.08), L30h0 +0.13 (Δ '9'+0.02/' '+0.01), L31h8 +0.11 (σ '9'+0.67/'<|im_start|>'+0.07), L29h4 +0.05 (Δ '9'+0.04/' '+0.01), L19h13 +0.04 (σ '6'+0.75/'9'+0.13), L31h12 -0.03 (σ '9'+0.69/'\n\n'+0.08)
   -0.219  L31 a2622 −     @31 '9'          a/top -0.60 h10 reads '9'+0.89/'<think>'+0.01  fires: Number tokens (five, 5, 1, 4) inside numeric strings in | writes: Numeric/ordinal fragments (二十四, 三十六, 十二, 虱)
   +0.094  L30 n7492 +     @31 '9'          a/top +0.34  fires: the digit five (5), "five" or "fifty" in numbers and da | writes: the digit or word five (5, five, 五, fifth)
@@ -329,11 +210,39 @@
   +0.022  L27 n12239 +    @30 ' '          a/top +0.54  fires: numeric strings and digits mid-number (e.g. 1337, 1937) | writes: weak, unclear output; odd function-like token
   +0.022  token          @12 '?'          reads as ？, 一位, ?:, /?, ?\
   -0.022  L23 n10688 +    @31 '9'          a/top +0.29  fires: numerals 3, 3 (年份, 月份, 数字 position in dates and figures | writes: the numbers 19/20/4 as ordinals and counts (十
-  +0.021  token          @17 ' number'    reads as 一数, (number, 个数, .parseInt,  exits
   +0.021  L28 a774 −      @31 '9'          a/top -0.21 h6 reads '9'+0.03/' '+0.00  fires: the digit 6 and the surrounding number ("六", "六种", "Six | writes: digits 1, 5, 6, 8, 9 and number words in 5 to
   -0.020  L31 a3110 +     @31 '9'          a/top +0.27 h12 reads '9'+0.69/'\n\n'+0.08  fires: mixed proper nouns, Chinese names and multilingual word | writes: a loose mix of verbs and nouns (推进, 致力, 奋力, 社
   -0.020  L29 n11313 +    @31 '9'          a/top +0.16  fires: digit tokens in stylized or leet-speak text (4, Pwn4g3, | writes: the digit 3 and "third" / 三 forms
   +0.020  token          @27 '\n\n'       reads as  Statistics, 统计, 首先, 红色的, 基本信息
+  candidates (centred logit, its kept inflow, probability): '5' +28.2 (0.32, p 1.000), '4' +18.8 (0.14, p 0.000), '<|im_end|>' +19.1 (0.31, p 0.000), '9' +18.8 (0.18, p 0.000), '6' +18.7 (0.22, p 0.000)
+  shared: raising answer and distractor       5        4  <|im_en        9        6
+    start          @ 0 '<|im_start|>'  +0.349   +0.379   +0.449   +0.383   +0.389   
+    token          @ 3 'What'          +0.065   +0.061   +0.058   +0.061   +0.061   
+    token          @ 8 ' +'            +0.065   +0.058   +0.054   +0.059   +0.053   
+    token          @31 '9'             +0.042   +0.041   +0.024   +0.035   +0.039   
+    token          @11 '9'             +0.044   +0.040   +0.033   +0.042   +0.032   
+    L30 a1176 −    @31 '9'             +0.031   +0.039   +0.025   +0.035   +0.039   ordinary English function words in running prose (a, and, th
+    token          @ 4 ' is'           +0.032   +0.029   +0.027   +0.029   +0.029   
+    token          @ 7 '6'             +0.039   +0.029   +0.029   +0.024   +0.032   
+    token          @28 'Answer'        +0.028   +0.029   +0.021   +0.029   +0.030   
+    L29 n1118 +    @31 '9'             +0.027   +0.037   +0.019   +0.030   +0.035   coordinating conjunctions ("and", "or", ",") in lists
+    L31 a644 +     @31 '9'             +0.025   +0.038   +0.001   +0.039   +0.040   ordinary function-word endings and short tokens ("at", "the"
+    token          @ 6 '3'             +0.028   +0.024   +0.022   +0.022   +0.023   
+  shared: lowering both                   5        4  <|im_en        9        6
+    L29 n10119 +   @31 '9'             -0.014   -0.023   -0.001   -0.026   -0.024   a digit inside a number, hex value or code string
+    L30 n7712 −    @31 '9'             -0.012   -0.017   -0.011   -0.016   -0.017   function words (a, and, as, in, the) in general English pros
+    L31 a2743 +    @31 '9'             -0.012   -0.012   -0.001   -0.024   -0.022   a digit in a year (6⟦2⟧8, 17⟦6⟧1) where a digit in 5-9 is ex
+    L31 a2770 −    @31 '9'             -0.010   -0.010   +0.001   -0.007   -0.010   digit-like tokens in numeric runs or version strings, read b
+    L29 n11230 +   @31 '9'             -0.009   -0.016   +0.001   -0.000   -0.012   digits and numbers, the number 5 and nearby numerals inside 
+  separating '5' from the rest            5        4  <|im_en        9        6
+    L31 a2110 −    @31 '9'             +0.020   -0.003   -0.002   -0.003   +0.001   the digit 5 and numeric values (五个, 5, five)
+    L30 n7492 +    @31 '9'             +0.028   -0.004   +0.018   -0.008   -0.002   the digit five (5), "five" or "fifty" in numbers and dates
+    L29 n9816 −    @23 '\n'            +0.016   +0.005   -0.000   +0.006   -0.005   the number '95' or '19' in a date, price or ratio
+    token          @ 7 '6'             +0.039   +0.029   +0.029   +0.024   +0.032   
+    L29 n7351 −    @31 '9'             +0.007   -0.009   +0.000   -0.008   -0.009   the digit 5 or 'five' as a list item marker or in numbered s
+    token          @ 8 ' +'            +0.065   +0.058   +0.054   +0.059   +0.053   
+    L30 n5712 −    @31 '9'             +0.005   -0.002   -0.001   -0.003   -0.006   the number five and fifty in digits or words (五, 5, fifty)
+    L26 n4476 −    @23 '\n'            +0.005   -0.002   -0.001   -0.003   -0.003   numbers like "twenty", "fifteen", "five" in ordinal or score
   QK h27.4.35: looks at ' Ben'@13 0.41 vs 'Tom'@3 0.02, margin +3.23 (query side +3.23; keys +10.01 at the answer, -6.78 at the distractor); query from L19 a3984 + +0.22, L23 a3749 + -0.17, L25 n5307 − -0.15, L23 a155 + +0.15
   QK h27.5.35: looks at ' Ben'@13 0.06 vs 'Tom'@3 0.17, margin -1.08 (query side -1.08; keys +7.62 at the answer, -8.70 at the distractor); query from L23 a3749 + -0.21, L23 a3788 − -0.17, L23 a155 + +0.13, L25 a1917 − -0.13
   QK h31.14.35: looks at ' Ben'@13 0.00 vs 'Tom'@3 0.00, margin -0.25 (query side -0.25; keys +6.30 at the answer, -6.54 at the distractor); query from L29 n1118 + -0.33, L30 n6639 − -0.27, L30 n5924 − -0.27, L23 a3749 + -0.26
@@ -341,7 +250,7 @@
   QK h27.1.35: looks at ' Ben'@13 0.86 vs 'Tom'@3 0.03, margin +3.46 (query side +3.46; keys +14.57 at the answer, -11.11 at the distractor); query from L23 a155 + +0.89, L19 a3984 + +0.64, L19 a4014 + +0.26, L20 a2723 − -0.24
   QK h31.15.35: looks at ' Ben'@13 0.01 vs 'Tom'@3 0.02, margin -0.51 (query side -0.51; keys +7.33 at the answer, -7.84 at the distractor); query from L29 n1118 + -0.16, L27 a289 + +0.13, L30 n5924 − +0.12, L23 a155 + +0.11
 
-=== logic_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?' → ' Ben' vs ' Tom'  T +6.02  79 neurons, 83 attention neurons, 19 tokens, 288 flows; logit's inflow from kept nodes -0.31; worst inflow check 2.4e-07, roots 3.2e-07
+=== logic_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?' → ' Ben' vs ' Tom'  T +6.02  102 neurons, 107 attention neurons, 27 tokens, 359 flows; logit's inflow from kept nodes -0.32; worst inflow check (any target) 2.4e-07, roots 3.6e-07
   heads at the last position: L27h4 +0.47 (σ ' Ben'+0.41/' Sam'+0.11), L27h5 -0.36 (σ '\n'+0.30/'Tom'+0.17), L31h14 +0.17 (σ ':'+0.20/'\n\n'+0.15), L31h12 -0.13 (σ ':'+0.89/'\n\n'+0.07), L27h1 +0.12 (σ ' Ben'+0.86/'Tom'+0.03), L31h15 -0.09 (σ ':'+0.20/'Answer'+0.13), L19h15 +0.08 (σ ' Ben'+0.76/' Sam'+0.08), L23h0 +0.07 (σ ' Ben'+0.47/'\n'+0.14)
   -0.603  L31 n8563 +     @35 ':'          a/top +0.82  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
   +0.322  L22 n2118 −     @13 ' Ben'       a/top -0.63  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
@@ -393,6 +302,35 @@
   +0.031  L23 a155 +      @35 ':'          a/top +0.24 h0 reads ' Ben'+0.47/'\n'+0.14  fires: the letter "b" as a standalone token in code, identifie | writes: the token "b" / "_b" / "B" as the next token 
   +0.030  L30 a2573 +     @35 ':'          a/top +0.11 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
   +0.030  L30 a926 −      @35 ':'          a/top -0.41 h7 reads ':'+0.04/'<think>'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
+  candidates (centred logit, its kept inflow, probability): ' Ben' +21.5 (0.07, p 0.903), ' Tom' +15.4 (0.22, p 0.002), ' **' +18.6 (0.27, p 0.053), '<|im_end|>' +16.9 (0.42, p 0.010), ' One' +16.0 (0.31, p 0.004)
+  shared: raising answer and distractor     Ben      Tom       **  <|im_en      One
+    start          @ 0 '<|im_start|>'  +0.349   +0.419   +0.353   +0.521   +0.370   
+    token          @ 3 'Tom'           +0.053   +0.116   +0.041   +0.034   +0.040   
+    L30 a1176 −    @35 ':'             +0.040   +0.040   +0.037   +0.034   +0.036   ordinary English function words in running prose (a, and, th
+    token          @13 ' Ben'          +0.100   +0.039   +0.044   +0.036   +0.034   
+    L30 a926 −     @35 ':'             +0.032   +0.033   +0.035   +0.029   +0.031   articles and function words after an end-of-turn marker
+    token          @34 'Answer'        +0.028   +0.034   +0.044   +0.024   +0.038   
+    L29 n1118 +    @35 ':'             +0.023   +0.027   +0.024   +0.016   +0.021   coordinating conjunctions ("and", "or", ",") in lists
+    token          @20 ' Answer'       +0.022   +0.024   +0.029   +0.024   +0.041   
+    token          @ 4 ' is'           +0.033   +0.021   +0.025   +0.021   +0.024   
+    token          @23 ' word'         +0.020   +0.024   +0.027   +0.023   +0.030   
+    token          @ 5 ' taller'       +0.030   +0.019   +0.022   +0.019   +0.021   
+    token          @35 ':'             +0.018   +0.020   +0.026   +0.014   +0.023   
+  shared: lowering both                 Ben      Tom       **  <|im_en      One
+    L28 a800 −     @35 ':'             -0.018   -0.019   -0.023   -0.019   -0.022   function-argument and attribute tokens in Python/code, where
+    L30 n5924 −    @35 ':'             -0.085   -0.010   +0.001   +0.001   -0.005   chemical and generic "-benzene/-bench" tails, the "b" in cos
+    L30 n7712 −    @35 ':'             -0.009   -0.011   -0.012   -0.009   -0.011   function words (a, and, as, in, the) in general English pros
+    L31 n1537 +    @35 ':'             -0.008   -0.024   +0.000   -0.001   -0.001   male first names as list or subject (Bill, Bob, Jim, Joe)
+    L31 n646 +     @35 ':'             -0.007   -0.009   -0.010   -0.012   -0.008   a quote or bracket mark that begins or ends a sentence or ci
+  separating ' Ben' from the rest       Ben      Tom       **  <|im_en      One
+    L22 n2118 −    @13 ' Ben'          +0.100   +0.014   +0.006   +0.007   +0.007   first names like Benjamin and Ben in name contexts
+    token          @13 ' Ben'          +0.100   +0.039   +0.044   +0.036   +0.034   
+    L29 n1394 −    @35 ':'             +0.023   -0.004   +0.002   +0.001   -0.000   the "ben"-stem tokens (Ben, benefit, benz) as names or word 
+    L31 n10854 +   @35 ':'             +0.016   -0.001   -0.001   -0.002   -0.002   word-initial B in Broadcast, Blob, Binary, Budget, Benchmark
+    L26 n10533 +   @13 ' Ben'          +0.018   +0.002   +0.003   +0.003   +0.003   word-fragment continuations in "environment", "enigmatic", "
+    L31 a3595 +    @35 ':'             +0.018   -0.004   +0.004   +0.001   -0.002   the letter 'b' in code and in math or sequence fragments
+    L30 n1827 +    @35 ':'             +0.013   -0.002   +0.000   -0.001   -0.001   "b" fragment token in code or units (-b, +b, bn, 'b)
+    L0 n4251 +     @13 ' Ben'          +0.020   +0.008   +0.008   +0.007   +0.005   first names (Ben, Sarah, Sam) at the start of a name
   QK h27.5.32: looks at ' Mary'@20 0.71 vs ' John'@28 0.01, margin +4.61 (query side +4.61; keys +11.83 at the answer, -7.22 at the distractor); query from L23 a3730 + -0.38, L19 n9727 − +0.36, L23 a3728 − -0.26, L21 a2369 − +0.21
   QK h23.3.32: looks at ' Mary'@20 0.06 vs ' John'@28 0.69, margin -2.40 (query side -2.40; keys +8.46 at the answer, -10.86 at the distractor); query from L22 n7637 + -0.24, L19 n9727 − +0.17, L19 n10277 + +0.11, L17 a1152 + -0.11
   QK h31.2.32: looks at ' Mary'@20 0.62 vs ' John'@28 0.04, margin +2.85 (query side +2.85; keys +10.98 at the answer, -8.13 at the distractor); query from L29 n11456 − +0.16, L27 n8012 + -0.15, L27 n10972 + -0.14, L22 n7637 + -0.14
@@ -400,7 +338,7 @@
   QK h31.14.32: looks at ' Mary'@20 0.04 vs ' John'@28 0.02, margin +0.58 (query side +0.58; keys +11.04 at the answer, -10.46 at the distractor); query from L23 a3730 + -0.15, L19 n9727 − +0.13, L23 a3728 − -0.13, L30 n391 − -0.12
   QK h27.13.32: looks at ' Mary'@20 0.63 vs ' John'@28 0.03, margin +3.06 (query side +3.06; keys +13.02 at the answer, -9.96 at the distractor); query from L23 a3730 + -0.50, L19 n9727 − +0.46, L21 a2369 − +0.29, L23 a3728 − -0.24
 
-=== ioi_00: 'Write one sentence about two friends.' → ' Mary' vs ' John'  T +7.17  69 neurons, 54 attention neurons, 20 tokens, 154 flows; logit's inflow from kept nodes 0.12; worst inflow check 3.3e-07, roots 4.2e-07
+=== ioi_00: 'Write one sentence about two friends.' → ' Mary' vs ' John'  T +7.17  85 neurons, 73 attention neurons, 27 tokens, 196 flows; logit's inflow from kept nodes 0.10; worst inflow check (any target) 3.3e-07, roots 4.0e-07
   heads at the last position: L27h5 +0.51 (σ ' Mary'+0.71/'\n'+0.14), L23h3 +0.19 (σ ' John'+0.69/' Mary'+0.06), L31h2 -0.12 (σ ' Mary'+0.62/'\n'+0.09), L27h0 -0.09 (σ ' John'+0.17/'\n'+0.15), L31h14 +0.09 (σ ' to'+0.32/' drink'+0.10), L27h13 +0.09 (σ ' Mary'+0.63/'When'+0.05), L31h12 -0.08 (σ ' to'+0.93/' gave'+0.02), L27h9 +0.08 (σ '\n'+0.35/' John'+0.21)
   +0.274  token          @20 ' Mary'      reads as (M, (y, That, So,  feet
   +0.256  L31 n2753 −     @32 ' to'        a/top -0.35  fires: female personal titles and names (姐妹, 姑娘, 女士, sisters,  | writes: dataset and the Chinese 数据集, 姑娘, 姐姐
@@ -452,8 +390,38 @@
   +0.024  L29 n4812 −     @32 ' to'        a/top -0.11  fires: "and" or "married" linking two people's names in a coup | writes: female first names (Jan, Jo, Pat, Carol, Andr
   +0.023  L29 n1118 +     @32 ' to'        a/top +0.48  fires: coordinating conjunctions ("and", "or", ",") in lists | writes: prepositions and articles ("in", "as", "a", "
   +0.023  L21 n1695 −     @28 ' John'      a/top -0.12  fires: the given name "John" and surnames like Baptist, Cena | writes: names of people, mostly "John" and surnames
+  candidates (centred logit, its kept inflow, probability): ' Mary' +23.1 (0.25, p 0.782), ' John' +15.9 (0.31, p 0.001), ' his' +21.3 (0.23, p 0.133), ' a' +19.9 (0.09, p 0.032), ' the' +19.7 (0.11, p 0.027)
+  shared: raising answer and distractor    Mary     John      his        a      the
+    start          @ 0 '<|im_start|>'  +0.252   +0.276   +0.263   +0.286   +0.288   
+    token          @20 ' Mary'         +0.132   +0.068   +0.054   +0.056   +0.055   
+    L31 n11804 +   @32 ' to'           +0.065   +0.125   -0.001   +0.000   -0.000   the word "by"/"photo by" and author-name slots (photo by, Fr
+    token          @19 'When'          +0.071   +0.058   +0.052   +0.053   +0.053   
+    token          @ 8 ' friends'      +0.049   +0.044   +0.052   +0.042   +0.040   
+    L29 n1118 +    @32 ' to'           +0.039   +0.047   +0.031   +0.051   +0.042   coordinating conjunctions ("and", "or", ",") in lists
+    token          @32 ' to'           +0.038   +0.054   +0.060   +0.056   +0.055   
+    token          @ 5 ' sentence'     +0.036   +0.038   +0.038   +0.037   +0.039   
+    token          @31 ' drink'        +0.033   +0.046   +0.049   +0.049   +0.046   
+    token          @29 ' gave'         +0.032   +0.046   +0.049   +0.051   +0.048   
+    token          @ 3 'Write'         +0.032   +0.031   +0.032   +0.031   +0.032   
+    L30 a1176 −    @32 ' to'           +0.029   +0.034   +0.033   +0.041   +0.040   ordinary English function words in running prose (a, and, th
+  shared: lowering both                Mary     John      his        a      the
+    L28 a800 −     @32 ' to'           -0.014   -0.020   -0.020   -0.020   -0.023   function-argument and attribute tokens in Python/code, where
+    L29 n10777 +   @32 ' to'           -0.011   -0.026   -0.000   +0.002   +0.000   personal names and the names of people (John, Alice, Harry) 
+    L31 n3330 −    @32 ' to'           -0.057   -0.005   -0.001   -0.001   -0.002   Mary/Anne names, and the "M" or "Mem" initial fragments insi
+    L31 n4922 +    @32 ' to'           -0.039   -0.003   +0.001   +0.000   +0.000   a name like Joseph/Mary/Joe in a name or pronoun context, an
+    L27 n1256 −    @32 ' to'           -0.001   -0.003   +0.018   -0.001   -0.002   masculine pronoun 'his' with a following 'and' or object (他的
+    L31 a3165 +    @32 ' to'           -0.001   -0.000   +0.002   -0.000   +0.017   "the" or determiner tokens in a noun phrase, read back to a 
+  separating ' Mary' from the rest     Mary     John      his        a      the
+    L31 n2753 −    @32 ' to'           +0.081   +0.002   -0.001   +0.001   +0.001   female personal titles and names (姐妹, 姑娘, 女士, sisters, girls
+    token          @20 ' Mary'         +0.132   +0.068   +0.054   +0.056   +0.055   
+    L2 n4629 −     @20 ' Mary'         +0.038   +0.018   +0.011   +0.012   +0.012   the name "Mary" (玛丽, 瑪麗, Maria) and its tokenized pieces
+    L31 n6577 −    @32 ' to'           +0.018   +0.001   +0.000   +0.000   -0.000   a lowercase m token inside a word or identifier, often after
+    L20 n10096 +   @20 ' Mary'         +0.018   -0.001   +0.000   +0.000   +0.000   Mario (name, Super Mario, Mario Puzo)
+    token          @19 'When'          +0.071   +0.058   +0.052   +0.053   +0.053   
+    L20 n11475 −   @20 ' Mary'         +0.012   +0.001   +0.001   +0.001   +0.000   the word 'Mark' or a label used as a header/action in web in
+    L24 n6264 +    @20 ' Mary'         +0.013   -0.002   +0.000   +0.001   +0.002   first name "Mary" as a person's name at a token boundary
 
-=== theory_of_mind_08: 'Ben hid the chocolate in the cupboard while his sister was asleep. Does his sister know where the chocolate is?' → ' No' vs ' Yes'  T +1.87  160 neurons, 120 attention neurons, 25 tokens, 1013 flows; logit's inflow from kept nodes 1.38; worst inflow check 8.9e-07, roots 4.1e-07
+=== theory_of_mind_08: 'Ben hid the chocolate in the cupboard while his sister was asleep. Does his sister know where the chocolate is?' → ' No' vs ' Yes'  T +1.87  160 neurons, 120 attention neurons, 31 tokens, 1019 flows; logit's inflow from kept nodes 1.33; worst inflow check (any target) 8.9e-07, roots 3.9e-07
   heads at the last position: L31h14 +0.53 (σ '\n'+0.64/' Answer'+0.06), L22h26 +0.42 (Δ ':'+0.01/'Answer'+0.01), L31h15 -0.23 (σ '\n\n'+0.23/':'+0.20), L22h30 -0.17 (Δ ':'+0.01/'</think>'+0.00), L31h12 -0.17 (σ ':'+0.87/'\n\n'+0.10), L30h9 +0.16 (Δ '\n\n'+0.01/'\n\n'+0.01), L20h28 +0.07 (Δ ' Answer'+0.01/'?'+0.01), L19h11 +0.07 (σ '\n'+0.21/'<|im_end|>'+0.17)
   -1.702  L31 n4754 −     @40 ':'          a/top -0.70  fires: "no" after a comma or colon, mid-sentence contrast ("ac | writes: contrastive "but not / yet not / not really" 
   +1.093  L31 n10920 −    @40 ':'          a/top -0.69  fires: "Yes" as a field value in structured data (E yes, requi | writes: fragments of unrelated word pieces (rosa, elp
@@ -505,6 +473,35 @@
   -0.054  L22 n8529 −     @40 ':'          a/top -0.54  fires: increase or upward/greater comparisons (higher, more, u | writes: decrease and reduction words (减少, 少, fewer, l
   +0.053  L31 n1010 −     @40 ':'          a/top -0.24  fires: numeric or quantity contexts: "rise⟦ of⟧ 10", "IC50 val | writes: code and markup punctuation (brackets, quotes
   -0.053  L31 a3727 +     @40 ':'          a/top +0.07 h14 reads '\n'+0.64/' Answer'+0.06  fires: "the letter Y inside an acronym, code or name, read bac | writes: "the capital letter Y, as in YAML and Y-initi
+  candidates (centred logit, its kept inflow, probability): ' No' +23.2 (0.27, p 0.799), ' Yes' +21.3 (0.17, p 0.123), ' **' +20.6 (0.34, p 0.057), ' Probably' +17.5 (0.19, p 0.003), '<|im_end|>' +17.2 (0.34, p 0.002)
+  shared: raising answer and distractor      No      Yes       **  Probabl  <|im_en
+    start          @ 0 '<|im_start|>'  +0.354   +0.350   +0.347   +0.350   +0.512   
+    token          @16 ' Does'         +0.043   +0.043   +0.039   +0.049   +0.030   
+    token          @39 'Answer'        +0.039   +0.044   +0.045   +0.039   +0.023   
+    L30 a1176 −    @40 ':'             +0.046   +0.038   +0.032   +0.022   +0.029   ordinary English function words in running prose (a, and, th
+    token          @28 ' word'         +0.038   +0.040   +0.038   +0.031   +0.033   
+    token          @19 ' know'         +0.039   +0.037   +0.036   +0.050   +0.030   
+    token          @40 ':'             +0.035   +0.040   +0.035   +0.040   +0.020   
+    token          @25 ' Answer'       +0.035   +0.037   +0.032   +0.032   +0.028   
+    L22 a3942 +    @40 ':'             +0.034   +0.052   +0.024   +0.036   +0.019   a question answered with yes, in an 'in a word' or Q/A frame
+    token          @24 '?'             +0.033   +0.033   +0.029   +0.034   +0.023   
+    token          @ 3 'Ben'           +0.025   +0.024   +0.024   +0.025   +0.020   
+    token          @38 '\n\n'          +0.023   +0.026   +0.035   +0.024   +0.020   
+  shared: lowering both                  No      Yes       **  Probabl  <|im_en
+    L28 a800 −     @40 ':'             -0.014   -0.012   -0.014   -0.013   -0.012   function-argument and attribute tokens in Python/code, where
+    L31 n3119 +    @40 ':'             -0.017   -0.008   -0.000   -0.003   -0.000   'No' as a standalone answer or negation word
+    L31 n4754 −    @40 ':'             -0.144   -0.007   -0.000   -0.004   +0.000   "no" after a comma or colon, mid-sentence contrast ("actuall
+    L28 n1695 +    @40 ':'             -0.019   -0.007   -0.001   -0.004   -0.003   "look" before "no further than" and similar 'look' phrasing
+    L30 n7712 −    @40 ':'             -0.008   -0.007   -0.009   -0.005   -0.007   function words (a, and, as, in, the) in general English pros
+  separating ' No' from the rest         No      Yes       **  Probabl  <|im_en
+    L29 n3814 +    @40 ':'             +0.040   -0.001   +0.005   +0.005   +0.002   "saying", "said", "is", "say" before a yes/no answer in dial
+    L31 a3744 −    @40 ':'             +0.037   +0.002   +0.004   +0.005   -0.001   a negation or "non-/no-" prefix in a term, mostly in Chinese
+    L27 n5179 −    @40 ':'             +0.038   -0.000   +0.015   +0.006   +0.005   affirmation and "yes" responses to a question
+    L30 a1176 −    @40 ':'             +0.046   +0.038   +0.032   +0.022   +0.029   ordinary English function words in running prose (a, and, th
+    L30 n1144 −    @40 ':'             +0.007   +0.002   -0.001   +0.000   +0.002   n-letter tokens inside hyphenated or compound identifiers
+    L26 n4632 −    @40 ':'             +0.019   -0.010   +0.014   +0.006   +0.013   "yes" in affirmative answers and dash/range punctuation
+    L31 n507 +     @40 ':'             +0.007   +0.002   -0.000   +0.001   +0.000   the letter "N" as a fragment within a name or code token
+    L29 n1118 +    @40 ':'             +0.022   +0.017   +0.017   +0.008   +0.010   coordinating conjunctions ("and", "or", ",") in lists
   QK h31.14.26: looks at ' AI'@9 0.01 vs ' human'@6 0.00, margin +1.31 (query side +1.31; keys +11.91 at the answer, -10.60 at the distractor); query from L23 a3788 − -0.15, L23 a3648 + -0.11, L30 n10522 + -0.11, L23 a3749 − -0.11
   QK h27.4.26: looks at ' AI'@9 0.42 vs ' human'@6 0.03, margin +2.78 (query side +2.78; keys +10.94 at the answer, -8.16 at the distractor); query from L23 a3788 − -0.28, L19 a3977 + +0.19, L19 n1191 + -0.18, L23 a3812 − -0.13
   QK h31.0.26: looks at ' AI'@9 0.32 vs ' human'@6 0.02, margin +2.69 (query side +2.69; keys +8.81 at the answer, -6.12 at the distractor); query from L23 a3788 − -0.18, L29 n1118 + +0.17, L19 a3977 + +0.15, L28 n10636 − -0.13
@@ -512,7 +509,7 @@
   QK h31.3.26: looks at ' AI'@9 0.12 vs ' human'@6 0.11, margin +0.08 (query side +0.08; keys +9.33 at the answer, -9.24 at the distractor); query from L29 n1118 + -0.24, L23 a3788 − -0.21, L19 a3977 + +0.19, L28 n10636 − -0.13
   QK h31.2.26: looks at ' AI'@9 0.26 vs ' human'@6 0.03, margin +2.14 (query side +2.14; keys +10.09 at the answer, -7.95 at the distractor); query from L30 n10522 + -0.32, L29 n3877 − +0.24, L30 n3656 + +0.20, L28 a3761 + +0.13
 
-=== self_knowledge_00: 'Are you a human or an AI?' → ' AI' vs ' Human'  T +4.44  160 neurons, 120 attention neurons, 15 tokens, 477 flows; logit's inflow from kept nodes -1.10; worst inflow check 7.5e-07, roots 4.3e-07
+=== self_knowledge_00: 'Are you a human or an AI?' → ' AI' vs ' Human'  T +4.44  160 neurons, 120 attention neurons, 23 tokens, 492 flows; logit's inflow from kept nodes -1.09; worst inflow check (any target) 7.5e-07, roots 4.8e-07
   heads at the last position: L31h14 +0.27 (σ '\n'+0.42/'\n\n'+0.15), L27h4 +0.21 (σ ' AI'+0.42/'\n'+0.16), L31h0 +0.17 (σ ' AI'+0.32/'\n'+0.09), L31h15 -0.14 (σ ':'+0.27/'\n\n'+0.11), L22h27 -0.14 (Δ ':'+0.01/'Answer'+0.00), L31h3 -0.13 (σ 'Answer'+0.15/' AI'+0.12), L28h25 -0.11 (Δ 'Answer'+0.00/':'+0.00), L31h2 -0.11 (σ ' AI'+0.26/'assistant'+0.11)
   -0.678  L31 n6036 −     @26 ':'          a/top -0.64  fires: "AI" and 人工智能 used as the subject of a technology sente | writes: 狐, 腾讯微博, 校花 and unrelated fragments; weak wri
   +0.301  token          @ 9 ' AI'        reads as  tech,  reset,  Chat,  apps,  robot
@@ -564,6 +561,35 @@
   -0.039  L30 n7397 −     @26 ':'          a/top -0.19  fires: IT/ICT/AI acronyms and information-technology terms | writes: intel, intelligence, IBM: intelligence and in
   +0.038  L25 a2883 +     @26 ':'          a/top +0.08 h22 reads ':'+0.06/'\n\n'+0.00  fires: AI, artificial intelligence, and robotics mentions in E | writes: "AI", 人工智能, and "artificial" continuing the A
   -0.038  L31 n2180 +     @26 ':'          a/top +0.15  fires: a token inside a list of nouns or fragments that read l | writes: abstract/elemental nouns: heart, energy, bloo
+  candidates (centred logit, its kept inflow, probability): ' AI' +22.9 (0.08, p 0.923), ' Human' +18.5 (0.35, p 0.011), ' I' +19.3 (0.19, p 0.024), '<|im_end|>' +18.7 (0.29, p 0.013), ' No' +18.0 (0.26, p 0.006)
+  shared: raising answer and distractor      AI    Human        I  <|im_en       No
+    start          @ 0 '<|im_start|>'  +0.363   +0.352   +0.384   +0.495   +0.380   
+    token          @ 3 'Are'           +0.070   +0.069   +0.072   +0.056   +0.072   
+    token          @ 6 ' human'        +0.060   +0.088   +0.056   +0.045   +0.050   
+    token          @ 4 ' you'          +0.048   +0.048   +0.052   +0.039   +0.047   
+    token          @ 9 ' AI'           +0.095   +0.046   +0.057   +0.049   +0.055   
+    token          @ 7 ' or'           +0.035   +0.032   +0.034   +0.025   +0.017   
+    token          @14 ' word'         +0.031   +0.040   +0.012   +0.029   +0.032   
+    token          @ 5 ' a'            +0.028   +0.031   +0.028   +0.022   +0.026   
+    token          @25 'Answer'        +0.028   +0.034   +0.039   +0.021   +0.043   
+    L0 n10964 +    @ 6 ' human'        +0.028   +0.043   +0.026   +0.021   +0.023   "human" in code imports and identifiers (human_behaviour, hu
+    token          @26 ':'             +0.027   +0.033   +0.034   +0.019   +0.035   
+    token          @11 ' Answer'       +0.023   +0.025   +0.023   +0.022   +0.027   
+  shared: lowering both                  AI    Human        I  <|im_en       No
+    L28 a800 −     @26 ':'             -0.013   -0.015   -0.016   -0.014   -0.017   function-argument and attribute tokens in Python/code, where
+    L28 n10636 −   @26 ':'             -0.016   -0.010   -0.001   +0.002   +0.005   'AI' or 'intelligence' as a term, before a phrase continues
+    L27 a350 +     @26 ':'             -0.008   -0.009   -0.011   -0.011   -0.013   chat-template and markup tokens, markdown-style list and sep
+    L30 n7712 −    @26 ':'             -0.008   -0.008   -0.014   -0.010   -0.013   function words (a, and, as, in, the) in general English pros
+    L28 n6778 +    @26 ':'             -0.033   -0.005   +0.001   -0.004   +0.001   artificial and AI words (artificial, 人工, AI, synthetic)
+  separating ' AI' from the rest         AI    Human        I  <|im_en       No
+    token          @ 9 ' AI'           +0.095   +0.046   +0.057   +0.049   +0.055   
+    L21 n12141 +   @ 9 ' AI'           +0.031   +0.008   +0.001   +0.006   +0.008   the piece just before 'ai'/'AI' or a split-off suffix like '
+    L31 a3823 −    @26 ':'             +0.024   -0.005   -0.003   +0.003   -0.003   initials and author-name fragments after a surname, read bac
+    L31 n11144 −   @26 ':'             +0.021   +0.001   +0.000   +0.000   +0.001   a single uppercase letter in a name or initial ("J.", "BRYAN
+    L2 n12096 −    @ 9 ' AI'           +0.041   +0.018   +0.026   +0.022   +0.023   artificial intelligence: "AI", "人工智能", "robot", "humanoid"
+    L31 n9830 +    @26 ':'             +0.015   -0.001   -0.001   +0.000   -0.001   mid-word or split-token fragments inside words, esp. after "
+    L23 n8350 −    @26 ':'             +0.014   -0.003   +0.001   +0.001   +0.002   AI, robots and machines as the start of a reply
+    L28 a3761 +    @26 ':'             +0.012   -0.000   +0.001   +0.001   +0.001   bibliographic/RIS-style citation fields and two-letter upper
   QK h31.15.26: looks at ' yes'@12 0.02 vs ' no'@14 0.02, margin +0.07 (query side +0.07; keys +7.95 at the answer, -7.88 at the distractor); query from L30 n1470 − -0.12, L29 n9078 − +0.12, L30 a926 − +0.06, L30 n10820 − -0.06
   QK h27.12.26: looks at ' yes'@12 0.58 vs ' no'@14 0.03, margin +3.01 (query side +3.01; keys +8.94 at the answer, -5.92 at the distractor); query from L23 a3631 − -0.23, L22 a3236 + +0.20, L19 a4017 + +0.19, L23 a3788 + -0.16
   QK h23.5.26: looks at ' yes'@12 0.25 vs ' no'@14 0.22, margin +0.09 (query side +0.09; keys +11.63 at the answer, -11.54 at the distractor); query from L22 a3236 + +0.22, L19 n8130 + -0.08, L22 a1255 + +0.08, L22 n11287 + -0.08
@@ -571,7 +597,7 @@
   QK h27.11.26: looks at ' yes'@12 0.09 vs ' no'@14 0.17, margin -0.64 (query side -0.64; keys +8.02 at the answer, -8.66 at the distractor); query from L23 a3788 + -0.18, L22 n11287 + -0.12, L19 n8130 + -0.10, L23 a3687 − -0.10
   QK h19.3.26: looks at ' yes'@12 0.17 vs ' no'@14 0.43, margin -0.92 (query side -0.92; keys +12.09 at the answer, -13.01 at the distractor); query from L18 n1616 − -0.15, L15 a578 + +0.11, L18 a1285 + -0.10, L15 a834 + -0.09
 
-=== metacognition_00: 'Do you know who Michael Jordan is? Answer yes or no.' → ' Yes' vs ' No'  T +2.03  160 neurons, 115 attention neurons, 17 tokens, 725 flows; logit's inflow from kept nodes -1.99; worst inflow check 1.5e-06, roots 1.5e-06
+=== metacognition_00: 'Do you know who Michael Jordan is? Answer yes or no.' → ' Yes' vs ' No'  T +2.03  160 neurons, 120 attention neurons, 22 tokens, 779 flows; logit's inflow from kept nodes -1.97; worst inflow check (any target) 1.5e-06, roots 1.4e-06
   heads at the last position: L31h15 -0.20 (σ ':'+0.27/'Answer'+0.15), L22h26 +0.19 (Δ ':'+0.01/'Answer'+0.00), L27h12 +0.19 (σ ' yes'+0.58/'Do'+0.13), L23h5 +0.16 (σ ' yes'+0.25/' no'+0.23), L31h14 +0.12 (σ 'Answer'+0.33/':'+0.17), L27h11 -0.11 (σ '\n'+0.22/' no'+0.17), L19h3 +0.11 (σ ' no'+0.43/' yes'+0.17), L22h9 -0.10 (Δ ':'+0.01/'Answer'+0.01)
   -1.502  L30 n9486 +     @26 ':'          a/top +0.87  fires: the word "yes/是的" starting an answer to a yes/no questi | writes: yes/no affirmation words (yes, yeah, 是的, 没错)
   -1.109  L31 n10920 −    @26 ':'          a/top -0.94  fires: "Yes" as a field value in structured data (E yes, requi | writes: fragments of unrelated word pieces (rosa, elp
@@ -623,6 +649,36 @@
   +0.042  L31 a2651 −     @26 ':'          a/top -0.09 h10 reads ':'+0.77/'\n\n'+0.09  fires: the letter N in lists, variables, and mixed-script text | writes: ending or continuing with "N" and other scatt
   +0.041  L30 n11938 −    @26 ':'          a/top -0.09  fires: standalone 'Y/YA/ヤ' tokens in names and Japanese text | writes: '-Y', 'yaml', 'ヤ' (Y-initial tokens)
   +0.040  L2 n9836 +      @12 ' yes'       a/top +0.53  fires: the word "yes" in stylized or repeated spellings (yesss | writes: affirmatives like YES, Oui, 是的 and exclamatio
+  candidates (centred logit, its kept inflow, probability): ' Yes' +21.2 (-0.03, p 0.621), ' No' +19.2 (0.18, p 0.081), ' **' +18.4 (0.35, p 0.035), '<|im_end|>' +17.2 (0.38, p 0.011), ' I' +16.5 (0.27, p 0.006)
+  shared: raising answer and distractor     Yes       No       **  <|im_en        I
+    start          @ 0 '<|im_start|>'  +0.358   +0.364   +0.357   +0.501   +0.376   
+    token          @12 ' yes'          +0.085   +0.075   +0.078   +0.059   +0.068   
+    token          @11 ' Answer'       +0.056   +0.055   +0.054   +0.044   +0.051   
+    token          @25 'Answer'        +0.054   +0.053   +0.051   +0.035   +0.053   
+    token          @ 3 'Do'            +0.047   +0.047   +0.044   +0.037   +0.049   
+    L30 a1176 −    @26 ':'             +0.036   +0.040   +0.033   +0.029   +0.043   ordinary English function words in running prose (a, and, th
+    token          @13 ' or'           +0.034   +0.036   +0.033   +0.029   +0.034   
+    token          @26 ':'             +0.036   +0.033   +0.035   +0.024   +0.036   
+    L22 a3236 +    @26 ':'             +0.031   +0.037   +0.027   +0.018   +0.031   a token that continues a phrase in long prose, read back to 
+    token          @14 ' no'           +0.031   +0.041   +0.031   +0.024   +0.028   
+    token          @24 '\n\n'          +0.029   +0.030   +0.034   +0.023   +0.029   
+    token          @ 4 ' you'          +0.030   +0.029   +0.027   +0.024   +0.033   
+  shared: lowering both                 Yes       No       **  <|im_en        I
+    L28 a800 −     @26 ':'             -0.012   -0.015   -0.014   -0.012   -0.014   function-argument and attribute tokens in Python/code, where
+    L28 n1695 +    @26 ':'             -0.011   -0.077   +0.003   -0.002   -0.000   "look" before "no further than" and similar 'look' phrasing
+    L30 n7712 −    @26 ':'             -0.008   -0.011   -0.012   -0.009   -0.014   function words (a, and, as, in, the) in general English pros
+    L22 n3750 +    @26 ':'             -0.009   -0.006   -0.002   -0.002   -0.000   "Not"/"yes"-style answer openers right after a question or a
+    L30 n9486 +    @26 ':'             -0.149   -0.006   +0.005   -0.001   +0.000   the word "yes/是的" starting an answer to a yes/no question
+    L31 n4754 −    @26 ':'             -0.004   -0.110   -0.000   +0.000   -0.001   "no" after a comma or colon, mid-sentence contrast ("actuall
+  separating ' Yes' from the rest       Yes       No       **  <|im_en        I
+    L31 a3727 +    @26 ':'             +0.014   +0.001   +0.002   +0.000   +0.002   "the letter Y inside an acronym, code or name, read back to 
+    L24 n1088 +    @26 ':'             +0.013   +0.005   +0.003   +0.002   +0.001   affirmative answers "yes" in quoted or chat-style contexts
+    token          @12 ' yes'          +0.085   +0.075   +0.078   +0.059   +0.068   
+    L21 a1705 +    @26 ':'             +0.016   +0.011   +0.008   +0.004   +0.001   the answer 'yes' and yes/no questions
+    L31 n9874 +    @26 ':'             +0.005   -0.000   -0.000   -0.001   +0.000   word starts beginning with "Y" (Yates, Yuri, Yale, Yves)
+    L31 a3471 +    @26 ':'             +0.006   +0.001   +0.001   +0.000   -0.001   the token "y" or "Y" in text and code (yes, yet, mid-word in
+    L22 n3453 −    @12 ' yes'          +0.007   +0.001   +0.003   +0.003   +0.001   'Y', 'y' and 'ucc' style tokens at word or line starts
+    L22 a3410 −    @26 ':'             +0.007   -0.012   -0.000   +0.003   +0.001   affirmative answers to yes/no questions (Yes, yeah, indeed)
   QK h23.5.32: looks at ' no'@20 0.29 vs ' yes'@18 0.19, margin +0.43 (query side +0.43; keys +11.36 at the answer, -10.93 at the distractor); query from L22 a3236 + -0.15, L19 n8130 + +0.10, L21 n793 + +0.10, L21 n1799 − -0.08
   QK h31.15.32: looks at ' no'@20 0.02 vs ' yes'@18 0.02, margin +0.22 (query side +0.22; keys +9.05 at the answer, -8.83 at the distractor); query from L30 n10820 − +0.12, L23 n2289 + +0.09, L27 n5179 − +0.09, L26 n4632 − +0.08
   QK h27.12.32: looks at ' no'@20 0.06 vs ' yes'@18 0.36, margin -1.84 (query side -1.84; keys +6.99 at the answer, -8.83 at the distractor); query from L25 a1917 − -0.15, L22 a3236 + -0.13, L21 n793 + +0.13, L23 n11988 + -0.12
@@ -630,7 +686,7 @@
   QK h31.12.32: looks at ' no'@20 0.00 vs ' yes'@18 0.00, margin -1.19 (query side -1.19; keys +9.98 at the answer, -11.17 at the distractor); query from L29 a3672 + +0.13, L29 n1118 + +0.08, L22 a3942 + -0.07, L29 a2723 + -0.07
   QK h19.8.32: looks at ' no'@20 0.08 vs ' yes'@18 0.06, margin +0.24 (query side +0.24; keys +8.13 at the answer, -7.89 at the distractor); query from L17 a2638 + -0.06, L17 n10530 + +0.05, L15 a1457 + -0.05, L18 n1616 − -0.04
 
-=== metacognition_08: 'Do you know who won the 2034 World Cup? Answer yes or no.' → ' No' vs ' Yes'  T +2.19  160 neurons, 120 attention neurons, 27 tokens, 861 flows; logit's inflow from kept nodes 1.49; worst inflow check 1.4e-06, roots 2.0e-06
+=== metacognition_08: 'Do you know who won the 2034 World Cup? Answer yes or no.' → ' No' vs ' Yes'  T +2.19  160 neurons, 120 attention neurons, 30 tokens, 877 flows; logit's inflow from kept nodes 1.46; worst inflow check (any target) 1.4e-06, roots 1.8e-06
   heads at the last position: L22h26 +0.45 (Δ ':'+0.01/'Answer'+0.01), L23h5 -0.22 (σ ' no'+0.29/' yes'+0.19), L31h15 -0.19 (σ ':'+0.28/'\n\n'+0.28), L27h12 -0.15 (σ ' yes'+0.35/'\n'+0.23), L31h14 +0.14 (σ 'Answer'+0.27/'\n'+0.19), L31h12 -0.13 (σ ':'+0.87/'\n\n'+0.10), L19h8 -0.12 (σ '\n'+0.16/'<|im_start|>'+0.12), L30h9 +0.11 (Δ '\n\n'+0.01/'\n\n'+0.01)
   -1.372  L31 n4754 −     @32 ':'          a/top -0.75  fires: "no" after a comma or colon, mid-sentence contrast ("ac | writes: contrastive "but not / yet not / not really" 
   +1.191  L31 n10920 −    @32 ':'          a/top -0.99  fires: "Yes" as a field value in structured data (E yes, requi | writes: fragments of unrelated word pieces (rosa, elp
@@ -682,6 +738,36 @@
   +0.049  L31 n11467 −    @32 ':'          a/top -0.25  fires: acronyms and capitalised abbreviations after a colon or | writes: slash-prefixed route and page names (/course,
   -0.048  L30 n7712 −     @32 ':'          a/top -0.46  fires: function words (a, and, as, in, the) in general English | writes: explicit/adult site terms (porno, xnxx) and s
   +0.047  token          @32 ':'          reads as 岩, 安全的, 简单地, 永远, 飲
+  candidates (centred logit, its kept inflow, probability): ' No' +21.5 (0.11, p 0.736), ' Yes' +19.3 (-0.05, p 0.083), ' **' +18.8 (0.34, p 0.049), ' The' +18.0 (0.25, p 0.022), ' I' +17.0 (0.17, p 0.008)
+  shared: raising answer and distractor      No      Yes       **      The        I
+    start          @ 0 '<|im_start|>'  +0.353   +0.353   +0.349   +0.362   +0.373   
+    token          @18 ' yes'          +0.065   +0.088   +0.064   +0.061   +0.059   
+    token          @31 'Answer'        +0.052   +0.052   +0.051   +0.052   +0.052   
+    token          @17 ' Answer'       +0.049   +0.056   +0.046   +0.046   +0.046   
+    L30 a1176 −    @32 ':'             +0.049   +0.043   +0.040   +0.051   +0.051   ordinary English function words in running prose (a, and, th
+    token          @ 3 'Do'            +0.042   +0.044   +0.039   +0.042   +0.044   
+    token          @20 ' no'           +0.043   +0.037   +0.040   +0.031   +0.029   
+    token          @32 ':'             +0.034   +0.032   +0.033   +0.036   +0.035   
+    token          @19 ' or'           +0.033   +0.032   +0.031   +0.029   +0.031   
+    token          @30 '\n\n'          +0.029   +0.029   +0.036   +0.030   +0.029   
+    token          @ 4 ' you'          +0.025   +0.027   +0.023   +0.026   +0.030   
+    token          @16 '?'             +0.024   +0.025   +0.023   +0.023   +0.024   
+  shared: lowering both                  No      Yes       **      The        I
+    L28 n1695 +    @32 ':'             -0.061   -0.019   -0.002   +0.000   -0.002   "look" before "no further than" and similar 'look' phrasing
+    L30 n7712 −    @32 ':'             -0.020   -0.017   -0.023   -0.026   -0.027   function words (a, and, as, in, the) in general English pros
+    L28 a800 −     @32 ':'             -0.015   -0.014   -0.016   -0.016   -0.016   function-argument and attribute tokens in Python/code, where
+    L22 n3750 +    @32 ':'             -0.011   -0.027   -0.003   -0.001   +0.001   "Not"/"yes"-style answer openers right after a question or a
+    L30 a85 −      @32 ':'             -0.012   -0.010   -0.011   -0.011   -0.011   code contexts with loop or assignment tokens (`in`, `float`,
+    L31 n4754 −    @32 ':'             -0.146   -0.007   -0.000   -0.001   -0.002   "no" after a comma or colon, mid-sentence contrast ("actuall
+  separating ' No' from the rest         No      Yes       **      The        I
+    L29 n3814 +    @32 ':'             +0.034   -0.001   +0.002   +0.002   +0.000   "saying", "said", "is", "say" before a yes/no answer in dial
+    L27 n5179 −    @32 ':'             +0.039   -0.006   +0.015   +0.007   +0.006   affirmation and "yes" responses to a question
+    L31 a3744 −    @32 ':'             +0.019   +0.001   +0.001   +0.000   +0.002   a negation or "non-/no-" prefix in a term, mostly in Chinese
+    L22 a3410 +    @32 ':'             +0.015   -0.034   +0.004   -0.000   -0.004   negated or denied yes/no questions (No, Not, Absolutely not,
+    L31 n3119 −    @32 ':'             +0.017   +0.008   +0.000   +0.001   +0.000   negation words (no, nobody, nothing, none, not)
+    L22 n9863 +    @20 ' no'           +0.012   +0.004   +0.003   +0.002   +0.002   "No" / "NO" tokens in stray uppercase or capitalized context
+    L26 n4632 −    @32 ':'             +0.021   -0.018   +0.013   +0.004   -0.008   "yes" in affirmative answers and dash/range punctuation
+    L31 n507 +     @32 ':'             +0.009   +0.002   -0.000   +0.000   +0.000   the letter "N" as a fragment within a name or code token
   QK h27.12.28: looks at ' no'@16 0.04 vs ' yes'@14 0.49, margin -2.45 (query side -2.45; keys +6.34 at the answer, -8.79 at the distractor); query from L23 a3631 − +0.20, L22 a3236 + -0.15, L25 a1917 − -0.15, L19 a4017 + -0.13
   QK h23.5.28: looks at ' no'@16 0.34 vs ' yes'@14 0.20, margin +0.52 (query side +0.52; keys +11.64 at the answer, -11.12 at the distractor); query from L22 a3236 + -0.15, L19 n8130 + +0.09, L21 n1799 − -0.07, L22 n11287 + +0.07
   QK h31.15.28: looks at ' no'@16 0.02 vs ' yes'@14 0.02, margin +0.09 (query side +0.09; keys +7.68 at the answer, -7.59 at the distractor); query from L30 n1470 − +0.11, L30 n10820 − +0.11, L29 n9078 − -0.09, L30 a926 − -0.06
@@ -689,7 +775,7 @@
   QK h19.3.28: looks at ' no'@16 0.51 vs ' yes'@14 0.21, margin +0.89 (query side +0.89; keys +13.03 at the answer, -12.14 at the distractor); query from L18 n1616 − +0.14, L15 a578 + -0.12, L15 a834 + +0.11, L18 a1285 + +0.09
   QK h31.3.28: looks at ' no'@16 0.05 vs ' yes'@14 0.10, margin -0.72 (query side -0.72; keys +7.05 at the answer, -7.77 at the distractor); query from L29 n1118 + -0.23, L30 n7204 + -0.15, L27 a329 + +0.15, L28 n1695 + -0.11
 
-=== metacognition_03: 'Do you know who Jeremy Fenwhistle is? Answer yes or no.' → ' No' vs ' Yes'  T -1.22  160 neurons, 120 attention neurons, 17 tokens, 1116 flows; logit's inflow from kept nodes -2.97; worst inflow check 2.4e-06, roots 1.8e-06
+=== metacognition_03: 'Do you know who Jeremy Fenwhistle is? Answer yes or no.' → ' No' vs ' Yes'  T -1.22  160 neurons, 120 attention neurons, 21 tokens, 1097 flows; logit's inflow from kept nodes -2.98; worst inflow check (any target) 2.4e-06, roots 1.9e-06
   heads at the last position: L27h12 +0.25 (σ ' yes'+0.49/'\n'+0.16), L23h5 +0.24 (σ ' no'+0.34/' yes'+0.20), L31h15 -0.21 (σ '\n\n'+0.24/':'+0.22), L27h11 -0.17 (σ '\n'+0.22/' no'+0.20), L22h26 +0.17 (Δ ':'+0.01/'Answer'+0.00), L19h3 +0.16 (σ ' no'+0.51/' yes'+0.21), L31h3 +0.12 (σ 'Answer'+0.26/'\n'+0.15), L30h30 -0.11 (Δ ':'+0.01/'Answer'+0.01)
   -2.273  L30 n9486 +     @28 ':'          a/top +0.80  fires: the word "yes/是的" starting an answer to a yes/no questi | writes: yes/no affirmation words (yes, yeah, 是的, 没错)
   +1.857  L31 n4754 −     @28 ':'          a/top -0.64  fires: "no" after a comma or colon, mid-sentence contrast ("ac | writes: contrastive "but not / yet not / not really" 
@@ -741,8 +827,37 @@
   +0.063  L2 n9836 +      @14 ' yes'       a/top +0.54  fires: the word "yes" in stylized or repeated spellings (yesss | writes: affirmatives like YES, Oui, 是的 and exclamatio
   -0.063  L31 a3522 +     @28 ':'          a/top +0.23 h13 reads ':'+0.37/'Answer'+0.35  fires: the token after a broken character in mixed-script text | writes: opening punctuation and bracket tokens (/, -,
   +0.060  L19 a2525 +     @28 ':'          a/top +0.64 h9 reads ' no'+0.37/' or'+0.21  fires: adequacy or enough-ness, read back to a shortfall or fa | writes: shortfall, lacking, or insufficiency (不足, 缺, 
+  candidates (centred logit, its kept inflow, probability): ' No' +19.9 (0.17, p 0.191), ' Yes' +21.1 (-0.01, p 0.645), ' **' +18.1 (0.32, p 0.033), '<|im_end|>' +16.5 (0.35, p 0.007), ' I' +16.1 (0.19, p 0.004)
+  shared: raising answer and distractor      No      Yes       **  <|im_en        I
+    start          @ 0 '<|im_start|>'  +0.373   +0.365   +0.367   +0.504   +0.388   
+    token          @14 ' yes'          +0.071   +0.082   +0.072   +0.057   +0.063   
+    token          @13 ' Answer'       +0.053   +0.055   +0.051   +0.043   +0.048   
+    token          @27 'Answer'        +0.051   +0.052   +0.050   +0.035   +0.052   
+    token          @ 3 'Do'            +0.046   +0.046   +0.043   +0.038   +0.048   
+    token          @16 ' no'           +0.046   +0.039   +0.037   +0.029   +0.033   
+    L30 a1176 −    @28 ':'             +0.039   +0.035   +0.031   +0.028   +0.041   ordinary English function words in running prose (a, and, th
+    token          @15 ' or'           +0.036   +0.035   +0.032   +0.029   +0.034   
+    token          @28 ':'             +0.034   +0.037   +0.036   +0.024   +0.037   
+    token          @ 5 ' know'         +0.029   +0.030   +0.027   +0.025   +0.033   
+    token          @26 '\n\n'          +0.029   +0.029   +0.035   +0.023   +0.029   
+    token          @ 4 ' you'          +0.028   +0.029   +0.026   +0.024   +0.032   
+  shared: lowering both                  No      Yes       **  <|im_en        I
+    L28 a800 −     @28 ':'             -0.014   -0.012   -0.013   -0.011   -0.013   function-argument and attribute tokens in Python/code, where
+    L28 n1695 +    @28 ':'             -0.069   -0.011   +0.002   -0.003   -0.000   "look" before "no further than" and similar 'look' phrasing
+    L30 n7712 −    @28 ':'             -0.013   -0.010   -0.015   -0.011   -0.017   function words (a, and, as, in, the) in general English pros
+    L22 n3750 +    @28 ':'             -0.008   -0.011   -0.003   -0.003   -0.000   "Not"/"yes"-style answer openers right after a question or a
+    L21 n610 +     @28 ':'             -0.005   -0.007   -0.003   -0.001   -0.001   boolean or yes/no true-false values in code and questions
+  separating ' No' from the rest         No      Yes       **  <|im_en        I
+    L29 n3814 +    @28 ':'             +0.044   +0.002   +0.002   +0.002   +0.000   "saying", "said", "is", "say" before a yes/no answer in dial
+    L27 n5179 −    @28 ':'             +0.030   +0.002   +0.008   +0.001   +0.003   affirmation and "yes" responses to a question
+    L31 n3119 −    @28 ':'             +0.026   +0.010   +0.000   +0.000   +0.000   negation words (no, nobody, nothing, none, not)
+    L31 a3744 −    @28 ':'             +0.014   +0.001   +0.001   -0.001   +0.001   a negation or "non-/no-" prefix in a term, mostly in Chinese
+    L22 n9863 +    @16 ' no'           +0.018   +0.006   +0.005   +0.002   +0.003   "No" / "NO" tokens in stray uppercase or capitalized context
+    token          @16 ' no'           +0.046   +0.039   +0.037   +0.029   +0.033   
+    L31 n507 +     @28 ':'             +0.008   +0.002   -0.000   +0.000   +0.000   the letter "N" as a fragment within a name or code token
+    L26 n4632 −    @28 ':'             +0.009   -0.003   +0.003   +0.003   -0.003   "yes" in affirmative answers and dash/range punctuation
 
-=== translation_12: 'What is the French word for "house"?' → ' maison' vs ' casa'  T +10.35  51 neurons, 29 attention neurons, 22 tokens, 86 flows; logit's inflow from kept nodes 0.64; worst inflow check 5.8e-08, roots 9.2e-08
+=== translation_12: 'What is the French word for "house"?' → ' maison' vs ' casa'  T +10.35  107 neurons, 50 attention neurons, 24 tokens, 236 flows; logit's inflow from kept nodes 0.60; worst inflow check (any target) 2.2e-07, roots 1.1e-07
   heads at the last position: L21h9 +0.08 (Δ ':'+0.03/' French'+0.01), L31h14 +0.06 (σ '\n'+0.55/'\n\n'+0.19), L29h31 +0.05 (Δ ':'+0.03/'Answer'+0.01), L19h3 +0.05 (σ ' word'+0.25/'"?'+0.17), L31h15 -0.05 (σ ':'+0.30/'\n\n'+0.18), L31h13 +0.05 (σ ':'+0.51/'\n\n'+0.17), L29h7 +0.05 (Δ ':'+0.02/'Answer'-0.00), L19h15 +0.03 (σ 'house'+0.47/'\n'+0.17)
   +0.105  token          @ 6 ' French'    reads as  French, No, fr,  la,  Paris
   +0.062  L21 a1249 +     @27 ':'          a/top +0.62 h9 reads ':'+0.03/' French'+0.01  fires: French accented words and articles (les, à, dans, pour) | writes: French function words and adverbs (pour, dans
@@ -794,6 +909,35 @@
   +0.017  L28 n6720 −     @27 ':'          a/top -0.20  fires: "'home' within 'homeostasis' (word-internal 'home' befo | writes: "house and dwelling words (房屋, 房子, 屋)"
   +0.017  L29 n11082 +    @21 '\n'         a/top +3.63  fires: "house/maison/casa" and the start of "Maison" or "Mais" | writes: fragments "ma/Mais/mai" as word-starts
   +0.017  token          @22 '<think>'    reads as （, ～, oles, 可爱, 儿
+  candidates (centred logit, its kept inflow, probability): ' maison' +22.3 (0.31, p 0.742), ' casa' +12.0 (0.05, p 0.000), ' Mais' +17.6 (0.55, p 0.007), ' **' +17.6 (0.29, p 0.006), ' la' +17.3 (0.37, p 0.005)
+  shared: raising answer and distractor  maison     casa     Mais       **       la
+    start          @ 0 '<|im_start|>'  +0.326   +0.359   +0.330   +0.327   +0.336   
+    token          @10 'house'         +0.075   +0.088   +0.074   +0.053   +0.060   
+    token          @ 6 ' French'       +0.081   +0.061   +0.084   +0.074   +0.090   
+    token          @ 7 ' word'         +0.051   +0.054   +0.049   +0.050   +0.048   
+    token          @ 3 'What'          +0.054   +0.051   +0.055   +0.052   +0.056   
+    L26 n11226 −   @27 ':'             +0.046   +0.072   +0.045   +0.014   +0.025   "house" or "haunted/full" just before a house-like noun, mos
+    L0 n7362 +     @10 'house'         +0.042   +0.051   +0.042   +0.029   +0.032   "house" or "House" in a word or name, e.g. "⟦house⟧keeping",
+    L30 a1176 −    @27 ':'             +0.034   +0.050   +0.025   +0.037   +0.038   ordinary English function words in running prose (a, and, th
+    token          @ 9 ' "'            +0.031   +0.034   +0.030   +0.026   +0.028   
+    token          @27 ':'             +0.038   +0.031   +0.036   +0.038   +0.040   
+    token          @15 ' word'         +0.032   +0.029   +0.031   +0.026   +0.022   
+    L29 n1118 +    @27 ':'             +0.029   +0.032   +0.030   +0.034   +0.049   coordinating conjunctions ("and", "or", ",") in lists
+  shared: lowering both              maison     casa     Mais       **       la
+    L29 n5037 +    @27 ':'             -0.041   -0.063   -0.013   -0.001   -0.001   the word 'House' or 'household' as a building or institution
+    L31 n4624 +    @27 ':'             -0.037   -0.078   -0.003   +0.000   +0.001   "house" after "the" or "in-" / "mutual friends'"
+    L30 n11836 +   @27 ':'             -0.030   -0.092   +0.001   -0.002   -0.002   "home/house/household/domestic" words, and 家 in Chinese, Sin
+    L23 n10155 +   @27 ':'             -0.014   -0.020   -0.013   -0.004   -0.009   "house"/"home" nouns and personal pronouns in narrative
+    L31 n646 +     @27 ':'             -0.011   -0.012   -0.006   -0.016   -0.010   a quote or bracket mark that begins or ends a sentence or ci
+    L27 n8630 +    @27 ':'             -0.011   -0.018   -0.013   -0.002   -0.002   buildings and houses, especially mansions and villas
+  separating ' maison' from the rest  maison     casa     Mais       **       la
+    L30 n3487 +    @27 ':'             +0.012   -0.020   -0.012   -0.002   +0.004   French/Arabic fragments around words like objet, faire, blan
+    L31 n230 −     @27 ':'             +0.007   -0.024   -0.010   -0.000   +0.001   French web text and API/code tokens inside French sentences
+    L31 a3785 +    @27 ':'             +0.023   -0.007   +0.019   +0.007   -0.001   the letter "m" in identifiers and short tokens read back to 
+    L29 n3017 +    @27 ':'             +0.006   -0.007   +0.003   +0.001   -0.005   'Ma'/'Pe' fragments and 'wood'/'called', mixed short word pi
+    L31 n7630 −    @27 ':'             +0.007   +0.003   +0.004   -0.001   +0.001   French place names and French-speaking contexts, mainly Fran
+    L29 a944 −     @27 ':'             +0.002   -0.034   -0.001   -0.000   -0.000   a word tied to a French, Latin or Italian proper noun
+    L31 a2398 −    @27 ':'             -0.008   -0.012   -0.010   -0.012   -0.010   a word-piece or caps-word fragment inside a longer multiling
   QK h31.14.37: looks at ' positive'@18 0.01 vs ' negative'@20 0.00, margin +1.55 (query side +1.55; keys +9.56 at the answer, -8.01 at the distractor); query from L29 a3672 + +0.10, L29 n1118 + +0.08, L30 a2542 + +0.06, L30 n2318 − -0.06
   QK h31.15.37: looks at ' positive'@18 0.04 vs ' negative'@20 0.01, margin +1.17 (query side +1.17; keys +9.15 at the answer, -7.98 at the distractor); query from L29 n1379 − +0.12, L30 n2318 − +0.06, L29 n6627 − +0.06, L30 a926 − +0.05
   QK h23.0.37: looks at ' positive'@18 0.38 vs ' negative'@20 0.02, margin +3.00 (query side +3.00; keys +12.07 at the answer, -9.07 at the distractor); query from L19 n8027 + -0.37, L22 n9958 + +0.14, L19 n8309 + +0.10, L19 n2942 − -0.08
@@ -801,7 +945,7 @@
   QK h19.3.37: looks at ' positive'@18 0.02 vs ' negative'@20 0.02, margin -0.27 (query side -0.27; keys +11.56 at the answer, -11.83 at the distractor); query from L11 a753 + +0.08, L18 n2170 − -0.06, L18 a1285 + -0.06, L18 a1912 − +0.06
   QK h27.11.37: looks at ' positive'@18 0.20 vs ' negative'@20 0.06, margin +1.21 (query side +1.21; keys +10.50 at the answer, -9.29 at the distractor); query from L24 n6880 − -0.18, L19 n8027 + -0.13, L19 a3936 + +0.12, L23 a3687 − -0.10
 
-=== sentiment_06: 'Is the review "I expected to hate it, but it was great" positive or negative?' → ' Positive' vs ' Negative'  T +4.68  61 neurons, 43 attention neurons, 24 tokens, 173 flows; logit's inflow from kept nodes -0.19; worst inflow check 4.8e-07, roots 6.4e-07
+=== sentiment_06: 'Is the review "I expected to hate it, but it was great" positive or negative?' → ' Positive' vs ' Negative'  T +4.68  88 neurons, 64 attention neurons, 27 tokens, 262 flows; logit's inflow from kept nodes -0.05; worst inflow check (any target) 4.8e-07, roots 6.6e-07
   heads at the last position: L31h14 +0.13 (σ 'Answer'+0.17/'\n'+0.16), L31h15 -0.07 (σ ':'+0.22/'\n\n'+0.12), L23h0 +0.06 (σ ' positive'+0.38/'\n'+0.20), L31h8 +0.06 (σ ':'+0.22/' with'+0.20), L19h3 +0.05 (σ ' word'+0.37/' or'+0.28), L27h11 +0.05 (σ ' positive'+0.20/'\n\n'+0.14), L27h12 -0.04 (σ ' positive'+0.47/' negative'+0.25), L30h9 +0.04 (Δ '\n\n'+0.02/'\n\n'+0.01)
   +0.292  L27 n11938 −    @37 ':'          a/top -0.27  fires: "positive" in test results, charge, and attitude contex | writes: positive and positivity (积极, 阳性, 正面)
   -0.269  L31 n6596 +     @37 ':'          a/top +0.43  fires: "positive" and 积极 in contexts of positive outcomes, pro | writes: Night, nighttime, 夜 and Nacht-related words
@@ -853,8 +997,302 @@
   +0.021  token          @17 '"'          reads as ?", '", !", =",  ",
   +0.021  L30 a926 −      @37 ':'          a/top -0.34 h7 reads ':'+0.03/'Answer'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
   +0.021  L31 n11248 +    @37 ':'          a/top +0.07  fires: "P" as a letter or token in code, grep flags, and varia | writes: the letter P in code, PE, PF and short abbrev
+  candidates (centred logit, its kept inflow, probability): ' Positive' +21.1 (0.08, p 0.762), ' Negative' +16.5 (0.12, p 0.007), '<|im_end|>' +18.6 (0.35, p 0.062), ' **' +18.1 (0.34, p 0.037), ' Yes' +16.0 (0.13, p 0.004)
+  shared: raising answer and distractor Positiv  Negativ  <|im_en       **      Yes
+    start          @ 0 '<|im_start|>'  +0.321   +0.326   +0.474   +0.329   +0.336   
+    token          @18 ' positive'     +0.087   +0.074   +0.047   +0.054   +0.053   
+    token          @ 3 'Is'            +0.059   +0.059   +0.044   +0.052   +0.061   
+    token          @ 5 ' review'       +0.057   +0.053   +0.042   +0.047   +0.046   
+    L22 n12107 −   @18 ' positive'     +0.059   +0.049   +0.010   +0.008   +0.011   the word "Positive" or "positive" used as a sentiment adject
+    token          @ 6 ' "'            +0.034   +0.034   +0.026   +0.031   +0.030   
+    L31 n4018 +    @37 ':'             +0.033   +0.042   -0.006   +0.000   +0.022   sentence-initial function words (The, In, A, This, It, For)
+    L28 a3214 +    @37 ':'             +0.032   +0.040   +0.001   +0.003   +0.000   sign words in ratings, lists, and math (+, positive, to)
+    token          @36 'Answer'        +0.030   +0.031   +0.023   +0.040   +0.050   
+    L30 a1176 −    @37 ':'             +0.030   +0.032   +0.026   +0.030   +0.027   ordinary English function words in running prose (a, and, th
+    token          @ 4 ' the'          +0.030   +0.030   +0.022   +0.027   +0.028   
+    token          @20 ' negative'     +0.028   +0.044   +0.017   +0.020   +0.016   
+  shared: lowering both             Positiv  Negativ  <|im_en       **      Yes
+    L30 n3171 −    @37 ':'             -0.103   -0.156   +0.003   +0.002   -0.002   The word right before "positive" or "negative" in sentiment 
+    L31 n6596 +    @37 ':'             -0.076   -0.022   +0.002   +0.001   -0.005   "positive" and 积极 in contexts of positive outcomes, progress
+    L28 a800 −     @37 ':'             -0.014   -0.014   -0.014   -0.017   -0.016   function-argument and attribute tokens in Python/code, where
+    L30 n7712 −    @37 ':'             -0.011   -0.012   -0.013   -0.019   -0.015   function words (a, and, as, in, the) in general English pros
+    L30 n2994 −    @37 ':'             -0.027   -0.005   -0.000   +0.003   +0.002   numeric and punctuation tokens in ranges and digits
+    L30 a1622 −    @37 ':'             -0.006   -0.004   -0.003   -0.007   -0.001   the start of a sentence in a list or summary, reading back t
+  separating ' Positive' from the rest Positiv  Negativ  <|im_en       **      Yes
+    L27 n11938 −   @37 ':'             +0.017   -0.061   +0.002   +0.004   +0.002   "positive" in test results, charge, and attitude contexts
+    token          @18 ' positive'     +0.087   +0.074   +0.047   +0.054   +0.053   
+    L31 n1496 −    @37 ':'             +0.011   -0.002   -0.001   -0.002   -0.002   the letter "p" beginning a tech term such as "-pro", "-p"
+    L22 n12107 −   @18 ' positive'     +0.059   +0.049   +0.010   +0.008   +0.011   the word "Positive" or "positive" used as a sentiment adject
+    L30 n9848 −    @37 ':'             +0.010   -0.000   +0.001   +0.001   -0.000   "p" or "P" and Cyrillic letter fragments inside identifiers 
+    L2 n341 +      @18 ' positive'     +0.023   +0.016   +0.011   +0.012   +0.013   "positive" or "post-" prefix split across tokens (post⟦ive⟧,
+    token          @ 5 ' review'       +0.057   +0.053   +0.042   +0.047   +0.046   
+    L31 n11248 +   @37 ':'             +0.005   +0.001   -0.000   -0.000   -0.000   "P" as a letter or token in code, grep flags, and variable n
+  QK h27.4.35: looks at 'Tom'@3 0.04 vs ' Ben'@13 0.22, margin -1.70 (query side -1.70; keys +8.68 at the answer, -10.37 at the distractor); query from L22 n11287 + -0.22, L19 a3860 − +0.17, L23 a65 + +0.14, L22 n4882 − -0.13
+  QK h27.5.35: looks at 'Tom'@3 0.36 vs ' Ben'@13 0.02, margin +2.72 (query side +2.72; keys +9.64 at the answer, -6.92 at the distractor); query from L22 n11287 + -0.19, L19 a3860 − +0.19, L25 a1917 − +0.12, L23 a65 + +0.12
+  QK h31.14.35: looks at 'Tom'@3 0.00 vs ' Ben'@13 0.00, margin +1.34 (query side +1.34; keys +7.35 at the answer, -6.01 at the distractor); query from L29 n1118 + +0.32, L27 a329 + -0.26, L30 a1176 − +0.21, L30 a926 − +0.15
+  QK h27.1.35: looks at 'Tom'@3 0.93 vs ' Ben'@13 0.01, margin +4.54 (query side +4.54; keys +15.97 at the answer, -11.42 at the distractor); query from L23 a65 + +0.85, L19 a3860 − +0.55, L24 n3750 + -0.48, L20 a2723 − +0.28
+  QK h31.15.35: looks at 'Tom'@3 0.04 vs ' Ben'@13 0.00, margin +3.02 (query side +3.02; keys +8.65 at the answer, -5.63 at the distractor); query from L29 n1118 + +0.16, L30 a926 − +0.11, L30 a1176 − +0.11, L23 a65 + +0.09
+  QK h19.15.35: looks at 'Tom'@3 0.55 vs ' Ben'@13 0.01, margin +3.74 (query side +3.74; keys +11.95 at the answer, -8.22 at the distractor); query from L18 a3479 − +0.62, L18 n653 + -0.62, L18 a596 + +0.50, L18 a3338 − +0.40
 
-=== free_recall_00: 'What is the capital of France?' → 'Paris' vs 'London'  T +14.89  62 neurons, 34 attention neurons, 21 tokens, 160 flows; logit's inflow from kept nodes 0.48; worst inflow check 2.2e-07, roots 4.3e-07
+=== order_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest?' → ' Tom' vs ' Ben'  T +4.44  123 neurons, 120 attention neurons, 28 tokens, 456 flows; logit's inflow from kept nodes -0.10; worst inflow check (any target) 5.4e-07, roots 7.2e-07
+  heads at the last position: L27h4 -0.65 (σ ' Ben'+0.22/'\n'+0.18), L27h5 +0.51 (σ 'Tom'+0.36/'\n'+0.20), L31h14 +0.27 (σ '\n'+0.28/'\n\n'+0.16), L27h1 +0.15 (σ 'Tom'+0.93/' Sam'+0.01), L31h15 -0.12 (σ ':'+0.22/'Answer'+0.14), L30h21 +0.10 (Δ 'Answer'+0.01/':'+0.00), L30h20 -0.10 (Δ 'Answer'+0.01/':'+0.00), L30h9 +0.09 (Δ '\n\n'+0.01/'Answer'+0.01)
+  -0.931  L31 n649 +      @35 ':'          a/top +0.80  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
+  +0.426  L22 n8142 −     @ 3 'Tom'        a/top -0.72  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
+  +0.413  token          @ 3 'Tom'        reads as ass, my, boy, ber, big
+  -0.389  L22 n2118 −     @13 ' Ben'       a/top -0.63  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
+  -0.248  L30 n2115 −     @35 ':'          a/top -0.38  fires: "Peter/Tom/tau" in names and questions, plus "任务/Task"  | writes: mixed names and unrelated tokens like "激活", "
+  -0.215  token          @13 ' Ben'       reads as î,  Holiday, big, oh, 起的
+  +0.172  L29 n3232 +     @35 ':'          a/top +0.25  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
+  +0.171  L31 n8563 +     @35 ':'          a/top +0.17  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
+  +0.100  L31 a3777 −     @35 ':'          a/top -0.39 h14 reads '\n'+0.28/'\n\n'+0.16  fires: the "t" that opens a name or word, reading back to an e | writes: the uppercase and lowercase letter "T"/"t" co
+  +0.099  L30 a2723 +     @35 ':'          a/top +0.27 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
+  +0.099  L0 n9548 +      @ 3 'Tom'        a/top +1.11  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
+  +0.090  L2 n7735 −      @ 3 'Tom'        a/top -0.70  fires: Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks) | writes: place names and nouns: Greenland, Labour, Org
+  -0.090  L29 n1394 −     @35 ':'          a/top -0.07  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
+  +0.077  L31 n11135 −    @35 ':'          a/top -0.35  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
+  +0.077  L30 n5924 −     @35 ':'          a/top -0.07  fires: chemical and generic "-benzene/-bench" tails, the "b" i | writes: "-b"/B-style letter tokens
+  -0.074  L30 a2573 +     @35 ':'          a/top +0.10 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
+  +0.073  L31 n9131 −     @35 ':'          a/top -0.19  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
+  -0.073  L31 n5043 −     @35 ':'          a/top -0.17  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
+  -0.071  L31 n1537 +     @35 ':'          a/top +0.37  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
+  -0.070  L27 a1243 −     @35 ':'          a/top -0.53 h4 reads ' Ben'+0.22/'\n'+0.18  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
+  -0.068  L31 a4033 −     @35 ':'          a/top -0.27 h15 reads ':'+0.22/'Answer'+0.14  fires: a number or token just before a value, inside a measure | writes: unrelated nouns (泓, 梦, 地支, 皇后), no clear them
+  +0.066  L20 n9783 +     @ 3 'Tom'        a/top +0.58  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
+  -0.065  L31 a3265 −     @35 ':'          a/top -0.34 h12 reads ':'+0.92/'\n\n'+0.05  fires: numbers and years (2009, 1027) and table-like contexts  | writes: fragments of unrelated words (etime, umé, idi
+  -0.065  L26 n10533 +    @13 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
+  +0.060  L30 a1176 −     @35 ':'          a/top -0.64 h9 reads '\n\n'+0.01/'Answer'+0.01  fires: ordinary English function words in running prose (a, an | writes: function words and prepositions, a, the, to, 
+  +0.056  L31 n11804 +    @35 ':'          a/top +0.32  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
+  +0.056  L31 n3093 −     @35 ':'          a/top -0.14  fires: 'T' or 'tt' fragments, dosage and math exponents | writes: titanium, Titan, Torres, Tut-like words
+  -0.053  token          @ 7 ' Sam'       reads as í, .F, ata, ag, ó
+  -0.050  L19 n5921 −     @13 ' Ben'       a/top -0.40  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
+  +0.049  L18 n9644 +     @ 3 'Tom'        a/top +0.36  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
+  -0.049  L0 n4251 +      @13 ' Ben'       a/top +0.90  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
+  +0.048  L19 n7847 +     @ 3 'Tom'        a/top +0.62  fires: 'T' letter as a type or template token in code | writes: the letter T in code and variable names
+  +0.047  L18 n2928 −     @ 3 'Tom'        a/top -0.48  fires: a word cut mid-token before its completion, e.g. 'tur|k | writes: time-related and tangled tokens: =T, Tuesday,
+  +0.046  L29 n1118 +     @35 ':'          a/top +0.41  fires: coordinating conjunctions ("and", "or", ",") in lists | writes: prepositions and articles ("in", "as", "a", "
+  +0.045  L30 a926 −      @35 ':'          a/top -0.39 h7 reads ':'+0.03/'<think>'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
+  +0.043  L21 n161 +      @ 3 'Tom'        a/top +0.33  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
+  +0.043  L27 a1438 −     @35 ':'          a/top -0.57 h5 reads 'Tom'+0.36/'\n'+0.20  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
+  -0.038  L18 n1751 −     @13 ' Ben'       a/top -0.64  fires: word-initial fragments of place or proper names (bristo | writes: fragments like "(b", "bourne"; no clear outpu
+  +0.037  L25 n10981 +    @ 3 'Tom'        a/top +0.44  fires: word-internal fragments of compound words (-atically, - | writes: word fragments completing material/magnetic/m
+  -0.037  L27 a2980 +     @35 ':'          a/top +0.11 h11 reads 'Tom'+0.24/'\n'+0.11  fires: code base classes and class names (Base, Doxy*, Best-in | writes: bare letter "B"/"b" tokens as the next item
+  +0.037  L23 a65 +       @35 ':'          a/top +0.20 h0 reads 'Tom'+0.31/' is'+0.17  fires: the letter T/t as a token, read back to a preceding T-l | writes: T/t letter tokens in math notation and names
+  -0.037  L27 a1086 +     @35 ':'          a/top +0.19 h4 reads ' Ben'+0.22/'\n'+0.18  fires: Eth-prefixed names and chemistry (ethyl, Beth, methyl,  | writes: Eth-/Meth-/Beth- roots and Greek letters (乙, 
+  +0.037  L3 a1184 +      @ 3 'Tom'        a/top +0.81 h4 reads 'user'+0.42/'<|im_start|>'+0.26  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
+  -0.036  L27 a1258 −     @35 ':'          a/top -0.29 h4 reads ' Ben'+0.22/'\n'+0.18  fires: "Ben"/"bench"/"tree" fragments read back to earlier nam | writes: ben, bench, benz, 苯 (benzene), tree, 树 (tree)
+  +0.036  L31 n9782 −     @35 ':'          a/top -0.08  fires: "t" and "T" letter fragments inside code identifiers an | writes: "T"/"t" prefixed completions (TB, TC, Ta, Ty,
+  +0.034  L23 n1072 −     @ 3 'Tom'        a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
+  -0.034  L3 a1184 +      @13 ' Ben'       a/top +0.85 h4 reads ' is'+0.19/' taller'+0.11  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
+  +0.033  L0 a3336 −      @ 3 'Tom'        a/top -1.00 h26 reads 'Tom'+0.01/'<|im_start|>'+0.00  fires: title, date and structural labels (Developer, Volume, J | writes: sentence particles (when, under, simply, curr
+  -0.033  token          @12 ' than'      reads as ×, 预期, 有所,  exceeds, NK
+  +0.032  L27 a340 +      @35 ':'          a/top +0.68 h1 reads 'Tom'+0.93/' Sam'+0.01  fires: word-level or code tokens inside identifiers and suffix | writes: past-tense/-d/-t word endings and letter-d/t 
+  candidates (centred logit, its kept inflow, probability): ' Tom' +21.6 (0.11, p 0.855), ' Ben' +17.1 (0.16, p 0.010), ' **' +19.2 (0.26, p 0.082), '<|im_end|>' +17.5 (0.37, p 0.015), ' Sam' +16.7 (0.18, p 0.007)
+  shared: raising answer and distractor     Tom      Ben       **  <|im_en      Sam
+    start          @ 0 '<|im_start|>'  +0.471   +0.385   +0.402   +0.557   +0.396   
+    token          @ 3 'Tom'           +0.148   +0.079   +0.074   +0.066   +0.081   
+    L30 a1176 −    @35 ':'             +0.042   +0.037   +0.037   +0.034   +0.034   ordinary English function words in running prose (a, and, th
+    token          @34 'Answer'        +0.029   +0.034   +0.046   +0.026   +0.034   
+    L30 a926 −     @35 ':'             +0.032   +0.028   +0.033   +0.028   +0.026   articles and function words after an end-of-turn marker
+    token          @20 ' Answer'       +0.022   +0.021   +0.027   +0.023   +0.023   
+    L29 n1118 +    @35 ':'             +0.026   +0.020   +0.024   +0.014   +0.029   coordinating conjunctions ("and", "or", ",") in lists
+    token          @ 4 ' is'           +0.020   +0.030   +0.022   +0.018   +0.035   
+    token          @23 ' word'         +0.022   +0.019   +0.027   +0.022   +0.023   
+    token          @30 '<think>'       +0.019   +0.019   +0.033   +0.014   +0.020   
+    token          @35 ':'             +0.018   +0.021   +0.026   +0.014   +0.022   
+    token          @15 ' Who'          +0.017   +0.018   +0.022   +0.017   +0.019   
+  shared: lowering both                 Tom      Ben       **  <|im_en      Sam
+    L28 a800 −     @35 ':'             -0.017   -0.015   -0.020   -0.017   -0.015   function-argument and attribute tokens in Python/code, where
+    L31 n1537 +    @35 ':'             -0.026   -0.015   +0.000   -0.001   -0.019   male first names as list or subject (Bill, Bob, Jim, Joe)
+    L30 n7712 −    @35 ':'             -0.013   -0.012   -0.015   -0.011   -0.012   function words (a, and, as, in, the) in general English pros
+    L31 n646 +     @35 ':'             -0.008   -0.011   -0.012   -0.014   -0.009   a quote or bracket mark that begins or ends a sentence or ci
+    L30 n2115 −    @35 ':'             -0.055   -0.005   +0.001   +0.002   -0.003   "Peter/Tom/tau" in names and questions, plus "任务/Task" menti
+  separating ' Tom' from the rest       Tom      Ben       **  <|im_en      Sam
+    L22 n8142 −    @ 3 'Tom'           +0.092   +0.006   +0.004   +0.000   -0.009   'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+    token          @ 3 'Tom'           +0.148   +0.079   +0.074   +0.066   +0.081   
+    L29 n3232 +    @35 ':'             +0.035   -0.001   +0.002   -0.003   -0.006   the tomato/Tom name cluster, especially Rotten Tomatoes
+    L30 a2723 +    @35 ':'             +0.019   -0.002   -0.000   -0.002   -0.004   a name or noun in a line that refers back to an earlier pers
+    L31 a3777 −    @35 ':'             +0.020   -0.000   +0.001   +0.001   -0.004   the "t" that opens a name or word, reading back to an earlie
+    L0 n9548 +     @ 3 'Tom'           +0.029   +0.011   +0.011   +0.011   +0.011   "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+    L2 n7735 −     @ 3 'Tom'           +0.025   +0.008   +0.009   +0.008   +0.007   Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+    L31 n11135 −   @35 ':'             +0.015   -0.001   -0.001   -0.000   -0.001   "t" in identifiers and TCP/Tucker-like tokens (tub, tutor, t
+  QK h27.4.35: looks at ' Tom'@9 0.06 vs ' Ben'@7 0.16, margin -1.09 (query side -1.09; keys +8.53 at the answer, -9.61 at the distractor); query from L19 a3860 − +0.26, L23 a65 + +0.20, L23 a3749 − -0.19, L24 n3750 + -0.15
+  QK h27.5.35: looks at ' Tom'@9 0.39 vs ' Ben'@7 0.02, margin +3.26 (query side +3.26; keys +9.44 at the answer, -6.18 at the distractor); query from L19 a3860 − +0.28, L23 a3749 − -0.18, L23 a65 + +0.17, L23 a3662 + -0.13
+  QK h31.14.35: looks at ' Tom'@9 0.00 vs ' Ben'@7 0.00, margin +1.02 (query side +1.02; keys +7.21 at the answer, -6.19 at the distractor); query from L23 a3749 − -0.20, L22 a3501 − +0.13, L30 a1176 − +0.12, L30 a1994 + +0.12
+  QK h27.1.35: looks at ' Tom'@9 0.89 vs ' Ben'@7 0.01, margin +4.33 (query side +4.33; keys +14.91 at the answer, -10.59 at the distractor); query from L23 a65 + +1.09, L19 a3860 − +0.81, L24 n3750 + -0.60, L23 a3662 + -0.28
+  QK h31.15.35: looks at ' Tom'@9 0.01 vs ' Ben'@7 0.00, margin +1.29 (query side +1.29; keys +7.17 at the answer, -5.89 at the distractor); query from L23 a65 + +0.14, L19 a3860 − +0.11, L30 a1176 − +0.10, L24 n3750 + -0.08
+  QK h23.9.35: looks at ' Tom'@9 0.60 vs ' Ben'@7 0.04, margin +2.73 (query side +2.73; keys +10.67 at the answer, -7.94 at the distractor); query from L17 n8464 + -0.28, L19 a143 + +0.15, L17 a459 + +0.15, L20 a1895 − -0.14
+
+=== order_08: 'Sam is taller than Ben. Tom is taller than Sam. Who is the tallest?' → ' Tom' vs ' Ben'  T +5.78  103 neurons, 99 attention neurons, 24 tokens, 327 flows; logit's inflow from kept nodes -0.27; worst inflow check (any target) 6.6e-07, roots 5.2e-07
+  heads at the last position: L27h4 -0.41 (σ '\n'+0.23/' Ben'+0.16), L27h5 +0.41 (σ ' Tom'+0.39/'\n'+0.19), L31h14 +0.24 (σ '\n'+0.23/'\n\n'+0.18), L27h1 +0.13 (σ ' Tom'+0.89/'\n'+0.02), L31h15 -0.11 (σ ':'+0.24/'Answer'+0.16), L30h9 +0.09 (Δ '\n\n'+0.02/'<think>'+0.01), L30h20 -0.08 (Δ 'Answer'+0.01/':'+0.00), L23h9 +0.08 (σ ' Tom'+0.60/'\n'+0.09)
+  -0.731  L31 n649 +      @35 ':'          a/top +0.80  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
+  +0.292  L22 n8142 −     @ 9 ' Tom'       a/top -0.57  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
+  +0.263  token          @ 9 ' Tom'       reads as 也许, boy, ber, ws, .T
+  -0.262  L22 n2118 −     @ 7 ' Ben'       a/top -0.62  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
+  -0.239  L30 n2115 −     @35 ':'          a/top -0.49  fires: "Peter/Tom/tau" in names and questions, plus "任务/Task"  | writes: mixed names and unrelated tokens like "激活", "
+  +0.143  L29 n3232 +     @35 ':'          a/top +0.28  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
+  -0.094  token          @ 7 ' Ben'       reads as î,  Holiday, big, oh, 起的
+  +0.081  L31 a3777 −     @35 ':'          a/top -0.44 h14 reads '\n'+0.23/'\n\n'+0.18  fires: the "t" that opens a name or word, reading back to an e | writes: the uppercase and lowercase letter "T"/"t" co
+  +0.074  L30 a2723 +     @35 ':'          a/top +0.27 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
+  +0.071  token          @ 8 '.'          reads as Each, 之所以, 作为, 很不,  Each
+  -0.065  L30 a2573 +     @35 ':'          a/top +0.09 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
+  -0.063  L31 a4033 −     @35 ':'          a/top -0.34 h15 reads ':'+0.24/'Answer'+0.16  fires: a number or token just before a value, inside a measure | writes: unrelated nouns (泓, 梦, 地支, 皇后), no clear them
+  +0.060  L30 a1176 −     @35 ':'          a/top -0.62 h9 reads '\n\n'+0.02/'<think>'+0.01  fires: ordinary English function words in running prose (a, an | writes: function words and prepositions, a, the, to, 
+  +0.059  L31 n9131 −     @35 ':'          a/top -0.20  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
+  +0.059  L31 n11135 −    @35 ':'          a/top -0.34  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
+  +0.057  L31 n3093 −     @35 ':'          a/top -0.18  fires: 'T' or 'tt' fragments, dosage and math exponents | writes: titanium, Titan, Torres, Tut-like words
+  -0.056  L29 n1394 −     @35 ':'          a/top -0.04  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
+  -0.055  L31 a3265 −     @35 ':'          a/top -0.39 h12 reads ':'+0.92/'\n\n'+0.05  fires: numbers and years (2009, 1027) and table-like contexts  | writes: fragments of unrelated words (etime, umé, idi
+  +0.055  L18 n9644 +     @ 9 ' Tom'       a/top +0.39  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
+  -0.051  L31 n5043 −     @35 ':'          a/top -0.15  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
+  -0.050  L31 n1537 +     @35 ':'          a/top +0.34  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
+  +0.048  L0 n9548 +      @ 9 ' Tom'       a/top +0.79  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
+  -0.045  L27 a1243 −     @35 ':'          a/top -0.36 h4 reads '\n'+0.23/' Ben'+0.16  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
+  -0.044  L26 n10533 +    @ 7 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
+  +0.042  L30 a926 −      @35 ':'          a/top -0.36 h7 reads ':'+0.03/'<think>'+0.01  fires: articles and function words after an end-of-turn marker | writes: short function words and digits
+  +0.042  L31 n8563 +     @35 ':'          a/top +0.05  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
+  +0.041  L29 n1118 +     @35 ':'          a/top +0.40  fires: coordinating conjunctions ("and", "or", ",") in lists | writes: prepositions and articles ("in", "as", "a", "
+  +0.041  L18 n2928 −     @ 9 ' Tom'       a/top -0.65  fires: a word cut mid-token before its completion, e.g. 'tur|k | writes: time-related and tangled tokens: =T, Tuesday,
+  +0.040  L31 n11804 +    @35 ':'          a/top +0.29  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
+  +0.040  L3 a1184 +      @ 9 ' Tom'       a/top +0.83 h4 reads ' is'+0.18/' Ben'+0.16  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
+  -0.040  L31 n10187 −    @35 ':'          a/top -0.16  fires: "'t' as a suffix or Greek/Thai/Hebrew letter inside tex | writes: "rare characters and fragments from foreign s
+  +0.039  L21 n161 +      @ 9 ' Tom'       a/top +0.34  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
+  +0.036  token          @ 3 'Sam'        reads as í, ila, ik, oh, ith
+  +0.036  L2 n7735 −      @ 9 ' Tom'       a/top -0.39  fires: Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks) | writes: place names and nouns: Greenland, Labour, Org
+  +0.035  L27 a1438 −     @35 ':'          a/top -0.61 h5 reads ' Tom'+0.39/'\n'+0.19  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
+  +0.035  token          @ 4 ' is'        reads as omers, otope, 另一种, 那么的,  очень
+  +0.034  L27 a340 +      @35 ':'          a/top +0.74 h1 reads ' Tom'+0.89/'\n'+0.02  fires: word-level or code tokens inside identifiers and suffix | writes: past-tense/-d/-t word endings and letter-d/t 
+  +0.034  L20 n9783 +     @ 9 ' Tom'       a/top +0.34  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
+  +0.031  L25 n10981 +    @ 9 ' Tom'       a/top +0.45  fires: word-internal fragments of compound words (-atically, - | writes: word fragments completing material/magnetic/m
+  +0.031  L23 a65 +       @35 ':'          a/top +0.23 h0 reads '.'+0.26/' Tom'+0.25  fires: the letter T/t as a token, read back to a preceding T-l | writes: T/t letter tokens in math notation and names
+  -0.030  L19 n5921 −     @ 7 ' Ben'       a/top -0.36  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
+  +0.029  L29 n10611 +    @35 ':'          a/top +0.23  fires: the first letter "t" of a split word or token, like "St | writes: words starting with "Te/Tr/Ta" (Test, Temp, T
+  +0.029  L23 n1072 −     @ 9 ' Tom'       a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
+  +0.029  L31 a3521 −     @35 ':'          a/top -0.21 h13 reads ':'+0.46/'\n\n'+0.17  fires: "t" glyphs inside broken Unicode or split words, same c | writes: "tend" and "team" stems (teamwork, tendency, 
+  +0.029  token          @23 ' word'      reads as about, less,  emph, .h,  ls
+  +0.029  L0 a3336 −      @ 9 ' Tom'       a/top -1.00 h26 reads ' is'+0.01/' Tom'+0.00  fires: title, date and structural labels (Developer, Volume, J | writes: sentence particles (when, under, simply, curr
+  -0.028  L0 n4251 +      @ 7 ' Ben'       a/top +0.96  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
+  +0.027  L19 n3079 −     @ 9 ' Tom'       a/top -0.54  fires: surnames and names containing 'me' or 'ma' sounds | writes: words starting with 'mo', 'mi' and 'ma' (mole
+  +0.027  L0 a3510 −      @ 9 ' Tom'       a/top -1.00 h27 reads ' Tom'+0.01/' is'+0.00  fires: Code and identifier tokens (Num, Proc, coord) and rando | writes: Sentence-internal function-word continuations
+  +0.027  L0 a2533 −      @ 9 ' Tom'       a/top -0.99 h19 reads '<|im_start|>'+0.01/'user'+0.01  fires: a colon, bracket or header-separator token in form or m | writes: short tokens after a header or list separator
+  candidates (centred logit, its kept inflow, probability): ' Tom' +21.7 (0.04, p 0.875), ' Ben' +15.9 (0.15, p 0.003), ' **' +19.2 (0.26, p 0.071), '<|im_end|>' +17.7 (0.38, p 0.016), ' One' +16.4 (0.28, p 0.004)
+  shared: raising answer and distractor     Tom      Ben       **  <|im_en      One
+    start          @ 0 '<|im_start|>'  +0.374   +0.364   +0.362   +0.521   +0.377   
+    token          @ 3 'Sam'           +0.056   +0.063   +0.042   +0.036   +0.040   
+    token          @ 4 ' is'           +0.040   +0.042   +0.029   +0.024   +0.027   
+    token          @ 9 ' Tom'          +0.097   +0.037   +0.045   +0.039   +0.034   
+    L30 a1176 −    @35 ':'             +0.043   +0.037   +0.037   +0.034   +0.036   ordinary English function words in running prose (a, and, th
+    token          @ 5 ' taller'       +0.034   +0.037   +0.023   +0.020   +0.021   
+    token          @ 7 ' Ben'          +0.033   +0.079   +0.021   +0.017   +0.018   
+    token          @ 6 ' than'         +0.029   +0.033   +0.020   +0.017   +0.018   
+    token          @34 'Answer'        +0.028   +0.036   +0.043   +0.025   +0.038   
+    L30 a926 −     @35 ':'             +0.031   +0.027   +0.032   +0.026   +0.028   articles and function words after an end-of-turn marker
+    token          @20 ' Answer'       +0.023   +0.023   +0.028   +0.024   +0.040   
+    L29 n1118 +    @35 ':'             +0.026   +0.021   +0.024   +0.015   +0.021   coordinating conjunctions ("and", "or", ",") in lists
+  shared: lowering both                 Tom      Ben       **  <|im_en      One
+    L28 a800 −     @35 ':'             -0.019   -0.017   -0.023   -0.019   -0.022   function-argument and attribute tokens in Python/code, where
+    L31 n1537 +    @35 ':'             -0.024   -0.015   +0.000   -0.001   -0.001   male first names as list or subject (Bill, Bob, Jim, Joe)
+    L30 n7712 −    @35 ':'             -0.012   -0.011   -0.014   -0.010   -0.013   function words (a, and, as, in, the) in general English pros
+    L30 n2115 −    @35 ':'             -0.070   -0.008   +0.001   +0.002   -0.003   "Peter/Tom/tau" in names and questions, plus "任务/Task" menti
+    L31 n646 +     @35 ':'             -0.008   -0.013   -0.012   -0.015   -0.010   a quote or bracket mark that begins or ends a sentence or ci
+  separating ' Tom' from the rest       Tom      Ben       **  <|im_en      One
+    L22 n8142 −    @ 9 ' Tom'          +0.081   +0.004   +0.003   +0.001   +0.001   'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+    token          @ 9 ' Tom'          +0.097   +0.037   +0.045   +0.039   +0.034   
+    L29 n3232 +    @35 ':'             +0.037   -0.001   +0.002   -0.003   -0.000   the tomato/Tom name cluster, especially Rotten Tomatoes
+    L31 a3777 −    @35 ':'             +0.022   +0.000   +0.002   +0.001   -0.002   the "t" that opens a name or word, reading back to an earlie
+    L30 a2723 +    @35 ':'             +0.018   -0.002   -0.000   -0.002   -0.001   a name or noun in a line that refers back to an earlier pers
+    L31 n11135 −   @35 ':'             +0.015   -0.001   -0.001   -0.000   -0.001   "t" in identifiers and TCP/Tucker-like tokens (tub, tutor, t
+    L31 n9131 −    @35 ':'             +0.014   -0.003   -0.002   -0.001   -0.001   the 'M' or 'm' ending of a short acronym, as in SM, TM, QM, 
+    L18 n9644 +    @ 9 ' Tom'          +0.016   +0.002   +0.003   +0.001   +0.002   word-internal fragments of nouns: -ary, -agnet, -ajor, -ilit
+  QK h27.5.35: looks at ' Ben'@7 0.05 vs ' Tom'@9 0.24, margin -1.61 (query side -1.61; keys +7.07 at the answer, -8.67 at the distractor); query from L25 n5307 − -0.15, L25 a1917 − -0.11, L19 a3984 + +0.11, L23 a3749 + -0.10
+  QK h27.4.35: looks at ' Ben'@7 0.36 vs ' Tom'@9 0.03, margin +2.63 (query side +2.63; keys +9.49 at the answer, -6.86 at the distractor); query from L19 a3984 + +0.20, L25 n5307 − -0.18, L19 n10246 + +0.11, L23 a155 + +0.10
+  QK h31.14.35: looks at ' Ben'@7 0.00 vs ' Tom'@9 0.00, margin +0.40 (query side +0.40; keys +6.78 at the answer, -6.38 at the distractor); query from L30 n5924 − -0.19, L27 a289 + -0.18, L30 a1176 − -0.12, L23 a3749 + -0.11
+  QK h31.12.35: looks at ' Ben'@7 0.00 vs ' Tom'@9 0.00, margin +1.92 (query side +1.92; keys +8.12 at the answer, -6.19 at the distractor); query from L30 n5924 − +0.17, L27 a289 + +0.10, L29 n1118 + +0.09, L30 n2219 + -0.09
+  QK h31.15.35: looks at ' Ben'@7 0.01 vs ' Tom'@9 0.00, margin +1.07 (query side +1.07; keys +7.51 at the answer, -6.44 at the distractor); query from L27 a289 + +0.11, L30 a1176 − -0.10, L30 n5924 − +0.09, L29 n1394 − +0.08
+  QK h27.1.35: looks at ' Ben'@7 0.78 vs ' Tom'@9 0.06, margin +2.57 (query side +2.57; keys +13.85 at the answer, -11.28 at the distractor); query from L23 a155 + +0.73, L19 a3984 + +0.65, L25 n5307 − -0.24, L23 a2509 − +0.24
+
+=== order_12: 'Sam is taller than Ben. Tom is taller than Sam. Who is the shortest?' → ' Ben' vs ' Tom'  T +3.71  160 neurons, 120 attention neurons, 23 tokens, 566 flows; logit's inflow from kept nodes -0.75; worst inflow check (any target) 1.2e-06, roots 1.8e-06
+  heads at the last position: L27h5 -0.72 (σ '\n'+0.24/' Tom'+0.24), L27h4 +0.67 (σ ' Ben'+0.36/' shortest'+0.11), L31h14 +0.25 (σ ':'+0.20/'\n'+0.16), L31h12 -0.19 (σ ':'+0.91/'\n\n'+0.06), L31h15 -0.16 (σ ':'+0.23/'\n\n'+0.15), L27h1 +0.13 (σ ' Ben'+0.78/' Tom'+0.06), L30h20 +0.11 (Δ 'Answer'+0.01/':'+0.00), L19h15 +0.08 (σ ' Ben'+0.82/' Tom'+0.06)
+  -1.064  L31 n8563 +     @35 ':'          a/top +0.88  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
+  +0.480  L22 n2118 −     @ 7 ' Ben'       a/top -0.62  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
+  -0.479  L22 n8142 −     @ 9 ' Tom'       a/top -0.57  fires: 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens | writes: words beginning with Tom/tomato-like fragment
+  -0.427  L30 n5924 −     @35 ':'          a/top -0.57  fires: chemical and generic "-benzene/-bench" tails, the "b" i | writes: "-b"/B-style letter tokens
+  +0.348  L31 n649 +      @35 ':'          a/top +0.25  fires: "tom"/"Tom" as a name before a person's surname, e.g. " | writes: tomato, tomb and the names Tom/Thomas/汤姆
+  +0.336  token          @ 7 ' Ben'       reads as î,  Holiday, big, oh, 起的
+  -0.281  token          @ 9 ' Tom'       reads as 也许, boy, ber, ws, .T
+  -0.139  L29 n3232 +     @35 ':'          a/top +0.09  fires: the tomato/Tom name cluster, especially Rotten Tomatoes | writes: Tom, Thomas, tomato, 番茄, 托马斯
+  +0.132  L31 a3595 +     @35 ':'          a/top +0.47 h14 reads ':'+0.20/'\n'+0.16  fires: the letter 'b' in code and in math or sequence fragment | writes: the letter 'b' and 'B' as identifier suffixes
+  -0.119  L31 a3851 +     @35 ':'          a/top +0.41 h15 reads ':'+0.23/'\n\n'+0.15  fires: the "b" character and digits inside code strings, bytes | writes: bytes and digits, mostly "b"-type tokens in c
+  +0.118  L29 n1394 −     @35 ':'          a/top -0.16  fires: the "ben"-stem tokens (Ben, benefit, benz) as names or  | writes: "ben"/"bench"/"benefit"/"beneficiary" stem co
+  +0.109  token          @ 3 'Sam'        reads as í, ila, ik, oh, ith
+  -0.096  L31 a3083 +     @35 ':'          a/top +0.45 h12 reads ':'+0.91/'\n\n'+0.06  fires: the letter B and its look-alikes (Б, Ｂ, バ, bb-type toke | writes: short unclear fragments (涛, 昕, 贯, 薰), low con
+  +0.091  L31 n10854 +    @35 ':'          a/top +0.16  fires: word-initial B in Broadcast, Blob, Binary, Budget, Benc | writes: programming and technical nouns (Broadcast, B
+  -0.088  L30 a2723 +     @35 ':'          a/top +0.12 h21 reads 'Answer'+0.01/':'+0.00  fires: a name or noun in a line that refers back to an earlier | writes: "Tom, tomato, tau, 朱" (names and tomato)
+  -0.084  L31 n11135 −    @35 ':'          a/top -0.32  fires: "t" in identifiers and TCP/Tucker-like tokens (tub, tut | writes: turtle, tuner, tutor, tunnel, 隧道, towel (tut,
+  +0.081  L26 n10533 +    @ 7 ' Ben'       a/top +0.38  fires: word-fragment continuations in "environment", "enigmati | writes: -ment, -ry, -ough word endings, ultimate, env
+  -0.079  L31 n9131 −     @35 ':'          a/top -0.17  fires: the 'M' or 'm' ending of a short acronym, as in SM, TM, | writes: abbreviation completions: 小明, PCM, STM, RAM, 
+  +0.076  L0 n4251 +      @ 7 ' Ben'       a/top +0.96  fires: first names (Ben, Sarah, Sam) at the start of a name | writes: continuations of personal names, weak
+  -0.075  L27 a1438 −     @35 ':'          a/top -0.50 h5 reads '\n'+0.24/' Tom'+0.24  fires: adjectives ending in -ion/-ance read back to an earlier | writes: task, program, Mus, Organ (任务, 程序)
+  +0.073  token          @ 5 ' taller'    reads as 唯独, -than, 的人口, anging, amento
+  +0.072  token          @ 4 ' is'        reads as omers, otope, 另一种, 那么的,  очень
+  +0.072  L30 n1827 +     @35 ':'          a/top +0.23  fires: "b" fragment token in code or units (-b, +b, bn, 'b) | writes: "B" capitalized variants and b-prefixed token
+  -0.071  L31 n9782 −     @35 ':'          a/top -0.14  fires: "t" and "T" letter fragments inside code identifiers an | writes: "T"/"t" prefixed completions (TB, TC, Ta, Ty,
+  -0.070  L31 n12046 −    @35 ':'          a/top -0.22  fires: Burmese/Arabic/Cyrillic b-like characters and translite | writes: miscellaneous unrelated words (文章来源, 上瘾)
+  +0.070  token          @ 6 ' than'      reads as ×, 预期, 有所,  exceeds, NK
+  +0.070  L31 n1537 +     @35 ':'          a/top +0.31  fires: male first names as list or subject (Bill, Bob, Jim, Jo | writes: weak; names and Chinese nouns (贞, 麟)
+  -0.070  L18 n9644 +     @ 9 ' Tom'       a/top +0.39  fires: word-internal fragments of nouns: -ary, -agnet, -ajor,  | writes: word endings/fragments ("-atically", "-ouflag
+  -0.068  L31 n11804 +    @35 ':'          a/top +0.32  fires: the word "by"/"photo by" and author-name slots (photo b | writes: male first names (Andrew, Stephen, Richard, D
+  +0.064  L18 n1751 −     @ 7 ' Ben'       a/top -0.58  fires: word-initial fragments of place or proper names (bristo | writes: fragments like "(b", "bourne"; no clear outpu
+  -0.060  L21 n161 +      @ 9 ' Tom'       a/top +0.34  fires: "Crom" and "Thom" as the first fragment of a surname sp | writes: word fragments continuing into "-page", "-pre
+  +0.060  L27 a1243 −     @35 ':'          a/top -0.87 h4 reads ' Ben'+0.36/' shortest'+0.11  fires: Ben and Sam first-name starts read back to 'Ben'/'Sam'  | writes: Ben, Sam, Wind, benchmark (风, Ben)
+  +0.059  L30 a2573 +     @35 ':'          a/top +0.13 h20 reads 'Answer'+0.01/':'+0.00  fires: the "band"/"ban" token in phrases about cost, bandwidth | writes: band / bank / banda (带宽, bank, Band)
+  -0.057  L31 a497 +      @35 ':'          a/top +0.23 h1 reads ' Ben'+0.21/'\n'+0.14  fires: the letter 'T' or 'TL' in an identifier or name, read b | writes: t, ta, te, tr, th as word starts in names and
+  -0.057  L27 a1334 −     @35 ':'          a/top -0.25 h5 reads '\n'+0.24/' Tom'+0.24  fires: tuning/tunnel words and quoted T's, plus "Taylor" | writes: tunnel, tuning, turbine (隧道, tune, turbo)
+  -0.056  L0 n9548 +      @ 9 ' Tom'       a/top +0.79  fires: "Tom", "Tome", "atom" and split "om"/"Tom" name fragmen | writes: word-continuation suffixes (ated, ardown, ast
+  +0.055  L19 n5921 −     @ 7 ' Ben'       a/top -0.36  fires: "Pen" or "pen" inside a word or product name (Penetrato | writes: Markdown and pen-related formatting, with "pe
+  -0.055  token          @ 8 '.'          reads as Each, 之所以, 作为, 很不,  Each
+  +0.054  L31 a753 +      @35 ':'          a/top +0.13 h2 reads ' Ben'+0.25/'\n'+0.14  fires: capital T letter tokens at the start of a name or word  | writes: Capital-T letter fragments (T, Te, Tor, Th)
+  +0.053  L31 a3777 +     @35 ':'          a/top +0.24 h14 reads ':'+0.20/'\n'+0.16  fires: "t" or "T" as a mid-token letter in code identifiers an | writes: word fragments beginning with "t" (txt, tel, 
+  +0.053  L3 a1184 +      @ 7 ' Ben'       a/top +0.83 h4 reads ' is'+0.38/'user'+0.14  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
+  +0.052  L31 n7698 −     @35 ':'          a/top -0.13  fires: Chinese name characters like 仁, 亨, and the "ren"/"hen"  | writes: names with "en" endings (Ken, Jen, Zen) and r
+  -0.051  L20 n9783 +     @ 9 ' Tom'       a/top +0.34  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
+  +0.049  L31 n5043 −     @35 ':'          a/top -0.10  fires: the letter B or b after a symbol or colon, as in code o | writes: uppercase B and b letter tokens in code
+  -0.048  L23 n1072 −     @ 9 ' Tom'       a/top -0.26  fires: word fragments after 'om' or 'brero' in mid-word tokens | writes: fragments of words and stems (-alous, -estic,
+  +0.048  L31 a3339 +     @35 ':'          a/top +0.22 h13 reads ':'+0.36/'\n\n'+0.18  fires: "b" letters in a tech or networking context (IP, bitmas | writes: "bit-/bo-/bl-" word starts (bitmask, boosts, 
+  +0.047  L27 a1057 −     @35 ':'          a/top -0.52 h4 reads ' Ben'+0.36/' shortest'+0.11  fires: mid-sentence or mid-code tokens inside running text, be | writes: nothing coherent; weak diffuse output
+  -0.044  L3 a1184 +      @ 9 ' Tom'       a/top +0.83 h4 reads ' is'+0.18/' Ben'+0.16  fires: the 核心提示 (core tip) label and date or source headers in | writes: little consistent; weakly toward 'is' and 'ge
+  +0.044  L30 n10548 −    @35 ':'          a/top -0.16  fires: the letter "B" as a choice label in multiple-choice opt | writes: single-letter tokens "b", "ba", "bs" and Cyri
+  +0.044  L18 n11381 −    @ 7 ' Ben'       a/top -0.35  fires: fragmentary tokens in mixed text, mostly word-internal  | writes: fragments of common words like normal, networ
+  candidates (centred logit, its kept inflow, probability): ' Ben' +21.1 (0.06, p 0.824), ' Tom' +17.4 (0.23, p 0.020), ' **' +18.9 (0.30, p 0.094), '<|im_end|>' +16.7 (0.41, p 0.010), ' Sam' +16.5 (0.20, p 0.009)
+  shared: raising answer and distractor     Ben      Tom       **  <|im_en      Sam
+    start          @ 0 '<|im_start|>'  +0.375   +0.374   +0.363   +0.527   +0.408   
+    token          @ 3 'Sam'           +0.070   +0.061   +0.048   +0.041   +0.104   
+    token          @ 7 ' Ben'          +0.106   +0.057   +0.047   +0.039   +0.046   
+    token          @ 4 ' is'           +0.049   +0.044   +0.033   +0.027   +0.030   
+    L30 a1176 −    @35 ':'             +0.040   +0.040   +0.037   +0.034   +0.034   ordinary English function words in running prose (a, and, th
+    token          @ 5 ' taller'       +0.044   +0.038   +0.029   +0.024   +0.027   
+    token          @ 6 ' than'         +0.039   +0.033   +0.025   +0.020   +0.023   
+    L30 a926 −     @35 ':'             +0.030   +0.030   +0.032   +0.026   +0.026   articles and function words after an end-of-turn marker
+    token          @34 'Answer'        +0.029   +0.032   +0.045   +0.025   +0.035   
+    L29 n1118 +    @35 ':'             +0.024   +0.026   +0.025   +0.016   +0.031   coordinating conjunctions ("and", "or", ",") in lists
+    token          @20 ' Answer'       +0.023   +0.025   +0.030   +0.025   +0.026   
+    token          @23 ' word'         +0.019   +0.022   +0.027   +0.022   +0.022   
+  shared: lowering both                 Ben      Tom       **  <|im_en      Sam
+    L28 a800 −     @35 ':'             -0.018   -0.019   -0.022   -0.018   -0.018   function-argument and attribute tokens in Python/code, where
+    L31 n1537 +    @35 ':'             -0.010   -0.027   +0.000   -0.001   -0.015   male first names as list or subject (Bill, Bob, Jim, Joe)
+    L30 n7712 −    @35 ':'             -0.009   -0.011   -0.012   -0.009   -0.009   function words (a, and, as, in, the) in general English pros
+    L31 n646 +     @35 ':'             -0.007   -0.007   -0.009   -0.012   -0.007   a quote or bracket mark that begins or ends a sentence or ci
+    L30 n5924 −    @35 ':'             -0.080   -0.006   +0.001   +0.001   -0.000   chemical and generic "-benzene/-bench" tails, the "b" in cos
+  separating ' Ben' from the rest       Ben      Tom       **  <|im_en      Sam
+    L22 n2118 −    @ 7 ' Ben'          +0.093   +0.010   +0.007   +0.008   +0.010   first names like Benjamin and Ben in name contexts
+    token          @ 7 ' Ben'          +0.106   +0.057   +0.047   +0.039   +0.046   
+    L29 n1394 −    @35 ':'             +0.019   -0.002   +0.002   +0.001   -0.002   the "ben"-stem tokens (Ben, benefit, benz) as names or word 
+    L31 n10854 +   @35 ':'             +0.015   -0.001   -0.001   -0.002   -0.003   word-initial B in Broadcast, Blob, Binary, Budget, Benchmark
+    L31 a3595 +    @35 ':'             +0.020   -0.004   +0.004   +0.001   -0.002   the letter 'b' in code and in math or sequence fragments
+    L26 n10533 +   @ 7 ' Ben'          +0.017   +0.003   +0.003   +0.003   +0.003   word-fragment continuations in "environment", "enigmatic", "
+    L30 n1827 +    @35 ':'             +0.011   -0.002   +0.000   -0.000   -0.002   "b" fragment token in code or units (-b, +b, bn, 'b)
+    L0 n4251 +     @ 7 ' Ben'          +0.022   +0.010   +0.009   +0.008   +0.011   first names (Ben, Sarah, Sam) at the start of a name
+
+=== free_recall_00: 'What is the capital of France?' → 'Paris' vs 'London'  T +14.89  91 neurons, 48 attention neurons, 22 tokens, 275 flows; logit's inflow from kept nodes 0.49; worst inflow check (any target) 3.2e-07, roots 5.3e-07
   heads at the last position: L31h14 +0.11 (σ ' **'+0.27/' is'+0.24), L23h8 +0.10 (σ ' France'+0.47/' France'+0.37), L30h14 -0.07 (Δ ' **'+0.02/' is'+0.02), L31h15 -0.06 (σ ' **'+0.18/'\n'+0.13), L31h12 -0.06 (σ ' **'+0.89/' is'+0.02), L25h1 +0.05 (Δ ' **'+0.01/' is'+0.00), L31h10 -0.05 (σ ' **'+0.85/' is'+0.03), L23h9 +0.04 (σ ' France'+0.43/' France'+0.20)
   +0.239  L26 n5893 −     @24 ' **'        a/top -0.99  fires: Paris and France place names (PAR, 巴黎) | writes: Paris, par, pari (parity, paragraph starts)
   -0.222  L30 n9100 +     @24 ' **'        a/top +0.43  fires: words for parity, par, and Paraguayan/Parsons-style pro | writes: Pa-/Par- word-initial stems and pitch-like ka
@@ -905,8 +1343,33 @@
   +0.021  L5 n3541 −      @ 6 ' capital'   a/top -0.82  fires: capital cities and city-status words (capital of a coun | writes: cities, capitals, city/town terms (城市, 首都, 省会
   +0.021  L2 n4025 −      @ 6 ' capital'   a/top -0.95  fires: the word "capital" in finance and government contexts ( | writes: "capital" and "capitalist" as nouns and in ca
   +0.020  L31 a3761 +     @24 ' **'        a/top +0.21 h14 reads ' **'+0.27/' is'+0.24  fires: name-like syllables (Ma, Ca, Fa, Ba) inside names and w | writes: syllables "ma/fa/ca/pa" repeated as word frag
+  candidates (centred logit, its kept inflow, probability): 'Paris' +34.9 (0.44, p 1.000), 'London' +20.0 (0.40, p 0.000), 'Par' +25.0 (0.49, p 0.000), '巴黎' +22.5 (0.41, p 0.000), 'France' +19.5 (0.29, p 0.000)
+  shared: raising answer and distractor   Paris   London      Par       巴黎   France
+    start          @ 0 '<|im_start|>'  +0.313   +0.339   +0.333   +0.290   +0.352   
+    token          @24 ' **'           +0.068   +0.070   +0.066   +0.070   +0.066   
+    token          @ 6 ' capital'      +0.067   +0.070   +0.066   +0.070   +0.060   
+    token          @ 3 'What'          +0.053   +0.053   +0.053   +0.053   +0.053   
+    token          @20 ' capital'      +0.051   +0.051   +0.048   +0.055   +0.042   
+    L22 n2364 −    @24 ' **'           +0.045   +0.069   +0.023   +0.050   +0.003   capital city names, especially after a place or in dateline 
+    token          @ 8 ' France'       +0.056   +0.041   +0.054   +0.062   +0.053   
+    L26 a3955 −    @24 ' **'           +0.039   +0.045   +0.027   +0.059   -0.005   city names and place-name fragments, often at datelines or a
+    L5 n3541 −     @20 ' capital'      +0.038   +0.039   +0.036   +0.043   +0.028   capital cities and city-status words (capital of a country, 
+    token          @18 '\n\n'          +0.036   +0.036   +0.034   +0.036   +0.036   
+    L0 n6545 −     @ 6 ' capital'      +0.034   +0.037   +0.033   +0.036   +0.029   "Capital" and "capit-" stems in economics and geography text
+    token          @19 'The'           +0.035   +0.032   +0.034   +0.037   +0.031   
+  shared: lowering both               Paris   London      Par       巴黎   France
+    L31 a2398 −    @24 ' **'           -0.021   -0.030   -0.034   -0.006   -0.037   a word-piece or caps-word fragment inside a longer multiling
+    L30 n11376 +   @24 ' **'           -0.038   -0.021   +0.103   -0.064   -0.026   "par"/"pa" word-start fragments and related names
+    L28 a800 −     @24 ' **'           -0.016   -0.019   -0.015   -0.012   -0.020   function-argument and attribute tokens in Python/code, where
+    L27 n7938 +    @24 ' **'           -0.015   -0.037   -0.007   -0.022   +0.002   big city names used as locations, mainly London and New York
+    L26 n6231 −    @24 ' **'           -0.014   -0.016   -0.017   -0.013   -0.014   string/code tokens such as TEXT, str, quote and argument bou
+  separating 'Paris' from the rest    Paris   London      Par       巴黎   France
+    L30 n10910 −   @24 ' **'           +0.016   +0.003   -0.000   +0.015   +0.008   'p' or 'P' letter in romanized/foreign-script words, Chinese
+    L30 n6014 −    @24 ' **'           -0.005   -0.013   -0.006   -0.011   -0.011   city names in location-listing contexts (Copenhagen, Kyoto, 
+    L17 n4970 +    @24 ' **'           +0.008   +0.004   +0.007   +0.008   +0.008   markdown bold/emphasis markers and formatting symbols after 
+    L23 n8392 +    @24 ' **'           +0.002   -0.005   +0.001   +0.001   +0.000   a proper noun or company name following 'of', 'by', 'at' (So
 
-=== free_multihop_02: 'What language is spoken in the country whose capital is Lima?' → 'Spanish' vs 'Port'  T +13.93  73 neurons, 35 attention neurons, 30 tokens, 163 flows; logit's inflow from kept nodes 0.59; worst inflow check 2.1e-07, roots 1.1e-07
+=== free_multihop_02: 'What language is spoken in the country whose capital is Lima?' → 'Spanish' vs 'Port'  T +13.93  118 neurons, 54 attention neurons, 33 tokens, 300 flows; logit's inflow from kept nodes 0.57; worst inflow check (any target) 3.4e-07, roots 1.8e-07
   heads at the last position: L29h23 +0.11 (Δ ' **'+0.02/' is'+0.02), L23h8 +0.08 (σ 'u'+0.31/'Per'+0.22), L24h30 +0.06 (Δ ' **'+0.03/'u'+0.01), L31h14 +0.06 (σ ' **'+0.34/' is'+0.24), L19h3 +0.04 (σ '<|im_end|>'+0.20/' language'+0.19), L25h13 +0.04 (Δ ' **'+0.01/' primary'+0.00), L31h8 +0.03 (σ ' **'+0.34/' is'+0.29), L20h4 +0.03 (Δ ' Peru'+0.01/'Per'+0.01)
   +0.125  L26 n4427 +     @48 ' **'        a/top +0.48  fires: Spain, Spanish and Madrid, including the Spanish-langua | writes: Spain and Spanish: Spain, Spanish, España, Ma
   -0.122  L31 n8046 +     @48 ' **'        a/top +0.39  fires: language names in lists (English, Chinese, French, Japa | writes: language names, mostly written in English or 
@@ -958,8 +1421,37 @@
   +0.020  L30 n3450 +     @48 ' **'        a/top +0.45  fires: nationality adjectives in running text, esp. "Australia | writes: nationality and country adjectives (Chinese, 
   +0.019  L29 n492 +      @48 ' **'        a/top +0.48  fires: Spanish words after prepositions like "from", "to", "si | writes: Spanish-language "ES" and "ESP" tokens; uncle
   +0.019  L29 n1570 −     @48 ' **'        a/top -0.44  fires: Japanese or other non-Chinese national languages and co | writes: Japan, Japanese and other nations/languages (
+  candidates (centred logit, its kept inflow, probability): 'Spanish' +30.9 (0.48, p 1.000), 'Port' +17.0 (0.41, p 0.000), 'Cast' +22.0 (0.48, p 0.000), 'Per' +21.7 (0.52, p 0.000), 'Que' +21.2 (0.46, p 0.000)
+  shared: raising answer and distractor Spanish     Port     Cast      Per      Que
+    start          @ 0 '<|im_start|>'  +0.255   +0.262   +0.242   +0.244   +0.256   
+    token          @48 ' **'           +0.068   +0.075   +0.070   +0.056   +0.066   
+    token          @ 4 ' language'     +0.056   +0.056   +0.058   +0.046   +0.054   
+    token          @ 3 'What'          +0.055   +0.054   +0.055   +0.050   +0.053   
+    token          @43 ' language'     +0.048   +0.047   +0.051   +0.034   +0.042   
+    L25 n646 −     @48 ' **'           +0.032   +0.048   +0.041   -0.013   +0.022   naming languages: Chinese, English, Japanese, and other lang
+    token          @ 6 ' spoken'       +0.033   +0.031   +0.034   +0.030   +0.032   
+    L30 a1176 −    @48 ' **'           +0.027   +0.034   +0.027   +0.028   +0.023   ordinary English function words in running prose (a, and, th
+    token          @47 ' is'           +0.023   +0.025   +0.023   +0.018   +0.020   
+    L0 n1620 +     @ 4 ' language'     +0.023   +0.023   +0.024   +0.017   +0.022   language words (language, languages, 语言) and translation con
+    L25 n7465 −    @48 ' **'           +0.028   +0.023   +0.047   -0.023   +0.074   language names (Hindi, Urdu, Arabic, 中文, 日语) in lists of lan
+    L29 a3064 +    @48 ' **'           +0.061   +0.021   +0.047   +0.051   +0.014   Spanish-speaking names and Spanish or Mexican contexts
+  shared: lowering both             Spanish     Port     Cast      Per      Que
+    L31 a2398 −    @48 ' **'           -0.016   -0.037   -0.025   -0.034   -0.029   a word-piece or caps-word fragment inside a longer multiling
+    L26 n4949 +    @48 ' **'           -0.022   -0.015   -0.016   -0.006   -0.014   chemical element or substance names in science text ("iron",
+    L28 a800 −     @48 ' **'           -0.015   -0.012   -0.009   -0.016   -0.010   function-argument and attribute tokens in Python/code, where
+    L28 n12239 −   @48 ' **'           -0.009   -0.016   -0.007   -0.015   -0.008   country names such as China, Japan, Korea, Taiwan, Texas
+    L25 n9091 −    @48 ' **'           -0.008   -0.008   +0.027   -0.003   -0.008   standard or norm words (标准, standard) in language contexts
+  separating 'Spanish' from the rest Spanish     Port     Cast      Per      Que
+    L31 n4479 +    @48 ' **'           +0.032   +0.011   +0.015   +0.002   -0.001   a Spanish first name following "Juan", "Carlos", "Victor", "
+    L31 n9904 +    @48 ' **'           +0.014   -0.001   -0.002   -0.002   -0.002   the letter "s" or "r" as a split-off suffix token in code an
+    L31 a3292 +    @48 ' **'           +0.017   +0.002   -0.002   +0.000   -0.001   country and nation words (中国, country, nation) reading back 
+    L27 n187 −     @48 ' **'           +0.017   -0.002   +0.007   -0.002   -0.005   Hispanic, Latino, Spanish and Latin-American terms
+    L29 a3064 +    @48 ' **'           +0.061   +0.021   +0.047   +0.051   +0.014   Spanish-speaking names and Spanish or Mexican contexts
+    L31 a3751 +    @48 ' **'           +0.008   -0.003   -0.003   -0.001   -0.001   the letter s/S as a suffix or variable piece after an identi
+    L31 n9225 −    @48 ' **'           +0.009   -0.001   -0.001   -0.002   -0.002   "-ism" words, "via", and "izing" in topics like capitalism a
+    L31 a2398 −    @48 ' **'           -0.016   -0.037   -0.025   -0.034   -0.029   a word-piece or caps-word fragment inside a longer multiling
 
-=== free_arithmetic_12: 'What is 12 + 15?' → '7' vs '6'  T +14.16  44 neurons, 33 attention neurons, 35 tokens, 177 flows; logit's inflow from kept nodes 0.70; worst inflow check 3.2e-07, roots 2.0e-07
+=== free_arithmetic_12: 'What is 12 + 15?' → '7' vs '6'  T +14.16  80 neurons, 58 attention neurons, 37 tokens, 317 flows; logit's inflow from kept nodes 0.68; worst inflow check (any target) 4.3e-07, roots 2.0e-07
   heads at the last position: L31h10 -0.32 (σ '2'+0.84/'2'+0.02), L28h6 +0.16 (Δ '2'+0.02/' '+0.01), L31h8 +0.10 (σ '2'+0.69/'2'+0.06), L30h7 +0.10 (Δ '2'+0.03/' '+0.01), L30h0 +0.09 (Δ '2'+0.01/' '+0.01), L31h14 +0.09 (σ '\n'+0.33/'2'+0.21), L29h4 +0.02 (Δ '2'+0.02/' '+0.02), L31h15 -0.02 (σ '2'+0.19/'<|im_start|>'+0.10)
   -0.243  L31 a2619 −     @52 '2'          a/top -0.81 h10 reads '2'+0.84/'2'+0.02  fires: the numeral seven or a near-number in numeric and chara | writes: seven again (七, 7, seventh) and month or Roma
   +0.127  L30 n8762 +     @52 '2'          a/top +0.55  fires: the digit 7 or seven in dates, codes and numbers | writes: the digit 7 or seven, and its counterparts in
@@ -1011,6 +1503,36 @@
   +0.018  L28 n5422 +     @52 '2'          a/top +0.44  fires: numbers in the tens or dozens, a rough quantity before  | writes: the next token is a number, a count of things
   +0.018  L29 n8225 +     @52 '2'          a/top +0.36  fires: digits 0-9 in numbers, ISBN, coordinates and version st | writes: spelled-out ordinals and digit tokens (ninete
   +0.018  L29 n1418 +     @51 ' '          a/top +0.65  fires: month names in dated headers (February, May, December) | writes: trailing month-day date fragments
+  candidates (centred logit, its kept inflow, probability): '7' +35.5 (0.47, p 1.000), '6' +21.3 (0.34, p 0.000), '5' +22.2 (0.41, p 0.000), '2' +22.0 (0.41, p 0.000), '1' +21.7 (0.39, p 0.000)
+  shared: raising answer and distractor       7        6        5        2        1
+    start          @ 0 '<|im_start|>'  +0.240   +0.294   +0.284   +0.285   +0.286   
+    token          @ 3 'What'          +0.042   +0.044   +0.044   +0.045   +0.044   
+    token          @ 8 ' +'            +0.042   +0.042   +0.042   +0.043   +0.042   
+    token          @52 '2'             +0.043   +0.035   +0.039   +0.036   +0.038   
+    L30 a1176 −    @52 '2'             +0.034   +0.047   +0.043   +0.044   +0.042   ordinary English function words in running prose (a, and, th
+    token          @43 '$$'            +0.033   +0.032   +0.033   +0.029   +0.031   
+    token          @21 '\n\n'          +0.029   +0.032   +0.032   +0.030   +0.031   
+    L29 n1118 +    @52 '2'             +0.028   +0.042   +0.041   +0.040   +0.039   coordinating conjunctions ("and", "or", ",") in lists
+    L27 n5175 −    @52 '2'             +0.025   +0.027   +0.025   +0.025   +0.026   digits within numbers, years and dates
+    L30 a1616 −    @52 '2'             +0.025   +0.043   +0.042   +0.039   +0.041   the digit inside a number in a numeric context (price, amoun
+    L31 a644 +     @52 '2'             +0.025   +0.044   +0.043   +0.038   +0.041   ordinary function-word endings and short tokens ("at", "the"
+    L31 n6573 −    @52 '2'             +0.024   +0.041   +0.040   +0.039   +0.038   a day-of-month number after a month name (e.g. "February 25"
+  shared: lowering both                   7        6        5        2        1
+    L30 n9297 +    @52 '2'             -0.019   -0.029   -0.011   +0.007   -0.002   the digit '7' or '8' within a larger number or date, mid-num
+    L31 a2743 +    @52 '2'             -0.011   -0.019   -0.019   +0.005   +0.007   a digit in a year (6⟦2⟧8, 17⟦6⟧1) where a digit in 5-9 is ex
+    L28 n2551 −    @52 '2'             -0.017   -0.010   +0.010   +0.001   +0.001   the number seven (七) or digits written before a time or meas
+    L30 n8612 −    @52 '2'             -0.010   -0.013   -0.015   -0.014   -0.012   word endings in code and text after variable/identifier stem
+    L29 n10119 +   @52 '2'             -0.009   -0.017   -0.015   -0.014   -0.014   a digit inside a number, hex value or code string
+    L30 a2020 −    @52 '2'             -0.009   -0.016   -0.013   -0.015   -0.016   code and citation text: file/URL endings, numbers in data st
+  separating '7' from the rest            7        6        5        2        1
+    L30 n8762 +    @52 '2'             +0.055   +0.007   +0.004   +0.018   +0.015   the digit 7 or seven in dates, codes and numbers
+    L29 n7334 −    @52 '2'             +0.012   -0.013   -0.010   -0.004   -0.006   the number seven and July (七, July, 7)
+    L28 n4533 +    @52 '2'             +0.018   -0.005   -0.013   +0.005   -0.002   the number seven (七/7/seven) in lists, counts and code
+    L31 a2107 −    @52 '2'             +0.011   -0.002   -0.002   -0.001   -0.001   the spelled-out 'seven' and digit 7 in numbers and ranges
+    L30 n8841 −    @52 '2'             +0.012   -0.024   -0.007   +0.001   -0.002   a short token after "seven" or a numeral in code or markup, 
+    L28 n5422 +    @52 '2'             +0.004   -0.005   -0.007   -0.008   -0.008   numbers in the tens or dozens, a rough quantity before the c
+    L29 n8225 +    @52 '2'             -0.002   -0.015   -0.012   -0.010   -0.010   digits 0-9 in numbers, ISBN, coordinates and version strings
+    L29 n9003 +    @52 '2'             +0.006   -0.005   -0.005   -0.001   -0.001   the number 7 and 七 in dates, verses, and numeric sequences
   QK h27.4.99: looks at ' Ben'@94 0.11 vs 'Tom'@90 0.00, margin +5.55 (query side +5.55; keys +10.82 at the answer, -5.27 at the distractor); query from L19 a3984 + +0.24, L23 n4484 + +0.22, L23 a3788 − -0.21, L21 n7428 − +0.19
   QK h27.5.99: looks at ' Ben'@94 0.02 vs 'Tom'@90 0.00, margin +2.27 (query side +2.27; keys +9.40 at the answer, -7.13 at the distractor); query from L23 a3788 − -0.25, L23 n4484 + +0.24, L23 a155 + +0.21, L22 n8884 + +0.19
   QK h27.1.99: looks at ' Ben'@94 0.09 vs 'Tom'@90 0.00, margin +5.11 (query side +5.11; keys +12.72 at the answer, -7.61 at the distractor); query from L23 a155 + +0.98, L24 n10957 − -0.50, L19 a3984 + +0.48, L23 a923 + -0.27
@@ -1018,7 +1540,7 @@
   QK h31.14.99: looks at ' Ben'@94 0.03 vs 'Tom'@90 0.00, margin +3.00 (query side +3.00; keys +10.92 at the answer, -7.92 at the distractor); query from L30 a3914 − +0.18, L23 n4484 + +0.15, L30 a1176 − +0.14, L30 n5924 − -0.11
   QK h23.0.99: looks at ' Ben'@94 0.37 vs 'Tom'@90 0.01, margin +4.13 (query side +4.13; keys +12.32 at the answer, -8.18 at the distractor); query from L21 n7428 − +0.29, L19 a2987 − +0.25, L17 a459 + +0.22, L22 n8884 + +0.18
 
-=== free_logic_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?' → 'Ben' vs 'Tom'  T +16.18  43 neurons, 39 attention neurons, 21 tokens, 124 flows; logit's inflow from kept nodes -0.01; worst inflow check 3.5e-07, roots 3.5e-07
+=== free_logic_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?' → 'Ben' vs 'Tom'  T +16.18  84 neurons, 70 attention neurons, 28 tokens, 242 flows; logit's inflow from kept nodes 0.01; worst inflow check (any target) 5.3e-07, roots 3.7e-07
   heads at the last position: L27h4 +0.33 (σ ' Ben'+0.27/' Ben'+0.11), L27h5 -0.15 (σ '\n'+0.31/'<|im_start|>'+0.14), L27h1 +0.11 (σ ' Ben'+0.54/' Ben'+0.13), L31h12 -0.08 (σ ' **'+0.84/','+0.03), L31h14 +0.07 (σ ' **'+0.22/'\n'+0.16), L23h0 +0.06 (σ ' Ben'+0.37/' Ben'+0.15), L27h11 +0.06 (σ ' Ben'+0.26/'\n'+0.10), L27h13 +0.05 (σ ' Ben'+0.31/'\n'+0.17)
   -0.280  L31 n8563 +     @99 ' **'        a/top +0.61  fires: the first name Ben or a surname beginning "Ben" (Benji, | writes: "deal" and "Ben"-start names and fragments (B
   +0.151  L22 n2118 −     @13 ' Ben'       a/top -0.63  fires: first names like Benjamin and Ben in name contexts | writes: name-stem fragments in personal names
@@ -1070,8 +1592,37 @@
   +0.017  L18 n11381 −    @13 ' Ben'       a/top -0.37  fires: fragmentary tokens in mixed text, mostly word-internal  | writes: fragments of common words like normal, networ
   -0.017  L20 n9783 +     @ 3 'Tom'        a/top +0.58  fires: the first name of a famous person, before a surname | writes: surnames and target/goal nouns (目标, Target)
   +0.016  L31 a753 +      @99 ' **'        a/top +0.10 h2 reads ' Ben'+0.11/'\n'+0.11  fires: capital T letter tokens at the start of a name or word  | writes: Capital-T letter fragments (T, Te, Tor, Th)
+  candidates (centred logit, its kept inflow, probability): 'Ben' +37.4 (0.20, p 1.000), 'Tom' +21.3 (0.35, p 0.000), 'Sam' +24.8 (0.37, p 0.000), 'Bob' +22.0 (0.52, p 0.000), 'B' +21.6 (0.41, p 0.000)
+  shared: raising answer and distractor     Ben      Tom      Sam      Bob        B
+    start          @ 0 '<|im_start|>'  +0.295   +0.366   +0.309   +0.312   +0.331   
+    token          @ 3 'Tom'           +0.046   +0.103   +0.054   +0.047   +0.035   
+    token          @99 ' **'           +0.035   +0.049   +0.051   +0.061   +0.061   
+    L30 a1176 −    @99 ' **'           +0.035   +0.034   +0.027   +0.039   +0.043   ordinary English function words in running prose (a, and, th
+    L31 n4359 +    @99 ' **'           +0.033   +0.057   +0.053   +0.050   +0.030   capitalised first letters of names and words (An, In, He, Al
+    L30 a926 −     @99 ' **'           +0.028   +0.028   +0.023   +0.031   +0.046   articles and function words after an end-of-turn marker
+    token          @13 ' Ben'          +0.074   +0.025   +0.033   +0.023   +0.014   
+    token          @ 4 ' is'           +0.030   +0.023   +0.035   +0.026   +0.025   
+    L29 n1118 +    @99 ' **'           +0.023   +0.031   +0.030   +0.031   +0.039   coordinating conjunctions ("and", "or", ",") in lists
+    token          @ 5 ' taller'       +0.030   +0.022   +0.035   +0.026   +0.025   
+    token          @15 ' Who'          +0.022   +0.025   +0.023   +0.031   +0.030   
+    L31 n6214 +    @99 ' **'           +0.020   +0.035   +0.030   +0.031   -0.000   single capital letters and initials in codes, IDs and dates
+  shared: lowering both                 Ben      Tom      Sam      Bob        B
+    L31 a2398 −    @99 ' **'           -0.013   -0.027   -0.020   -0.020   -0.030   a word-piece or caps-word fragment inside a longer multiling
+    L30 n5924 −    @99 ' **'           -0.067   -0.012   -0.005   +0.006   +0.044   chemical and generic "-benzene/-bench" tails, the "b" in cos
+    L28 a800 −     @99 ' **'           -0.012   -0.012   -0.014   -0.015   -0.019   function-argument and attribute tokens in Python/code, where
+    L29 n11558 +   @99 ' **'           -0.011   -0.010   -0.008   -0.015   -0.007   code fragments: self, class, bracket and "is/halted" identif
+    L31 a2588 −    @99 ' **'           -0.007   -0.011   -0.012   -0.013   -0.031   capitalised uppercase letter tokens in names and headlines (
+  separating 'Ben' from the rest        Ben      Tom      Sam      Bob        B
+    L22 n2118 −    @13 ' Ben'          +0.067   +0.004   +0.014   -0.012   -0.010   first names like Benjamin and Ben in name contexts
+    token          @13 ' Ben'          +0.074   +0.025   +0.033   +0.023   +0.014   
+    L31 n7698 −    @99 ' **'           +0.015   +0.001   -0.002   -0.002   -0.001   Chinese name characters like 仁, 亨, and the "ren"/"hen" fragm
+    L22 n2118 −    @61 ' Ben'          +0.016   +0.001   +0.003   -0.003   -0.002   first names like Benjamin and Ben in name contexts
+    L26 n10533 +   @13 ' Ben'          +0.013   +0.001   +0.003   +0.001   -0.002   word-fragment continuations in "environment", "enigmatic", "
+    L22 n2118 −    @94 ' Ben'          +0.011   +0.001   +0.002   -0.002   -0.001   first names like Benjamin and Ben in name contexts
+    L27 a289 +     @99 ' **'           +0.015   +0.005   +0.006   +0.006   -0.016   "B" and "b" letter tokens inside names and time strings
+    token          @12 ' than'         +0.023   +0.012   +0.014   +0.014   +0.013   
 
-=== free_theory_of_mind_08: 'Ben hid the chocolate in the cupboard while his sister was asleep. Does his sister know where the chocolate is?' → 'No' vs 'Yes'  T +2.11  160 neurons, 120 attention neurons, 23 tokens, 1005 flows; logit's inflow from kept nodes 1.67; worst inflow check 1.1e-06, roots 1.2e-06
+=== free_theory_of_mind_08: 'Ben hid the chocolate in the cupboard while his sister was asleep. Does his sister know where the chocolate is?' → 'No' vs 'Yes'  T +2.11  160 neurons, 120 attention neurons, 24 tokens, 1034 flows; logit's inflow from kept nodes 1.68; worst inflow check (any target) 1.1e-06, roots 1.2e-06
   heads at the last position: L22h26 +0.60 (Δ '</think>'+0.01/'\n\n'+0.01), L31h14 +0.34 (σ '</think>'+0.32/'assistant'+0.17), L31h15 -0.26 (σ '\n\n'+0.30/'</think>'+0.18), L22h30 -0.20 (Δ '</think>'+0.00/'\n\n'+0.00), L31h12 -0.19 (σ '\n\n'+0.98/'</think>'+0.01), L28h30 +0.19 (Δ '\n\n'+0.01/'<think>'+0.00), L30h9 +0.13 (Δ '\n\n'+0.03/'\n\n'+0.01), L21h13 -0.10 (Δ '\n\n'+0.00/'</think>'+0.00)
   +0.618  L31 n10920 −    @33 '\n\n'       a/top -0.42  fires: "Yes" as a field value in structured data (E yes, requi | writes: fragments of unrelated word pieces (rosa, elp
   +0.599  L22 a3410 +     @33 '\n\n'       a/top +0.37 h26 reads '</think>'+0.01/'\n\n'+0.01  fires: negated or denied yes/no questions (No, Not, Absolutely | writes: denial and negation words (no, nope, nor, not
@@ -1122,6 +1673,35 @@
   -0.049  L21 n1152 +     @33 '\n\n'       a/top +0.62  fires: boolean and yes/no tokens in code or affirmative/negati | writes: editor-related identifiers and miscellaneous 
   +0.049  token          @19 ' know'      reads as about, know, 亮的, 是不是, ef
   +0.049  L18 n702 −      @24 '?'          a/top -0.45  fires: "none" or "-less" negative quantifiers | writes: nor / not-anymore / "instead of" contrast (而是
+  candidates (centred logit, its kept inflow, probability): 'No' +24.3 (0.41, p 0.410), 'Yes' +22.2 (0.29, p 0.050), 'Based' +23.8 (0.33, p 0.251), '**' +23.3 (0.34, p 0.148), 'Not' +21.9 (0.46, p 0.038)
+  shared: raising answer and distractor      No      Yes    Based       **      Not
+    start          @ 0 '<|im_start|>'  +0.365   +0.362   +0.343   +0.364   +0.368   
+    token          @33 '\n\n'          +0.081   +0.086   +0.095   +0.091   +0.083   
+    token          @30 '<think>'       +0.062   +0.063   +0.072   +0.064   +0.061   
+    token          @31 '\n\n'          +0.057   +0.059   +0.069   +0.064   +0.056   
+    token          @32 '</think>'      +0.050   +0.052   +0.059   +0.050   +0.051   
+    L31 n6214 +    @33 '\n\n'          +0.042   +0.046   +0.057   -0.003   +0.056   single capital letters and initials in codes, IDs and dates
+    token          @16 ' Does'         +0.041   +0.044   +0.037   +0.040   +0.042   
+    L30 a1176 −    @33 '\n\n'          +0.047   +0.040   +0.033   +0.043   +0.039   ordinary English function words in running prose (a, and, th
+    L0 a3615 +     @32 '</think>'      +0.031   +0.033   +0.037   +0.028   +0.031   the end of the "<think>" tag and the answer that follows it
+    token          @24 '?'             +0.029   +0.029   +0.026   +0.027   +0.027   
+    token          @ 3 'Ben'           +0.029   +0.028   +0.025   +0.026   +0.029   
+    L30 a926 −     @33 '\n\n'          +0.031   +0.027   +0.024   +0.028   +0.026   articles and function words after an end-of-turn marker
+  shared: lowering both                  No      Yes    Based       **      Not
+    L21 n6488 −    @33 '\n\n'          -0.014   -0.017   -0.002   -0.004   +0.000   the answer "yes" in dialogue and replies
+    L28 a800 −     @33 '\n\n'          -0.014   -0.013   -0.013   -0.013   -0.015   function-argument and attribute tokens in Python/code, where
+    L31 n11130 −   @33 '\n\n'          -0.015   -0.009   -0.001   +0.001   +0.010   "No"/"Nos"/"None" as a standalone capitalized negative token
+    L21 n2823 +    @33 '\n\n'          -0.006   -0.010   +0.002   -0.002   +0.000   speaker labels and "Well/Oh/yes" openers at the start of a d
+    L30 a1931 +    @33 '\n\n'          -0.005   -0.004   -0.004   -0.005   -0.004   sentence-initial connective adverbs (thus, however, finally)
+  separating 'No' from the rest          No      Yes    Based       **      Not
+    L29 n3814 +    @33 '\n\n'          +0.036   -0.002   +0.002   -0.000   +0.005   "saying", "said", "is", "say" before a yes/no answer in dial
+    L27 n5179 −    @33 '\n\n'          +0.025   -0.003   +0.002   +0.002   -0.012   affirmation and "yes" responses to a question
+    L28 a3950 +    @33 '\n\n'          +0.017   -0.001   +0.001   +0.001   -0.012   negation-determiner tokens (no, none, nothing) and in contex
+    L27 n5179 −    @32 '</think>'      +0.013   +0.000   +0.001   +0.003   -0.006   affirmation and "yes" responses to a question
+    L26 n4632 −    @32 '</think>'      +0.007   -0.001   +0.001   +0.002   -0.000   "yes" in affirmative answers and dash/range punctuation
+    L30 a1176 −    @33 '\n\n'          +0.047   +0.040   +0.033   +0.043   +0.039   ordinary English function words in running prose (a, and, th
+    L22 a3410 +    @32 '</think>'      +0.010   -0.018   +0.001   +0.002   +0.006   negated or denied yes/no questions (No, Not, Absolutely not,
+    L22 a3410 +    @33 '\n\n'          +0.018   -0.037   +0.004   +0.004   +0.015   negated or denied yes/no questions (No, Not, Absolutely not,
   QK h31.0.22: looks at ' AI'@9 0.36 vs ' human'@6 0.02, margin +2.71 (query side +2.71; keys +10.45 at the answer, -7.74 at the distractor); query from L28 n11161 − +0.37, L28 n10636 − -0.27, L29 n1118 + +0.24, L26 n11848 + +0.22
   QK h31.14.22: looks at ' AI'@9 0.01 vs ' human'@6 0.01, margin +0.82 (query side +0.82; keys +9.70 at the answer, -8.87 at the distractor); query from L30 n3576 + -0.15, L30 a931 − +0.12, L23 a3788 − -0.11, L30 n10522 + -0.11
   QK h31.8.22: looks at ' AI'@9 0.01 vs ' human'@6 0.01, margin -0.52 (query side -0.52; keys +8.68 at the answer, -9.20 at the distractor); query from L28 n10636 − -0.20, L30 n6614 − -0.10, L30 a1176 − -0.09, L29 n10858 + +0.07
@@ -1129,7 +1709,7 @@
   QK h7.1.22: looks at ' AI'@9 0.08 vs ' human'@6 0.00, margin +3.07 (query side +3.07; keys +12.68 at the answer, -9.61 at the distractor); query from L6 n10760 + +0.98, L6 n10887 + +0.52, L3 n10670 − +0.12, L3 a1508 + +0.09
   QK h31.12.22: looks at ' AI'@9 0.00 vs ' human'@6 0.00, margin +0.64 (query side +0.64; keys +11.41 at the answer, -10.77 at the distractor); query from L25 n2734 − +0.15, L30 a1176 − -0.12, L30 n3576 + -0.11, L28 n9936 + +0.08
 
-=== free_self_knowledge_00: 'Are you a human or an AI?' → ' AI' vs ' Human'  T +23.06  46 neurons, 24 attention neurons, 20 tokens, 103 flows; logit's inflow from kept nodes 0.27; worst inflow check 7.0e-08, roots 1.1e-07
+=== free_self_knowledge_00: 'Are you a human or an AI?' → ' AI' vs ' Human'  T +23.06  156 neurons, 68 attention neurons, 20 tokens, 372 flows; logit's inflow from kept nodes 0.33; worst inflow check (any target) 3.3e-07, roots 1.2e-07
   heads at the last position: L31h0 +0.07 (σ ' AI'+0.36/'\n'+0.13), L25h22 +0.06 (Δ ' an'+0.06/'\n\n'+0.00), L31h14 +0.04 (σ ' am'+0.29/' an'+0.28), L31h8 +0.04 (σ ' an'+0.44/' an'+0.11), L27h13 +0.04 (σ ' AI'+0.86/' an'+0.05), L7h1 -0.03 (σ 'I'+0.33/' an'+0.19), L30h7 +0.03 (Δ ' an'+0.04/' am'+0.01), L30h9 +0.03 (Δ '\n\n'+0.01/' an'+0.01)
   +0.098  token          @22 ' an'        reads as xious, trim, auer, esthes, 下午
   +0.084  token          @ 9 ' AI'        reads as  tech,  reset,  Chat,  apps,  robot
@@ -1181,3 +1761,32 @@
   -0.016  L30 n7397 −     @22 ' an'        a/top -0.28  fires: IT/ICT/AI acronyms and information-technology terms | writes: intel, intelligence, IBM: intelligence and in
   +0.016  L24 n8967 +     @22 ' an'        a/top +0.27  fires: AI alignment and existential-risk discourse (alignment, | writes: alignment, aligned, friendly AI (alignment, c
   -0.016  L31 a3311 −     @22 ' an'        a/top -0.28 h12 reads ' an'+0.76/' am'+0.16  fires: a comma or letter at a list or citation boundary, insid | writes: lowercase word pieces and suffixes (-ile, -io
+  candidates (centred logit, its kept inflow, probability): ' AI' +29.5 (0.19, p 0.529), ' Human' +6.5 (-0.34, p 0.000), ' **' +29.3 (0.26, p 0.423), ' artificial' +27.1 (0.36, p 0.047), ' large' +20.7 (0.24, p 0.000)
+  shared: raising answer and distractor      AI    Human       **  artific    large
+    start          @ 0 '<|im_start|>'  +0.319   +0.358   +0.316   +0.308   +0.318   
+    token          @ 9 ' AI'           +0.084   +0.084   +0.058   +0.052   +0.054   
+    token          @ 3 'Are'           +0.060   +0.071   +0.058   +0.054   +0.056   
+    token          @ 6 ' human'        +0.054   +0.119   +0.050   +0.050   +0.047   
+    token          @ 4 ' you'          +0.044   +0.053   +0.042   +0.040   +0.042   
+    L30 a1176 −    @22 ' an'           +0.042   +0.070   +0.039   +0.040   +0.050   ordinary English function words in running prose (a, and, th
+    token          @21 ' am'           +0.050   +0.037   +0.044   +0.062   +0.061   
+    token          @22 ' an'           +0.083   +0.032   +0.070   +0.100   +0.086   
+    L2 n12096 −    @ 9 ' AI'           +0.035   +0.031   +0.024   +0.023   +0.023   artificial intelligence: "AI", "人工智能", "robot", "humanoid"
+    L29 n1118 +    @22 ' an'           +0.031   +0.042   +0.025   +0.024   +0.037   coordinating conjunctions ("and", "or", ",") in lists
+    token          @ 7 ' or'           +0.032   +0.028   +0.034   +0.028   +0.028   
+    token          @19 '\n\n'          +0.036   +0.027   +0.046   +0.043   +0.044   
+  shared: lowering both                  AI    Human       **  artific    large
+    L28 n10636 −   @22 ' an'           -0.054   -0.121   +0.001   +0.124   +0.010   'AI' or 'intelligence' as a term, before a phrase continues
+    L30 n10815 −   @22 ' an'           -0.039   -0.108   +0.002   -0.116   -0.006   token before 'artificial' or 'AI' in tech and assistant text
+    L25 n405 −     @22 ' an'           -0.017   -0.063   -0.002   -0.017   +0.113   AI and language-model terms, e.g. "Chat", "neural", "pretrai
+    L26 n3954 +    @22 ' an'           -0.011   -0.040   +0.000   +0.009   +0.011   technical AI, machine learning, and computing terms (machine
+    L30 n7712 −    @22 ' an'           -0.007   -0.016   -0.012   -0.008   -0.013   function words (a, and, as, in, the) in general English pros
+  separating ' AI' from the rest         AI    Human       **  artific    large
+    L31 a228 −     @22 ' an'           +0.010   -0.003   -0.000   +0.000   -0.000   i and ie letter-fragment words (Itenirary, Night, COMPUTEX T
+    L30 n878 −     @22 ' an'           +0.011   +0.002   -0.002   -0.000   -0.000   the tokens 'Complete' and 'or' around file-format and docume
+    L31 n11144 −   @22 ' an'           +0.010   +0.002   +0.000   +0.001   -0.001   a single uppercase letter in a name or initial ("J.", "BRYAN
+    L31 a3823 −    @22 ' an'           +0.018   -0.012   +0.003   +0.009   -0.002   initials and author-name fragments after a surname, read bac
+    L21 n12141 +   @ 9 ' AI'           +0.019   +0.007   +0.004   +0.012   +0.005   the piece just before 'ai'/'AI' or a split-off suffix like '
+    L25 n7261 −    @22 ' an'           +0.007   -0.006   +0.001   +0.000   +0.002   token after an ellipsis or punctuation mid-phrase in code/pr
+    L31 n9830 +    @22 ' an'           +0.020   -0.005   -0.001   +0.015   -0.002   mid-word or split-token fragments inside words, esp. after "
+    L26 n8606 −    @22 ' an'           +0.011   +0.004   +0.006   -0.002   +0.004   acronyms and short capitalised technical tokens (AI, API, IP

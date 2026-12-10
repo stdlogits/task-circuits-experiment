@@ -122,7 +122,17 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
 const vis = s => esc(s).replace(/\n/g, "↵").replace(/^ /, "·").replace(/ $/, "·");
 let DATA = [], cur = null, lens = "R", sel = null, follow = null;
 
-fetch("spines.json").then(r => r.json()).then(d => { DATA = d; pills(); pick(0); });
+(async () => {  // the data is large: show the bytes as they arrive
+  const r = await fetch("spines.json"), rd = r.body.getReader(), parts = [];
+  let n = 0;
+  for (;;) {
+    const {done, value} = await rd.read();
+    if (done) break;
+    parts.push(value); n += value.length;
+    $("#strip").innerHTML = `<span class="status">Loading the reads… ${(n / 1e6).toFixed(1)} MB</span>`;
+  }
+  DATA = JSON.parse(await new Blob(parts).text()); pills(); pick(0);
+})().catch(e => { $("#strip").innerHTML = `<span class="status">Couldn't load the reads: ${esc(e.message)}</span>`; });
 
 function pills() {
   $("#prompts").innerHTML = DATA.map((s, i) => `<button class="pill" data-i="${i}">${esc(s.key)}</button>`).join("");

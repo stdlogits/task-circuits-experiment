@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3.5-9B: the residual as spine</title>
+<meta name="claude:search" content="An interactive interpretability viewer of what Qwen3.5-9B's residual stream says at every layer and position, read through the R- and S-lens, with the neurons and attention neurons whose writes make each read rise or fall and what those units read.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
+<style>
+/* Ledger: paper, two washes, three inks, one accent (depth: violet at layer 0, cyan at the last layer). Flat, borderless. */
+:root {
+  --paper: #FFFFFF; --wash: #F4F5F7; --wash2: #EBEDF1;
+  --ink: #0E1117; --ink2: #464F61; --ink3: #636B7D;
+  --deep: #6A4FE0; --late: #0B87AD; --neg: #B4405A;
+  --display: "Wix Madefor Display", "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --type-title: 600 48px/1.05 var(--display); --type-heading: 600 28px/1.15 var(--display);
+  --type-lead: 500 18px/1.45 var(--text); --type-body: 400 16px/1.6 var(--text);
+  --type-small: 400 14px/1.5 var(--text); --type-control: 500 14px/1.3 var(--text); --type-meta: 500 12px/1.35 var(--text);
+  --type-head: 600 12px/1.35 var(--text);
+  --r-chip: 6px; --r-box: 12px; --r-pill: 999px;
+  --ease: cubic-bezier(.2, 0, 0, 1); --fast: 120ms;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #0B0D12; --wash: #151821; --wash2: #1D212B; --ink: #EEF1F7; --ink2: #AEB6C6; --ink3: #8A93A6;
+  --deep: #A08BFF; --late: #4FD8F5; --neg: #F07A94; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: var(--type-body); margin: 0; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-left, 0px)) 96px; display: grid; gap: 32px; }
+h1 { font: var(--type-title); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font: var(--type-heading); margin: 0; }
+h3 { font: var(--type-head); color: var(--ink3); margin: 0 0 6px; text-transform: none; }
+p { margin: 0; }
+.lead { font: var(--type-lead); color: var(--ink2); max-width: 75ch; }
+.small { font: var(--type-small); color: var(--ink2); max-width: 85ch; }
+.meta { font: var(--type-meta); color: var(--ink3); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.pill { font: var(--type-control); background: var(--wash); color: var(--ink2); border: 0; padding: 6px 12px;
+  border-radius: var(--r-pill); cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+button.pill:hover { background: var(--wash2); color: var(--ink); }
+button.pill[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.prompt { background: var(--wash); border-radius: var(--r-box); padding: 16px 20px; display: grid; gap: 4px; }
+.prompt b { font: 600 18px/1.4 var(--text); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
+@media (max-width: 1000px) { .main { grid-template-columns: 1fr; } }
+.strip { overflow: auto; max-height: 82vh; background: var(--wash); border-radius: var(--r-box); padding: 8px; }
+table.grid { border-collapse: separate; border-spacing: 2px; font: var(--type-meta); }
+table.grid td { padding: 0; }
+table.grid td.c { width: 74px; max-width: 74px; height: 22px; border-radius: 4px; cursor: pointer; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; padding: 0 4px; color: var(--ink); background: var(--paper); }
+table.grid td.c:hover { outline: 1.5px solid var(--ink3); }
+table.grid td.c.sel { outline: 2px solid var(--ink); }
+table.grid td.c.hit { box-shadow: inset 0 -3px 0 var(--late); }
+table.grid td.c.miss { opacity: .25; }
+table.grid th { font: var(--type-meta); color: var(--ink3); font-weight: 500; padding: 0 6px; text-align: right; position: sticky; left: 0;
+  background: var(--wash); }
+table.grid th.soft { color: var(--deep); }
+table.grid tfoot td { color: var(--ink2); text-align: left; padding: 4px 4px 0; writing-mode: vertical-rl; transform: rotate(180deg);
+  max-height: 110px; height: 110px; white-space: nowrap; overflow: hidden; }
+table.grid tfoot td.q { color: var(--ink); }
+.side { position: sticky; top: 16px; max-height: 92vh; overflow: auto; display: grid; gap: 18px; background: var(--wash);
+  border-radius: var(--r-box); padding: 16px; }
+.toks { display: flex; flex-wrap: wrap; gap: 4px; }
+.tok { font: var(--type-meta); background: var(--paper); border-radius: var(--r-chip); padding: 3px 7px; cursor: pointer; white-space: pre; }
+.tok:hover { background: var(--wash2); }
+.tok.on { background: var(--late); color: var(--paper); }
+.tok .v { color: var(--ink3); margin-left: 4px; }
+.tok.neg { color: var(--neg); }
+.ev { display: grid; gap: 4px; padding: 8px 0; }
+.ev + .ev { border-top: 1px solid var(--wash2); }
+.ev .top { display: flex; gap: 8px; align-items: baseline; }
+.ev .d { font: 600 14px/1.3 var(--text); }
+.ev .d.up { color: var(--late); } .ev .d.down { color: var(--neg); }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--wash2); }
+.bar span { display: block; height: 100%; }
+.units { display: flex; flex-wrap: wrap; gap: 4px; }
+.unit { font: var(--type-meta); background: var(--paper); border-radius: var(--r-chip); padding: 3px 7px; cursor: pointer; }
+.unit:hover { background: var(--wash2); }
+.unit small { color: var(--ink3); }
+.card { background: var(--paper); border-radius: var(--r-box); padding: 12px 14px; display: grid; gap: 8px; }
+.card .lab { font: var(--type-small); color: var(--ink2); }
+.kv { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; font: var(--type-meta); }
+.kv span:nth-child(odd) { color: var(--ink3); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 14px; font: var(--type-meta); color: var(--ink2); align-items: center; }
+.key i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.status { font: var(--type-meta); color: var(--ink3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:12px">
+    <h1>The residual as spine</h1>
+    <p class="lead">What Qwen3.5-9B's residual stream says at every layer and position, and which units make it say that.
+      Nothing here is traced from the answer: each cell is what the model holds there, whether or not the answer uses it.</p>
+    <p class="small">Each column is a token of the prompt, each row the residual leaving a layer (the embedding at the
+      bottom). A cell shows the read's top token: through the <b>R-lens</b>, what the residual would make the model say;
+      through the <b>S-lens</b>, which input token it looks as if were there. A cell's shade is how much the layer below
+      changed the read. Click a cell for its reads, what the layer's mixer and MLP wrote there, and the tokens that rose
+      or fell most, each split exactly into drift (what was already there, read again by the next lens and norm), the
+      mixer and the MLP, and the units that wrote most of it. Click a unit for what it fires on, what it reads, and
+      where its activation came from. Click a token to follow it: the cells whose top reads hold it are marked.</p>
+  </header>
+  <div class="row" id="prompts"></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="row">
+    <button class="pill" id="lensR" aria-pressed="true">R-lens: what it would say</button>
+    <button class="pill" id="lensS" aria-pressed="false">S-lens: what it looks like was there</button>
+    <span class="status" id="follow"></span>
+  </div>
+  <div class="main">
+    <div class="strip" id="strip"><span class="status">Loading…</span></div>
+    <aside class="side" id="side"><p class="meta">Click a cell.</p></aside>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const vis = s => esc(s).replace(/\n/g, "↵").replace(/^ /, "·").replace(/ $/, "·");
+let DATA = [], cur = null, lens = "R", sel = null, follow = null;
+
+fetch("spines.json").then(r => r.json()).then(d => { DATA = d; pills(); pick(0); });
+
+function pills() {
+  $("#prompts").innerHTML = DATA.map((s, i) => `<button class="pill" data-i="${i}">${esc(s.key)}</button>`).join("");
+  $("#prompts").onclick = e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); };
+}
+function pick(i) {
+  cur = DATA[i]; sel = null; follow = null;
+  document.querySelectorAll("#prompts button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  $("#prompt").innerHTML = `<b>${esc(cur.q)}</b><span class="meta">answer ${esc(cur.answer)} · ${cur.toks.length} tokens · ${cur.L} layers ·
+    checks: residual = sum of writes within ${cur.check.writes.toExponential(1)}, R events ${cur.check.R.toExponential(1)},
+    S events ${cur.check.S.toExponential(1)}, unit reads ${cur.check.reads.toExponential(1)}</span>`;
+  draw(); $("#side").innerHTML = `<p class="meta">Click a cell.</p>`;
+}
+$("#lensR").onclick = () => setLens("R");
+$("#lensS").onclick = () => setLens("S");
+function setLens(k) { lens = k; $("#lensR").setAttribute("aria-pressed", k === "R"); $("#lensS").setAttribute("aria-pressed", k === "S"); draw(); if (sel) side(...sel); }
+
+function change(i, p) {  // how much layer i − 1 changed the read at cut i
+  if (i === 0) return 0;
+  const c = cur.layers[i - 1][p];
+  return lens === "R" ? Math.min(1, (c.kl || 0) / 3) : Math.min(1, (c.shift || 0) / 0.6);
+}
+function topOf(i, p) { const r = cur.cuts[i][lens]; return r ? r[p][0] : null; }
+function hasTok(i, p, t) { const r = cur.cuts[i][lens]; return r && r[p].some(x => x[0] === t); }
+
+function draw() {
+  const P = cur.toks.length, L = cur.L;
+  let h = `<table class="grid"><tbody>`;
+  for (let i = L; i >= 0; i--) {
+    const soft = i > 0 && (i % 4 === 0);  // the cut leaving a softmax layer (L3, L7, …) is cut 4, 8, …
+    h += `<tr><th class="${soft ? "soft" : ""}">${i === 0 ? "emb" : "L" + (i - 1)}</th>`;
+    for (let p = 0; p < P; p++) {
+      const t = topOf(i, p);
+      if (!t) { h += `<td class="c" style="background:transparent"></td>`; continue; }
+      const a = change(i, p);
+      const bg = `color-mix(in oklch, var(--late) ${Math.round(a * 55)}%, var(--paper))`;
+      let cls = "c";
+      if (sel && sel[0] === i && sel[1] === p) cls += " sel";
+      if (follow) cls += hasTok(i, p, follow) ? " hit" : " miss";
+      h += `<td class="${cls}" data-i="${i}" data-p="${p}" style="background:${bg}" title="${esc(t[0])} ${t[1]}">${vis(t[0])}</td>`;
+    }
+    h += `</tr>`;
+  }
+  h += `</tbody><tfoot><tr><th></th>${cur.toks.map((t, p) => `<td class="${cur.roles[p] === "q" || cur.roles[p] === "last" ? "q" : ""}">${p} ${vis(t)}</td>`).join("")}</tr></tfoot></table>`;
+  $("#strip").innerHTML = h;
+  $("#strip").onclick = e => { const td = e.target.closest("td.c[data-i]"); if (td) { sel = [+td.dataset.i, +td.dataset.p]; draw(); side(...sel); } };
+  $("#follow").innerHTML = follow ? `following ${vis(follow)} · <a href="#" id="unfollow">clear</a>` : "";
+  if (follow) $("#unfollow").onclick = e => { e.preventDefault(); follow = null; draw(); };
+}
+
+function toks(list, cls = "", fol = true) {
+  return `<div class="toks">${list.map(([t, v]) => `<span class="tok ${cls} ${follow === t ? "on" : ""}" ${fol ? `data-t="${esc(t)}"` : ""}>${vis(t)}<span class="v">${v}</span></span>`).join("")}</div>`;
+}
+function side(i, p) {
+  const P = cur.toks.length;
+  let h = `<div><h2>${i === 0 ? "Embedding" : "Leaving L" + (i - 1)} · ${p} ${vis(cur.toks[p])}</h2>
+    <p class="meta">${cur.roles[p]}${i > 0 ? (lens === "R" ? ` · change (KL) ${cur.layers[i - 1][p].kl ?? "–"}` : ` · change ${cur.layers[i - 1][p].shift}`) : ""}</p></div>`;
+  const r = cur.cuts[i][lens];
+  if (r) h += `<div><h3>${lens}-read here</h3>${toks(r[p])}</div>`;
+  const rp = i > 0 ? cur.cuts[i - 1][lens] : null;
+  if (rp) h += `<div><h3>${lens}-read entering the layer</h3>${toks(rp[p])}</div>`;
+  if (i > 0) {
+    const c = cur.layers[i - 1][p], w = c["w" + lens];
+    for (const [part, name] of [["mix", (i - 1) % 4 === 3 ? "softmax attention" : "DeltaNet"], ["mlp", "MLP"]]) {
+      const up = w[part].filter(x => x[1] > 0), dn = w[part].filter(x => x[1] <= 0);
+      h += `<div><h3>What the ${name} wrote here, read alone</h3>${toks(up.slice(0, 5))}${dn.length ? toks(dn, "neg") : ""}</div>`;
+    }
+    const ev = c["ev" + lens];
+    if (ev.length) {
+      h += `<div><h3>What rose and fell</h3><div class="key"><span><i style="background:var(--ink3)"></i>drift</span><span><i style="background:var(--deep)"></i>mixer</span><span><i style="background:var(--late)"></i>MLP</span></div>`;
+      for (const e of ev) {
+        const tot = Math.abs(e.drift) + Math.abs(e.mix) + Math.abs(e.mlp) || 1;
+        const seg = (v, col) => `<span style="width:${(100 * Math.abs(v) / tot).toFixed(1)}%;background:${col};opacity:${v < 0 ? .45 : 1}"></span>`;
+        h += `<div class="ev"><div class="top"><span class="tok ${follow === e.t ? "on" : ""}" data-t="${esc(e.t)}">${vis(e.t)}</span>
+          <span class="d ${e.d > 0 ? "up" : "down"}">${e.d > 0 ? "+" : ""}${e.d.toFixed(2)}</span>
+          <span class="meta">now ${e.at} · drift ${e.drift.toFixed(2)} · mixer ${e.mix.toFixed(2)} · MLP ${e.mlp.toFixed(2)}</span></div>
+          <div class="bar">${seg(e.drift, "var(--ink3)")}${seg(e.mix, "var(--deep)")}${seg(e.mlp, "var(--late)")}</div>
+          <div class="units">${e.units.map(([u, v]) => unitChip(u, p, v)).join("")}</div></div>`;
+      }
+      h += `</div>`;
+    }
+  }
+  h += `<div id="card"></div>`;
+  $("#side").innerHTML = h;
+  bindSide();
+}
+function unitName(u) { const m = u.match(/^([an])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`; }
+function unitChip(u, p, v) {
+  const info = cur.units[u] || {};
+  const lab = (info.fires || "").slice(0, 38);
+  return `<span class="unit" data-u="${u}" data-p="${p}" title="${esc(info.fires || "")}">${unitName(u)} <small>${v > 0 ? "+" : ""}${v.toFixed(2)}${lab ? " · " + esc(lab) : ""}</small></span>`;
+}
+function bindSide() {
+  $("#side").onclick = e => {
+    const u = e.target.closest(".unit"); if (u) { card(u.dataset.u, +u.dataset.p); return; }
+    const t = e.target.closest(".tok[data-t]");
+    if (t) { follow = follow === t.dataset.t ? null : t.dataset.t; draw(); if (sel) side(...sel); }
+  };
+}
+function card(u, p) {
+  const info = cur.units[u] || {}, sp = cur.splits[`${u}@${p}`];
+  const reads = Object.entries(info).filter(([k, v]) => Array.isArray(v) && /read|write|value|gate/.test(k));
+  let h = `<div class="card"><b>${unitName(u)} at ${p} ${vis(cur.toks[p])}</b>`;
+  if (info.head !== undefined) h += `<span class="meta">head ${info.head}, channel ${info.channel}</span>`;
+  if (info.fires) h += `<div class="lab"><span class="meta">fires on</span> ${esc(info.fires)}</div>`;
+  if (info.writes) h += `<div class="lab"><span class="meta">writes</span> ${esc(info.writes)}</div>`;
+  if (reads.length) h += `<div class="kv">${reads.map(([k, v]) => `<span>${esc(k.replace(/_z$/, ""))}</span><span>${v.slice(0, 6).map(vis).join(", ")}</span>`).join("")}</div>`;
+  if (sp) {
+    h += `<div><h3>Where its activation (${sp.act}) came from: by position</h3>${toks(sp.by_pos.map(([q, v]) => [`${q} ${cur.toks[q]}`, v]), "", false)}</div>`;
+    h += `<div><h3>By source (share of the activation)</h3><div class="units">${sp.src.map(([s, q, v]) =>
+      s === "emb" ? `<span class="unit">embedding of ${q} ${vis(cur.toks[q])} <small>${v.toFixed(2)}</small></span>` : unitChip(s, q, v)).join("")}</div></div>`;
+  } else h += `<p class="meta">Its read is split for the units that write most; this one's is not.</p>`;
+  h += `</div>`;
+  $("#card").innerHTML = h;
+  $("#card").scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+</script>
+</body>
+</html>

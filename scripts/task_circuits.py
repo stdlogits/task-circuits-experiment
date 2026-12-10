@@ -391,20 +391,22 @@ class Tracer:
         g = self.g1[M] if key == "x1" else self.g2[M]
         return torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * g
 
-    def neuron_cov(self, cap: dict, M: int, n: int, p: int) -> torch.Tensor:
-        """A neuron's read at its MLP input, under the LN and half rules, times ``∂T/∂a``: ``[1, d]``."""
+    def neuron_cov(self, cap: dict, M: int, n: int, p: int, per_act: bool = False) -> torch.Tensor:
+        """A neuron's read at its MLP input, under the LN and half rules, times ``∂T/∂a`` (``per_act``: alone, so that
+        it reads the activation itself off the residual): ``[1, d]``."""
         mlp = self.stack.layers[M].mlp
         g, u = cap["g"][M][p, n], cap["u"][M][p, n]
         read = 0.5 * (torch.sigmoid(g) * u * mlp.gate_proj.weight[n] + F.silu(g) * mlp.up_proj.weight[n])
-        return cap["a"][M].grad[0, p, n] * self._xn(cap, M, torch.tensor([p], device=self.dev), "x2") * read[None]
+        grad = 1.0 if per_act else cap["a"][M].grad[0, p, n]
+        return grad * self._xn(cap, M, torch.tensor([p], device=self.dev), "x2") * read[None]
 
-    def attn_cov(self, cap: dict, M: int, j: int, t: int) -> tuple[torch.Tensor, torch.Tensor]:
-        """An attention neuron's read at layer M's input, times ``∂T/∂y``: the positions ``[K]`` and covectors
-        ``[K, d]``. Softmax: its key-value head's value row at every position its head attends to, weighted by the
+    def attn_cov(self, cap: dict, M: int, j: int, t: int, per_act: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
+        """An attention neuron's read at layer M's input, times ``∂T/∂y`` (``per_act``: alone): the positions ``[K]``
+        and covectors ``[K, d]``. Softmax: its key-value head's value row at every position its head attends to, weighted by the
         pattern and its (held) gate. DeltaNet: its value row through the convolution's taps and the mixing ``C`` at
         every position up to ``t``, and its ``z`` row at ``t``, each with half of the channel (the half rule)."""
         h, c = self.head_of(M, j)
-        grad = cap["y"][M].grad[0, t, j]
+        grad = 1.0 if per_act else cap["y"][M].grad[0, t, j]
         pos = torch.arange(t + 1, device=self.dev)
         xn = self._xn(cap, M, pos)
         m = self.mix[M]

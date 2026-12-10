@@ -162,6 +162,37 @@ about 20-140 times the median there).
   more than those carrying the answer's identity (`null_share` z +1.90 against +0.17 within their layers, permutation p
   0.07).
 
+**The residual as spine** (`spine.py`; recall and the first order prompt). Nothing here is traced from the answer:
+the residual at each layer and position is read through both lenses, and every read is split over the writes that put
+it there.
+- **Setup.** The residual entering a layer is the embedding plus every earlier unit's write at that position (exactly:
+  the writes sum to it within float rounding). A lens read with its norm's scale held is linear in it: R reads token
+  `t`'s centred logit through the R-lens (the readout itself after the last layer), S its cosine with `t`'s centred
+  embedding through the S-lens's polar factor. From one layer to the next a read changes by what the layer wrote, read
+  at the new cut, and by *drift* (what was there, read again by the next lens and norm); the two sum to the change
+  within 1.5·10⁻⁵. A cell's *events* are the tokens near the top of its read that rose or fell most, each split into
+  drift, the mixer, the MLP and the units that wrote it. A unit's own activation splits over the embedding and the
+  earlier writes it reads, with its nonlinearity under RelP's identity and half rules and where it reads held (within
+  10⁻⁵), for the top two units of each cell's top events (4,770 and 6,664 splits).
+- **The lenses divide the work.** Below about L10 the R-lens reads punctuation and function words everywhere, while
+  the S-lens names each position's token (France, tallest, Tom) from the embedding up. From L10 the R-lens names what a
+  position holds: at " France", 大革命 at L6, then "France, Paris, countries" at L10 and 巴黎/Paris at L22-L26; at the
+  question's last tokens, what would come next ("difference, main, purpose" after "What is the").
+- **The plan shows at the template.** In the order prompt the R-lens reads, at `<|im_start|>`, "chain, logic" at L15,
+  "comparisons" at L19 and "height, 身高" from L23; at the newline before it "logic, 逻辑" from L15; at `<think>` 思考
+  at L23 and "Thinking" at L27. "Tom" appears at the template's last newlines and `</think>` from L27, as at the last
+  position. Each step has its writers: at `<|im_start|>`, an L19 attention neuron (a19.627, "level, tier") that reads
+  57% of its activation from the first " taller" and 25% from the second, and an L19 neuron (n19.8285, "equality and
+  comparison") writing "compared"; at L23, n23.6388 ("height, tall, 身高") writes "height" there (+10.5).
+- **The answer arrives as the circuits found.** At the last position the R-read is format and "None, 不确定" until L22,
+  "who, Who" at L23 and Tom at L27 (+15.1, nearly all from the softmax mixer); the attention neuron that writes most of
+  it (a27.1438) reads 87% of its activation from "Tom" at position 3, and 46% of that from the Tom identity unit (L22
+  n8142). In recall, Paris arrives at L23 through two softmax attention neurons and grows at L26 through n5893.
+- **Writes are made of many reads.** A neuron's largest source gives a median 11% of its activation (90th percentile
+  29%); an attention neuron reads most at its own position in 75% of cases, and its most-read position gives a median
+  53%. Of the R-reads that rise by more than one logit from L8 on, the MLP writes a median 0.9 of the rise and the
+  mixer 0.4, and drift takes back 0.3: what was there reads weaker at the next cut, and the writes make up for it.
+
 **What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
 recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose
 between candidates, and the DeltaNet layers do little of that at the last position. The answer's margin is a small
@@ -170,17 +201,19 @@ category sector (a capital city, a first name, a sentiment label) that both cand
 writers and suppressors. Merging units into the representations they write keeps the steps readable (France, Paris, a
 name's identity, yes and no and their suppressors) and makes recurring ones visible across kinds, but compresses little:
 most late writes are directions of their own. The readout's weak directions carry part of the choice here, not a name's
-identity.
+identity. Read as a spine, without a target, the residual also holds what the answer's trace leaves out: the plan the
+template's cells build (logic, comparisons, height, thinking), with readable writers and reads of its own.
 
 **Limits.** One model; 10-14 questions a kind, one graph each for 21 prompts. Relevance holds the patterns, the softmax
 gates and DeltaNet's mixing, so where a head reads enters only through the QK splits and `decide`, which cover the
 softmax layers. The half rule gives the template's first tokens, where the sink is, a large and steady share. Labels
 describe a unit's top firings, not the firing traced. The representation graph's thresholds were chosen by reading
 pairs (France across layers merges at 0.4, Paris and France stay apart), and its R frame reads every write at the
-penultimate layer. A candidate is traced by its centred logit, not its probability, and the candidates are the model's own likeliest
-tokens, so the shared sector is defined against the answer and distractor chosen for each prompt. Writers and
-suppressors are read by the readout directly, without the final norm's position-specific
-scale. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
+penultimate layer. A candidate is traced by its centred logit, not its probability, and the candidates are the model's
+own likeliest tokens, so the shared sector is defined against the answer and distractor chosen for each prompt. Writers
+and suppressors are read by the readout directly, without the final norm's position-specific scale. The spine covers
+two prompts; its events are chosen among each cut's top 30 tokens, so a direction no lens names stays out of them, and
+a unit's read is split to first order in its inputs, with what decides where a mixer reads held. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
 names.
 
 ## Open questions
@@ -193,3 +226,5 @@ names.
   mixing held (§26).
 - What decides the category sector's size, and whether the category writers and suppressors are the same units across
   questions of a kind (the first-name representation recurs in IOI, logic and order; §26).
+- Whether the template's plan (logic, comparisons, height) is read by anything that reaches the answer, and how the
+  spine changes when the model thinks aloud before answering (§26).

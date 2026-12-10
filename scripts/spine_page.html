@@ -88,6 +88,21 @@ table.grid tfoot td.q { color: var(--ink); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font: var(--type-meta); color: var(--ink2); align-items: center; }
 .key i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 .status { font: var(--type-meta); color: var(--ink3); }
+.graphctl:not([hidden]) { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+p.graphctl:not([hidden]) { display: block; }
+svg.bb { display: block; font: 500 10.5px/1 var(--text); }
+svg.bb .sp { stroke: var(--ink3); stroke-opacity: .35; stroke-width: 1.5; }
+svg.bb .lab { fill: var(--ink2); cursor: pointer; }
+svg.bb .lab.hit { fill: var(--late); font-weight: 700; }
+svg.bb .lab.miss { opacity: .3; }
+svg.bb .ly { fill: var(--ink3); }
+svg.bb .ly.soft { fill: var(--deep); }
+svg.bb .pos { fill: var(--ink2); }
+svg.bb .nd { cursor: pointer; stroke: var(--paper); stroke-width: 1; }
+svg.bb .nd:hover, svg.bb .nd.on { stroke: var(--ink); stroke-width: 1.5; }
+svg.bb .nd.miss { opacity: .2; }
+svg.bb .rd { fill: none; stroke: var(--deep); stroke-opacity: .4; }
+svg.bb .wr { fill: none; stroke-opacity: .75; }
 </style>
 </head>
 <body>
@@ -111,6 +126,25 @@ table.grid tfoot td.q { color: var(--ink); }
     <button class="pill" id="lensS" aria-pressed="false">S-lens: what it looks like was there</button>
     <span class="status" id="follow"></span>
   </div>
+  <div class="row">
+    <button class="pill" id="vStrip" aria-pressed="true">Strip</button>
+    <button class="pill" id="vGraph" aria-pressed="false">Backbone graph</button>
+    <span class="graphctl" hidden>
+      <span class="meta">units</span>
+      <button class="pill" data-n="60">60</button><button class="pill" data-n="120" aria-pressed="true">120</button><button class="pill" data-n="250">250</button><button class="pill" data-n="500">500</button>
+      <span class="meta">from</span>
+      <button class="pill" data-from="0">L0</button><button class="pill" data-from="4" aria-pressed="true">L4</button><button class="pill" data-from="12">L12</button><button class="pill" data-from="20">L20</button>
+      <button class="pill" id="pre" aria-pressed="false">with the template's first tokens</button>
+    </span>
+  </div>
+  <p class="small graphctl" hidden>Each vertical line is one position's residual, the backbone every unit reads from and
+    writes into, labelled at each layer with what it reads (the lens above). A unit sits beside the position it writes
+    to, between the layer it reads and the one it writes. Its write (solid, up into the backbone) raises the tokens near
+    the top of the read (cyan) or lowers them (red), sized by how much; its read (thin, from the backbone below) comes
+    from its own position for an MLP neuron, and for an attention neuron from each position it reads, sized by that
+    position's share of its activation (dashed where the share is negative). Circles are MLP neurons, squares DeltaNet
+    attention neurons, diamonds softmax attention neurons; the colour is depth, the size its largest part of one change.
+    Shown: the units that wrote most of the cells' largest changes, with their reads split. Click a unit or a label.</p>
   <div class="main">
     <div class="strip" id="strip"><span class="status">Loading…</span></div>
     <aside class="side" id="side"><p class="meta">Click a cell.</p></aside>
@@ -120,7 +154,7 @@ table.grid tfoot td.q { color: var(--ink); }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const vis = s => esc(s).replace(/\n/g, "↵").replace(/^ /, "·").replace(/ $/, "·");
-let DATA = [], cur = null, lens = "R", sel = null, follow = null;
+let DATA = [], cur = null, lens = "R", sel = null, follow = null, view = "strip", nShow = 120, fromL = 4, selNode = null, withPre = false;
 
 (async () => {  // the data is large: show the bytes as they arrive
   const r = await fetch("spines.json"), rd = r.body.getReader(), parts = [];
@@ -158,7 +192,23 @@ function change(i, p) {  // how much layer i − 1 changed the read at cut i
 function topOf(i, p) { const r = cur.cuts[i][lens]; return r ? r[p][0] : null; }
 function hasTok(i, p, t) { const r = cur.cuts[i][lens]; return r && r[p].some(x => x[0] === t); }
 
+$("#vStrip").onclick = () => setView("strip");
+$("#vGraph").onclick = () => setView("graph");
+function setView(v) {
+  view = v; $("#vStrip").setAttribute("aria-pressed", v === "strip"); $("#vGraph").setAttribute("aria-pressed", v === "graph");
+  document.querySelectorAll(".graphctl").forEach(e => e.hidden = v !== "graph"); draw();
+}
+document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nShow = +b.dataset.n;
+  document.querySelectorAll("[data-n]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+document.querySelectorAll("[data-from]").forEach(b => b.onclick = () => { fromL = +b.dataset.from;
+  document.querySelectorAll("[data-from]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+
+$("#pre").onclick = () => { withPre = !withPre; $("#pre").setAttribute("aria-pressed", withPre); draw(); };
+
 function draw() {
+  $("#follow").innerHTML = follow ? `following ${vis(follow)} · <a href="#" id="unfollow">clear</a>` : "";
+  if (follow) $("#unfollow").onclick = e => { e.preventDefault(); follow = null; draw(); if (sel) side(...sel); };
+  if (view === "graph") return drawGraph();
   const P = cur.toks.length, L = cur.L;
   let h = `<table class="grid"><tbody>`;
   for (let i = L; i >= 0; i--) {
@@ -179,8 +229,93 @@ function draw() {
   h += `</tbody><tfoot><tr><th></th>${cur.toks.map((t, p) => `<td class="${cur.roles[p] === "q" || cur.roles[p] === "last" ? "q" : ""}">${p} ${vis(t)}</td>`).join("")}</tr></tfoot></table>`;
   $("#strip").innerHTML = h;
   $("#strip").onclick = e => { const td = e.target.closest("td.c[data-i]"); if (td) { sel = [+td.dataset.i, +td.dataset.p]; draw(); side(...sel); } };
-  $("#follow").innerHTML = follow ? `following ${vis(follow)} · <a href="#" id="unfollow">clear</a>` : "";
-  if (follow) $("#unfollow").onclick = e => { e.preventDefault(); follow = null; draw(); };
+}
+
+// ------------------------------------------------------------------------------------------- the backbone graph
+const NODES = new Map();
+function graphNodes() {  // MLP neurons and attention neurons whose reads are split, with what each wrote
+  const k = cur.key + lens;
+  if (NODES.has(k)) return NODES.get(k);
+  const out = new Map();
+  cur.layers.forEach((cells, l) => cells.forEach((c, p) => {
+    for (const e of c["ev" + lens]) for (const [u, v] of e.units) {
+      const key = `${u}@${p}`, sp = cur.splits[key];
+      if (!sp) continue;
+      let n = out.get(key);
+      if (!n) out.set(key, n = {key, u, p, l, w: 0, net: 0, writes: [], by: sp.by_pos});
+      if (Math.abs(v) > n.w) { n.w = Math.abs(v); n.net = v; }  // its largest part of one change
+      n.writes.push([e.t, v]);
+    }
+  }));
+  const list = [...out.values()].sort((a, b) => b.w - a.w);
+  NODES.set(k, list);
+  return list;
+}
+function drawGraph() {
+  const L = cur.L;
+  let all = graphNodes().filter(n => n.l >= fromL && (withPre || cur.roles[n.p] !== "pre"));
+  if (follow) all = all.filter(n => n.writes.some(([t]) => t === follow)).concat(all.filter(n => !n.writes.some(([t]) => t === follow)));
+  const shown = all.slice(0, nShow);
+  const keep = new Set([cur.toks.length - 1]);
+  for (const n of shown) {
+    keep.add(n.p);
+    for (const [q, v] of n.by) if (Math.abs(v) >= 0.1 && (withPre || cur.roles[q] !== "pre")) keep.add(q);
+  }
+  const ps = [...keep].sort((a, b) => a - b), col = new Map(ps.map((p, i) => [p, i]));
+  const colW = 112, rowH = 26, left = 40, top = 14, labW = 62;
+  const W = left + ps.length * colW + 10, H = top + (L + 1) * rowH + 70;
+  const X = p => left + col.get(p) * colW + labW, Y = i => top + (L - i) * rowH + rowH / 2;
+  const maxW = Math.max(...shown.map(n => n.w), 1e-6);
+  const slot = new Map();
+  for (const n of shown) {  // units of one cell side by side
+    const k = n.l + ":" + n.p; const j = slot.get(k) || 0; slot.set(k, j + 1);
+    n.x = X(n.p) + 10 + (j % 4) * 10; n.y = (Y(n.l) + Y(n.l + 1)) / 2 + (j >= 4 ? 7 : 0);
+  }
+  let g = "";
+  for (let i = 0; i <= L; i++) g += `<text class="ly ${i > 0 && i % 4 === 0 ? "soft" : ""}" x="4" y="${Y(i) + 3}">${i === 0 ? "emb" : "L" + (i - 1)}</text>`;
+  for (const p of ps) {
+    g += `<line class="sp" x1="${X(p)}" x2="${X(p)}" y1="${Y(0)}" y2="${Y(L)}"/>`;
+    for (let i = 0; i <= L; i++) {
+      const t = topOf(i, p); if (!t) continue;
+      const cls = follow ? (hasTok(i, p, follow) ? "hit" : "miss") : "";
+      g += `<text class="lab ${cls}" data-i="${i}" data-p="${p}" x="${X(p) - 4}" y="${Y(i) + 3.5}" text-anchor="end">${vis(t[0].slice(0, 10))}<title>${esc(t[0])} ${t[1]}</title></text>`;
+    }
+    g += `<text class="pos" x="${X(p)}" y="${Y(0) + 18}" text-anchor="middle">${p}</text><text class="pos" x="${X(p)}" y="${Y(0) + 32}" text-anchor="middle">${vis(cur.toks[p].slice(0, 12))}</text>`;
+  }
+  for (const n of shown) {  // reads, from the backbone below the unit's layer
+    for (const [q, v] of n.by) {
+      if (!col.has(q) || Math.abs(v) < 0.05) continue;
+      const x0 = X(q), y0 = Y(n.l), sw = (0.4 + 2.6 * Math.min(1, Math.abs(v))).toFixed(2);
+      const d = q === n.p ? `M${x0},${y0} L${n.x},${n.y}` : `M${x0},${y0} C${x0},${y0 - 18} ${n.x - 30},${n.y + 10} ${n.x},${n.y}`;
+      g += `<path class="rd" d="${d}" stroke-width="${sw}" ${v < 0 ? 'stroke-dasharray="3 2"' : ""}/>`;
+    }
+  }
+  for (const n of shown) {  // writes, into the backbone above
+    const sw = (0.6 + 3.4 * n.w / maxW).toFixed(2);
+    g += `<path class="wr" d="M${n.x},${n.y} L${X(n.p)},${Y(n.l + 1)}" stroke="${n.net >= 0 ? "var(--late)" : "var(--neg)"}" stroke-width="${sw}"/>`;
+  }
+  for (const n of shown) {
+    const r = 3.5 + 4.5 * Math.sqrt(n.w / maxW), soft = n.l % 4 === 3, fill = `color-mix(in oklch, var(--deep), var(--late) ${Math.round(100 * n.l / (L - 1))}%)`;
+    const on = selNode === n.key ? " on" : "", miss = follow && !n.writes.some(([t]) => t === follow) ? " miss" : "";
+    const info = cur.units[n.u] || {};
+    const tip = `${unitName(n.u)} at ${n.p} ${cur.toks[n.p]} · ${info.fires || ""} · wrote ${n.writes.slice(0, 4).map(([t, v]) => `${t} ${v > 0 ? "+" : ""}${v.toFixed(2)}`).join(", ")}`;
+    const attrs = `class="nd${on}${miss}" data-k="${n.key}" fill="${fill}"`;
+    const shape = n.u[0] === "n" ? `<circle ${attrs} cx="${n.x}" cy="${n.y}" r="${r.toFixed(1)}">`
+      : soft ? `<rect ${attrs} x="${n.x - r}" y="${n.y - r}" width="${2 * r}" height="${2 * r}" transform="rotate(45 ${n.x} ${n.y})">`
+      : `<rect ${attrs} x="${n.x - r * .85}" y="${n.y - r * .85}" width="${1.7 * r}" height="${1.7 * r}" rx="1.5">`;
+    g += shape + `<title>${esc(tip)}</title></${n.u[0] === "n" ? "circle" : "rect"}>`;
+  }
+  $("#strip").innerHTML = shown.length ? `<svg class="bb" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`
+    : `<p class="meta">No units with split reads from L${fromL} up${follow ? " writing " + vis(follow) : ""}.</p>`;
+  $("#strip").onclick = e => {
+    const nd = e.target.closest(".nd");
+    if (nd) {
+      const [u, p] = nd.dataset.k.split("@"), l = +u.match(/^[anh](\d+)/)[1];
+      selNode = nd.dataset.k; sel = [l + 1, +p]; side(l + 1, +p); card(u, +p); draw(); return;
+    }
+    const lab = e.target.closest(".lab");
+    if (lab) { selNode = null; sel = [+lab.dataset.i, +lab.dataset.p]; side(...sel); draw(); }
+  };
 }
 
 function toks(list, cls = "", fol = true) {
@@ -210,7 +345,8 @@ function side(i, p) {
           <span class="d ${e.d > 0 ? "up" : "down"}">${e.d > 0 ? "+" : ""}${e.d.toFixed(2)}</span>
           <span class="meta">now ${e.at} · drift ${e.drift.toFixed(2)} · mixer ${e.mix.toFixed(2)} · MLP ${e.mlp.toFixed(2)}</span></div>
           <div class="bar">${seg(e.drift, "var(--ink3)")}${seg(e.mix, "var(--deep)")}${seg(e.mlp, "var(--late)")}</div>
-          <div class="units">${e.units.map(([u, v]) => unitChip(u, p, v)).join("")}</div></div>`;
+          <div class="units">${e.units.map(([u, v]) => unitChip(u, p, v)).join("")}</div>
+</div>`;
       }
       h += `</div>`;
     }
@@ -219,7 +355,10 @@ function side(i, p) {
   $("#side").innerHTML = h;
   bindSide();
 }
-function unitName(u) { const m = u.match(/^([an])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`; }
+function unitName(u) {
+  if (u[0] === "h") { const m = u.match(/^h(\d+)\.(\d+)$/); return `L${m[1]} head ${m[2]}`; }
+  const m = u.match(/^([an])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
+}
 function unitChip(u, p, v) {
   const info = cur.units[u] || {};
   const lab = (info.fires || "").slice(0, 38);
@@ -236,7 +375,11 @@ function card(u, p) {
   const info = cur.units[u] || {}, sp = cur.splits[`${u}@${p}`];
   const reads = Object.entries(info).filter(([k, v]) => Array.isArray(v) && /read|write|value|gate/.test(k));
   let h = `<div class="card"><b>${unitName(u)} at ${p} ${vis(cur.toks[p])}</b>`;
-  if (info.head !== undefined) h += `<span class="meta">head ${info.head}, channel ${info.channel}</span>`;
+  if (info.head !== undefined) {
+    const l = +u.slice(1).split(".")[0], hd = cur.units[`h${l}.${info.head}`] || {}, hp = (cur.heads || {})[`h${l}.${info.head}@${p}`];
+    h += `<span class="meta">${l % 4 === 3 ? "softmax" : "DeltaNet"} head ${info.head}, channel ${info.channel}${hd.attends ? " · the head attends to " + esc(hd.attends) : ""}</span>`;
+    if (hp) h += `<div><h3>Where its head looks from here (the pattern${l % 4 === 3 ? "" : ", signed, as shares of |C|"})</h3>${toks(hp.by_pos.map(([q, v]) => [`${q} ${cur.toks[q]}`, v]), "", false)}</div>`;
+  }
   if (info.fires) h += `<div class="lab"><span class="meta">fires on</span> ${esc(info.fires)}</div>`;
   if (info.writes) h += `<div class="lab"><span class="meta">writes</span> ${esc(info.writes)}</div>`;
   if (reads.length) h += `<div class="kv">${reads.map(([k, v]) => `<span>${esc(k.replace(/_z$/, ""))}</span><span>${v.slice(0, 6).map(vis).join(", ")}</span>`).join("")}</div>`;

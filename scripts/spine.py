@@ -15,7 +15,8 @@ lens read of it, with the norm's scale held at its value, is linear in it, so it
 From one cut to the next a read changes by what the layer wrote, read at the new cut, and by *drift*: what was already
 there, read again by the next cut's lens and norm. At every layer and position ``spine`` records the reads, what the
 layer's mixer and MLP wrote (each read alone at the new cut), and its *events* (the tokens near the top of either cut
-whose read rose or fell most), each split into drift, mixer, MLP and the units that wrote most of it. For the units
+whose read rose or fell most), each split into drift, mixer, MLP, the units that wrote most of it and the heads (a
+head's channels summed; where it looks from the position, its pattern). For the units
 that write most, it splits what they read: the activation over the embedding and the earlier writes at the positions
 they read (``Tracer.neuron_cov``/``attn_cov`` per activation: their own nonlinearity under RelP's identity and half
 rules, the norms and what decides where a mixer reads held), exact as well.
@@ -40,6 +41,7 @@ TOPN = 30  # a cell's events are chosen among each cut's top this many tokens
 UP, DOWN = 6, 3  # events a cell keeps: rises and falls
 UNITS = 6  # units kept per event
 SPLIT_EVENTS, SPLIT_UNITS = {"R": 3, "S": 2}, 2  # whose reads are split: the top units of each cell's top events
+HEADS = 4  # heads kept per event, by their channels' summed part of it
 SRC_POS = 2  # an attention neuron's sources are split at this many of the positions it reads most
 SRC = 8  # sources kept per read
 DEFAULT = ["recall_00", "order_00"]
@@ -141,7 +143,7 @@ def spine(tr: tc.Tracer, lens: Lens, it: dict) -> dict:
     for i in range(L + 1):
         out["cuts"].append({"R": [top_tokens(lens, Z["R"][i][p], TOP, prob=True) for p in range(P)] if i else None,
                             "S": [top_tokens(lens, Z["S"][i][p], TOP) for p in range(P)]})
-    seen, chosen, err = {}, {}, {"R": 0.0, "S": 0.0}
+    seen, chosen, head_seen, err = {}, {}, set(), {"R": 0.0, "S": 0.0}
     for l in range(L):
         cells = [{} for _ in range(P)]
         i = l + 1
@@ -196,9 +198,14 @@ def spine(tr: tc.Tracer, lens: Lens, it: dict) -> dict:
                         seen[site, l, n, p] = u
                         if r < SPLIT_UNITS and e < SPLIT_EVENTS[k]:
                             chosen[site, l, n, p] = u
+                    hc = ca[e].view(tr.nh[l], tr.hd[l]).sum(-1)  # the mixer's part by head: its channels summed
+                    heads = []
+                    for h in hc.abs().topk(HEADS).indices.tolist():
+                        heads.append([f"h{l}.{h}", round(hc[h].item(), 4)])
+                        head_seen.add((l, h, p))
                     evs.append({"t": lens.name(tt), "d": round(float(total[e]), 4), "at": round(float(zn[p, tt]), 3),
                                 "drift": round(float(drift[e]), 4), "mix": round(float(ca[e].sum()), 4),
-                                "mlp": round(float(cm[e].sum()), 4), "units": units})
+                                "mlp": round(float(cm[e].sum()), 4), "units": units, "heads": heads})
                 cells[p]["ev" + k] = evs
         out["layers"].append(cells)
         if tr.dev == "mps":
@@ -214,6 +221,16 @@ def spine(tr: tc.Tracer, lens: Lens, it: dict) -> dict:
         info.pop("pole")
         out["units"][u] = info
     out["splits"] = splits
+    hl = {(l, h): k for k, (l, h) in enumerate(zip(tr.head_labels["layer"], tr.head_labels["head"]))}
+    out["heads"] = {}
+    for l, h, p in sorted(head_seen):  # where each head looks from p: its pattern (DeltaNet's signed, as |C| shares)
+        A = cap["A"][l][h, p, :p + 1]
+        w = A / A.abs().sum().clamp_min(1e-30)
+        top = w.abs().topk(min(5, p + 1)).indices.tolist()
+        k = hl.get((l, h))
+        out["heads"][f"h{l}.{h}@{p}"] = {"by_pos": [[q, round(w[q].item(), 4)] for q in top]}
+        if f"h{l}.{h}" not in out["units"] and k is not None:
+            out["units"][f"h{l}.{h}"] = {f: tr.head_labels[f][k] for f in ("fires", "attends", "writes")}
     return out
 
 
@@ -310,10 +327,15 @@ def page(args) -> None:
     ``page/spines.json``, every spine written so far (``rest``: keys, in order)."""
     keys = args.keys or sorted(p.stem for p in OUT.glob("*.json"))
     rows = [json.loads((OUT / f"{k}.json").read_text()) for k in keys]
-    for sp in rows:  # the viewer's units: labels and the catalog's first reads (a missing confidence is NaN: dropped)
+    for sp in rows:  # the viewer's units: labels, and the catalog's first reads for those whose reads are split
+        split = {k.split("@")[0] for k in sp["splits"]}  # (a missing confidence is NaN: dropped)
         sp["units"] = {u: {k: (v[:6] if isinstance(v, list) else v) for k, v in info.items()
-                           if k in ("fires", "writes", "head", "channel") or isinstance(v, list)}
+                           if k in ("fires", "writes", "head", "channel", "attends") or (isinstance(v, list) and u in split)}
                        for u, info in sp["units"].items()}
+        for cells in sp["layers"]:  # the viewer reads heads through their patterns only
+            for c in cells:
+                for e in c["evR"] + c["evS"]:
+                    e.pop("heads", None)
     dst = tc.OUT / "page"
     dst.mkdir(parents=True, exist_ok=True)
     (dst / "spines.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")))

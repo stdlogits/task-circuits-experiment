@@ -53,7 +53,8 @@ Exploratory ([§26](docs/findings.md#26-circuits-by-task-ten-kinds-of-question-t
   - an HTML page of the results (`page`).
 - `scripts/spine.py` (§26): the residual read at every layer and position through the R- and S-lens, each read's change
   split over the writes that made it and each top writer's activation over what it read; its viewer is
-  `scripts/spine_page.html`, copied beside the graphs' page by `page`.
+  `scripts/spine_page.html` (a strip of the reads, and a backbone graph: each position's residual as a line the
+  neurons and attention neurons read from and write into), copied beside the graphs' page by `page`.
 - `scripts/rep_graph.py` (§26): the graphs merged into representations (`build`), and representations matched across
   graphs (`recur`).
 - `scripts/blind_subspace.py` (§26): the readout's weakest directions, `N`:

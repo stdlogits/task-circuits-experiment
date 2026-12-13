@@ -28,7 +28,9 @@ neurons and attention neurons, without a replacement model.
   outweigh the units that write it.
 - **The residual as spine.** Read at every layer and position without a target, the residual shows what the answer's
   trace leaves out: in the order prompt the template's cells build a plan (logic, comparisons, height, thinking), each
-  step with readable writers and reads.
+  step with readable writers and reads. With thinking on, the blank tokens between the reasoning's lines hold what the
+  next line will say (transitive, 69 tokens before the model writes it), and the answer is there before the first step.
+  A DeltaNet attention neuron's read splits over its memory's slots (query neurons), each written at known positions.
 - **Candidates traced alone.** Tracing each candidate's own logit, not only the margin between two, shows the sector
   both share and the margin cancels: a category (a capital city, a first name, a sentiment label) with its own writers
   and suppressors, from which item-specific units set the answer apart.
@@ -52,7 +54,9 @@ Exploratory ([§26](docs/findings.md#26-circuits-by-task-ten-kinds-of-question-t
   - where a softmax head looks and which units set it (`decide`);
   - an HTML page of the results (`page`).
 - `scripts/spine.py` (§26): the residual read at every layer and position through the R- and S-lens, each read's change
-  split over the writes that made it and each top writer's activation over what it read; its viewer is
+  split over the writes that made it and each top writer's activation over what it read, a DeltaNet attention
+  neuron's also over the query neurons it reads through and the positions that wrote them; `think` adds thinking-on
+  replies to spine; its viewer is
   `scripts/spine_page.html` (a strip of the reads, and a backbone graph: each position's residual as a line the
   neurons and attention neurons read from and write into), copied beside the graphs' page by `page`.
 - `scripts/rep_graph.py` (§26): the graphs merged into representations (`build`), and representations matched across
@@ -92,7 +96,8 @@ python scripts/task_circuits.py compare        # the kinds against each other
 python scripts/task_circuits.py graph <task> <i>
 python scripts/task_circuits.py lens           # then writers, ablate, order, free, free_compare, free_locate, decide
 python scripts/rep_graph.py build              # then recur
-python scripts/spine.py run recall_00 order_00  # then page
+python scripts/spine.py think recall_00 order_00  # thinking-on replies, keyed think_<key>
+python scripts/spine.py run recall_00 order_00 think_recall_00 think_order_00  # then page
 python scripts/task_circuits.py page
 python scripts/blind_subspace.py reads         # then legibility, swap, identity
 ```

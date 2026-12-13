@@ -63,7 +63,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from transformers.models.qwen3_5 import modeling_qwen3_5 as mq
 
 from neuron_lens import arch
-from neuron_lens.catalog import head_table, neuron_table
+from neuron_lens.catalog import catalog_dir, head_table, neuron_table
 from neuron_lens.rules import _half, _norm, _silu_id, delta_parts, norm_weight, relp_rules
 from neuron_lens.transport import decoder_stack
 
@@ -101,20 +101,28 @@ def items() -> list[dict]:
     return out
 
 
-def chat_head(tok, content: str) -> str:
+def chat_head(tok, content: str, think: bool = False) -> str:
     return tok.apply_chat_template([{"role": "user", "content": content}], tokenize=False, add_generation_prompt=True,
-                                   enable_thinking=False)
+                                   enable_thinking=think)
 
 
 def encode(tok, it: dict) -> tuple[torch.Tensor, list[str], list[str]]:
     """The prompt's token ids, each token's text and its role: ``pre`` (the chat template before the question), ``q``,
-    ``instr``, ``post`` (the template after it, the empty think block), ``prefill``; the last token is ``last``."""
-    head = chat_head(tok, it["q"] + it["instr"])
+    ``instr``, ``post`` (the template after it, the empty think block), ``prefill``; the last token is ``last``. A
+    reply's tokens (``gen``) are ``prefill``, or with thinking on (``think``) ``think`` through ``</think>`` and
+    ``reply`` after."""
+    head = chat_head(tok, it["q"] + it["instr"], it.get("think", False))
     if "gen" in it:  # a free reply's prefix: the model's own tokens, exactly as it generated them
         enc = tok(head, return_offsets_mapping=True, add_special_tokens=False)
         q0 = head.index(it["q"])
         spans = [("pre", 0), ("q", q0), ("post", q0 + len(it["q"]))]
-        roles = [[r for r, start in spans if s >= start][-1] for s, _ in enc["offset_mapping"]] + ["prefill"] * len(it["gen"])
+        roles = [[r for r, start in spans if s >= start][-1] for s, _ in enc["offset_mapping"]]
+        if it.get("think"):
+            end = tok.convert_tokens_to_ids("</think>")
+            stop = it["gen"].index(end) if end in it["gen"] else len(it["gen"]) - 1
+            roles += ["think" if j <= stop else "reply" for j in range(len(it["gen"]))]
+        else:
+            roles += ["prefill"] * len(it["gen"])
         roles[-1] = "last"
         ids = torch.tensor(enc["input_ids"] + it["gen"])
         return ids, [tok.decode([i]) for i in ids.tolist()], roles
@@ -236,12 +244,12 @@ class Tracer:
         self.g2 = [norm_weight(lay.post_attention_layernorm) for lay in self.stack.layers]
         self.gf = norm_weight(self.stack.norm)
         if labels:
-            self.labels = {s: [pq.read_table(neuron_table("labels", l, MODEL, s), columns=["fires", "fires_conf", "writes", "writes_conf"])
+            self.labels = {s: [pq.read_table(cat(neuron_table("labels", l, MODEL, s)), columns=["fires", "fires_conf", "writes", "writes_conf"])
                                .to_pydict() for l in range(self.L)] for s in ("mlp", "attn")}
-            self.act_top = {s: torch.stack([torch.from_numpy(pq.read_table(neuron_table("acts", l, MODEL, s), columns=["act_top"])
+            self.act_top = {s: torch.stack([torch.from_numpy(pq.read_table(cat(neuron_table("acts", l, MODEL, s)), columns=["act_top"])
                                                              .column(0).to_numpy().copy()).float() for l in range(self.L)])
                             for s in ("mlp", "attn")}
-            self.head_labels = pq.read_table(head_table("labels", MODEL)).to_pydict()
+            self.head_labels = pq.read_table(cat(head_table("labels", MODEL))).to_pydict()
 
     def head_of(self, l: int, j: int) -> tuple[int, int]:
         return divmod(j, self.hd[l])
@@ -504,9 +512,19 @@ def _strs(ids) -> list[str]:
 
 
 @functools.cache
+def cat(path: Path) -> Path:
+    """A catalog table: neuron-lens's local copy where it keeps one, else the released catalog's on the Hub (cached)."""
+    if Path(path).exists():
+        return Path(path)
+    from huggingface_hub import hf_hub_download
+    rel = Path(path).relative_to(catalog_dir(MODEL).parent)
+    return Path(hf_hub_download(arch.homes(MODEL)[1], rel.as_posix(), repo_type="dataset"))
+
+
+@functools.cache
 def _reads_table(site: str, l: int) -> dict:
     cols = [c + "_ids" for c in READS[site]]
-    return pq.read_table(neuron_table("reads", l, MODEL, site), columns=cols).to_pydict()
+    return pq.read_table(cat(neuron_table("reads", l, MODEL, site)), columns=cols).to_pydict()
 
 
 def unit_reads(site: str, l: int, n: int, pole: int) -> dict:
@@ -572,9 +590,10 @@ def key(it: dict) -> str:
 
 
 def all_items() -> dict:
-    """Every traced prompt by its key: the 120 (``checked``), the order control and the free replies, where run."""
+    """Every traced prompt by its key: the 120 (``checked``), the order control, the free replies and the thinking-on
+    replies (``spine.py think``), where run."""
     out = {key(it): it for it in checked()}
-    for name in ("order", "free"):
+    for name in ("order", "free", "think"):
         path = OUT / name / "items.json"
         if path.exists():
             out.update({key(it): it for it in json.loads(path.read_text())})

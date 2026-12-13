@@ -31,6 +31,9 @@ import sys
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
+from neuron_lens import query_neurons as qn
+from neuron_lens.rules import delta_parts
 
 sys.path.insert(0, str(Path(__file__).parent))
 import task_circuits as tc  # noqa: E402
@@ -44,7 +47,10 @@ SPLIT_EVENTS, SPLIT_UNITS = {"R": 3, "S": 2}, 2  # whose reads are split: the to
 HEADS = 4  # heads kept per event, by their channels' summed part of it
 SRC_POS = 2  # an attention neuron's sources are split at this many of the positions it reads most
 SRC = 8  # sources kept per read
+JOB_ROWS = 1024  # covectors split over their sources in one pass
+SLOTS, WRITERS = 3, 3  # a DeltaNet attention neuron's top query neurons, and each one's top writers
 DEFAULT = ["recall_00", "order_00"]
+THINK_TOKENS = 512  # a thinking-on reply's tokens, at most
 
 
 def uid(site: str, l: int, n: int) -> str:
@@ -211,8 +217,8 @@ def spine(tr: tc.Tracer, lens: Lens, it: dict) -> dict:
         if tr.dev == "mps":
             torch.mps.empty_cache()
     out["check"]["R"], out["check"]["S"] = err["R"], err["S"]
-    splits, worst_read = split_reads(tr, cap, chosen, seen)
-    out["check"]["reads"] = worst_read
+    splits, worst = split_reads(tr, cap, chosen, seen)
+    out["check"].update(worst)
     for (site, l, n, p), u in seen.items():
         if u in out["units"]:
             continue
@@ -234,35 +240,65 @@ def spine(tr: tc.Tracer, lens: Lens, it: dict) -> dict:
     return out
 
 
-def split_reads(tr: tc.Tracer, cap: dict, chosen: dict, seen: dict) -> tuple[dict, float]:
+def _srcs(cap: dict, src: dict, at: torch.Tensor, act: float, seen: dict) -> list:
+    """The top ``SRC`` of ``Tracer.sources``' parts at positions ``at``, as ``[unit | "emb", position, share of act]``;
+    adds the units to ``seen``."""
+    rows = [("emb", 0, 0, int(at[k]), src["emb"][k].item()) for k in range(len(at))]
+    for kind, ten in (("attn", src["attn"]), ("mlp", src["neurons"])):
+        if ten is None:
+            continue
+        _, K, w = ten.shape
+        vals = ten.reshape(-1)
+        for j in vals.abs().topk(min(SRC, vals.numel())).indices.tolist():
+            rows.append((kind, j // (K * w), j % w, int(at[(j // w) % K]), vals[j].item()))
+    out = []
+    for kind, sl, sn, sp, v in sorted(rows, key=lambda r: -abs(r[4]))[:SRC]:
+        if kind == "emb":
+            out.append(["emb", sp, round(v / act, 4)])
+            continue
+        a2 = (cap["y"][sl][0, sp, sn] if kind == "attn" else cap["a"][sl][0, sp, sn]).item()
+        name = uid(kind, sl, sn) + ("+" if a2 > 0 else "-")
+        seen.setdefault((kind, sl, sn, sp), name)
+        out.append([name, sp, round(v / act, 4)])
+    return out
+
+
+def qk_cov(tr: tc.Tracer, cap: dict, un: qn.Unrolled, l: int, side: str, n: int, t: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Query neuron ``n`` of DeltaNet layer ``l``, its query (``side`` "q", ``q̂``) or key ("k", ``k̂``) at ``t``, as a
+    covector on the residual entering the layer at the positions its convolution reads: ``[K]`` and ``[K, d]``. The SiLU
+    takes RelP's identity rule (its ratio held), the head's L2 norm and the input norm are held; the parts sum to the
+    side's value."""
+    m = tr.mix[l]
+    w = delta_parts(m)
+    row = n if side == "q" else m.key_dim + n
+    taps = m.conv1d.weight[row, 0]  # out(t) = Σ_k taps[k] · in(t − (K − 1) + k)
+    K = len(taps)
+    pos = torch.arange(max(0, t - K + 1), t + 1, device=tr.dev)
+    c = un.c[0, t]
+    head = slice(row - row % m.head_k_dim, row - row % m.head_k_dim + m.head_k_dim)
+    norm = torch.rsqrt(F.silu(c[head]).pow(2).sum() + 1e-6) * (m.head_k_dim ** -0.5 if side == "q" else 1.0)
+    phi = F.silu(c[row]) / c[row] if c[row].abs() > 1e-12 else c.new_tensor(0.5)  # SiLU's ratio, ½ at 0
+    coef = taps[K - len(pos):] * phi * norm
+    return pos, coef[:, None] * tr._xn(cap, l, pos) * w.qkv[row]
+
+
+def split_reads(tr: tc.Tracer, cap: dict, chosen: dict, seen: dict) -> tuple[dict, dict]:
     """What the ``chosen`` units read: each one's activation split over the embedding and the earlier writes it reads
     (shares of the activation, the top ``SRC``), and for an attention neuron over the positions it reads (``by_pos``:
     its read of the residual at each, which the sources there sum to). Neurons at one position are batched; an
-    attention neuron's sources are split at its ``SRC_POS`` most-read positions. Adds the sources to ``seen``; returns
-    the splits and the worst gap between an activation and its sources' sum (where they are summed in full)."""
-    dev, out, worst = tr.dev, {}, 0.0
+    attention neuron's sources are split at its ``SRC_POS`` most-read positions.
 
-    def keep(u, l, p, act, src, at, by_pos):
-        rows = []
-        for k in range(len(at)):
-            rows.append(("emb", 0, 0, int(at[k]), src["emb"][k].item()))
-        for kind, ten in (("attn", src["attn"]), ("mlp", src["neurons"])):
-            if ten is None:
-                continue
-            nl, K, w = ten.shape
-            vals = ten.reshape(-1)
-            for j in vals.abs().topk(min(SRC, vals.numel())).indices.tolist():
-                rows.append((kind, j // (K * w), j % w, int(at[(j // w) % K]), vals[j].item()))
-        srcs = []
-        for kind, sl, sn, sp, v in sorted(rows, key=lambda r: -abs(r[4]))[:SRC]:
-            if kind == "emb":
-                srcs.append(["emb", sp, round(v / act, 4)])
-                continue
-            a2 = (cap["y"][sl][0, sp, sn] if kind == "attn" else cap["a"][sl][0, sp, sn]).item()
-            name = uid(kind, sl, sn) + ("+" if a2 > 0 else "-")
-            seen.setdefault((kind, sl, sn, sp), name)
-            srcs.append([name, sp, round(v / act, 4)])
-        out[f"{u}@{p}"] = {"act": round(act, 4), "src": srcs, "by_pos": by_pos}
+    A DeltaNet attention neuron's read also splits over its key head's query neurons (``slots``, findings §34 of
+    neuron-lens): ``q̂_{p,c} S_p[c, j]`` with the gate and the output norm held, each slot's part over the positions that
+    wrote it, ``q̂_{p,c} Γ_pr k̂_{r,c} u_r[j]`` (``u`` the pseudo-values: what ``r`` wrote that the memory didn't already
+    predict). Each slot's query at ``p`` and its key at its top writer split over what they read too (``qk``).
+
+    Two exact splits of one read, which needn't agree: ``by_pos`` gives each position's value as the mixing weighs it,
+    ``slots`` each position's write to the memory, the part of its value the memory didn't already predict, so a
+    position can carry much of a read in one and little in the other.
+
+    Adds the sources to ``seen``; returns the splits and the worst gaps between a value and the sum of its parts."""
+    dev, out, worst = tr.dev, {}, {"reads": 0.0, "slots": 0.0, "qk": 0.0}
 
     groups = {}
     for (site, l, n, p), u in chosen.items():
@@ -277,19 +313,76 @@ def split_reads(tr: tc.Tracer, cap: dict, chosen: dict, seen: dict) -> tuple[dic
                    if src["neurons"] is not None else None}
             act = cap["a"][l][0, p, n].item()
             tot = sum(t.sum().item() for t in one.values() if t is not None)
-            worst = max(worst, abs(tot - act) / (abs(act) + 1e-6))
-            keep(u, l, p, act, one, at[:1], [[p, 1.0]])
-    for (site, l, n, p), u in chosen.items():
+            worst["reads"] = max(worst["reads"], abs(tot - act) / (abs(act) + 1e-6))
+            out[f"{u}@{p}"] = {"act": round(act, 4), "src": _srcs(cap, one, at[:1], act, seen), "by_pos": [[p, 1.0]]}
+    unr, jobs = {}, []  # jobs: reads at a layer's input to split over sources, batched by layer below
+    for (site, l, n, p), u in sorted(chosen.items()):
         if site != "attn":
             continue
         at, cov = tr.attn_cov(cap, l, n, p, per_act=True)
         act = cap["y"][l][0, p, n].item()
         read = (cov * cap["x1"][l][at]).sum(-1)  # its read of the residual at each position it reads
-        worst = max(worst, abs(read.sum().item() - act) / (abs(act) + 1e-6))
+        worst["reads"] = max(worst["reads"], abs(read.sum().item() - act) / (abs(act) + 1e-6))
         bp = read.abs().topk(min(5, len(at))).indices
         top = bp[:SRC_POS]
-        keep(u, l, p, act, tr.sources(cap, cov[top], at[top], l, l), at[top],
-             [[int(at[k]), round(read[k].item() / act, 4)] for k in bp.tolist()])
+        rec = {"act": round(act, 4), "by_pos": [[int(at[k]), round(read[k].item() / act, 4)] for k in bp.tolist()]}
+        jobs.append((l, cov[top], at[top], act, rec))
+        if tr.delta[l]:
+            if l not in unr:
+                unr = {}
+                with torch.no_grad():
+                    P = cap["x1"][l].shape[0]
+                    xin = cap["x1"][l] * tr._xn(cap, l, torch.arange(P, device=dev))
+                    unr[l] = qn.unrolled(tr.mix[l], xin[None].float())
+            un = unr[l]
+            dv = un.u.shape[-1]
+            v, jj = divmod(n, dv)
+            hk = v // un.rep
+            tp = torch.tensor([p], device=dev)
+            terms = qn.attn_split(un, 0, tp, torch.tensor([n], device=dev))[0]  # [dk]
+            worst["slots"] = max(worst["slots"], abs(terms.sum().item() - act) / (abs(act) + 1e-6))
+            slots = []
+            for c in terms.abs().topk(SLOTS).indices.tolist():
+                qn_id = hk * un.dk + c
+                coef, _ = qn.read_parts(un, 0, tp, torch.tensor([qn_id], device=dev))
+                wt = coef[0, v] * un.u[0, v, :, jj] * un.gate[0, p, v, jj]  # [T]: each writer's term in this read
+                qv = un.q[0, p, qn_id].item()
+                name = f"q{l}.{qn_id}" + ("+" if qv > 0 else "-")
+                writers = []
+                for r in wt.abs().topk(min(WRITERS, p + 1)).indices.tolist():
+                    writers.append([r, round(wt[r].item() / act, 4), round(un.k[0, r, qn_id].item(), 3)])
+                qk = {}
+                for side, t in (("q", p), ("k", writers[0][0])):
+                    pos, qc = qk_cov(tr, cap, un, l, side, qn_id, t)
+                    val = (un.q if side == "q" else un.k)[0, t, qn_id].item()
+                    got = (qc * cap["x1"][l][pos]).sum().item()
+                    worst["qk"] = max(worst["qk"], abs(got - val) / (abs(val) + 1e-6))
+                    qk[side] = {"at": t, "val": round(val, 4)}
+                    jobs.append((l, qc, pos, val, qk[side]))
+                slots.append({"q": name, "share": round(terms[c].item() / act, 4), "qv": round(qv, 4),
+                              "writers": writers, "qk": qk})
+            rec["slots"] = slots
+        out[f"{u}@{p}"] = rec
+    by_l = {}
+    for j in jobs:
+        by_l.setdefault(j[0], []).append(j)
+    for l, js in by_l.items():  # each layer's reads in chunks of about JOB_ROWS covectors, one pass over the sources
+        k = 0
+        while k < len(js):
+            chunk, rows = [], 0
+            while k < len(js) and (not chunk or rows + len(js[k][2]) <= JOB_ROWS):
+                chunk.append(js[k]); rows += len(js[k][2]); k += 1
+            src = tr.sources(cap, torch.cat([c[1] for c in chunk]), torch.cat([c[2] for c in chunk]), l, l)
+            a = 0
+            for _, cov, pos, val, rec in chunk:
+                b = a + len(pos)
+                one = {"emb": src["emb"][a:b], "attn": src["attn"][:, a:b] if src["attn"] is not None else None,
+                       "neurons": src["neurons"][:, a:b] if src["neurons"] is not None else None}
+                rec["src"] = _srcs(cap, one, pos, val, seen)
+                a = b
+            del src
+        if dev == "mps":
+            torch.mps.empty_cache()
     return out, worst
 
 
@@ -323,14 +416,14 @@ def run(args) -> None:
 
 
 def page(args) -> None:
-    """The viewer (``spine_page.html``) and its data, beside the circuits page: ``page/spine.html`` and
-    ``page/spines.json``, every spine written so far (``rest``: keys, in order)."""
+    """The viewer (``spine_page.html``) and its data, beside the circuits page: ``page/spine.html``, a file a spine
+    (``page/spine_<key>.json``) and their index, ``page/spines.json``: every spine written so far, or ``keys`` in order."""
     keys = args.keys or sorted(p.stem for p in OUT.glob("*.json"))
     rows = [json.loads((OUT / f"{k}.json").read_text()) for k in keys]
     for sp in rows:  # the viewer's units: labels, and the catalog's first reads for those whose reads are split
         split = {k.split("@")[0] for k in sp["splits"]}  # (a missing confidence is NaN: dropped)
         sp["units"] = {u: {k: (v[:6] if isinstance(v, list) else v) for k, v in info.items()
-                           if k in ("fires", "writes", "head", "channel", "attends") or (isinstance(v, list) and u in split)}
+                           if k in ("fires", "writes", "head", "channel", "attends") or (isinstance(v, list) and (u in split or u[0] == "q"))}
                        for u, info in sp["units"].items()}
         for cells in sp["layers"]:  # the viewer reads heads through their patterns only
             for c in cells:
@@ -338,18 +431,85 @@ def page(args) -> None:
                     e.pop("heads", None)
     dst = tc.OUT / "page"
     dst.mkdir(parents=True, exist_ok=True)
-    (dst / "spines.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
+    for old in dst.glob("spine_*.json"):
+        old.unlink()
+    index = []
+    for sp in rows:  # each spine in parts under the artifact's file limit, loaded when picked; the index first
+        sp["trim"] = _fit(sp)
+        parts = [{k: v for k, v in sp.items() if k not in ("splits", "units", "heads")}, {"units": sp["units"]},
+                 {"heads": sp["heads"]}]
+        items = list(sp["splits"].items())
+        per = max(1, -(-len(_dump(dict(items))) // PART_BYTES))
+        parts += [{"splits": dict(items[j::per])} for j in range(per)]
+        files = []
+        for j, part in enumerate(parts):
+            f = f"spine_{sp['key']}_{j}.json"
+            text = _dump(part)
+            assert len(text.encode()) < 32 * 2 ** 20, f"{f}: {len(text.encode()) / 1e6:.1f} MB"
+            (dst / f).write_text(text)
+            files.append(f)
+        index.append({"key": sp["key"], "q": sp["q"], "files": files})
+    (dst / "spines.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     (dst / "spine.html").write_text((Path(__file__).parent / "spine_page.html").read_text())
     print(f"{len(rows)} spines → {dst / 'spine.html'}")
 
 
+PART_BYTES = 24_000_000  # a viewer data file's size, at most about
+
+
+def _dump(x) -> str:
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+
+
+def _fit(sp: dict) -> dict | None:
+    """Trims a long spine's events until its cells fit one file: fewer rises, falls and units an event (the run's
+    order kept, largest first). Returns what was kept, or None if nothing was trimmed."""
+    for up, down, units in ((UP, DOWN, UNITS), (4, 2, 4), (3, 2, 3), (2, 1, 2)):
+        for cells in sp["layers"]:
+            for c in cells:
+                for k in ("evR", "evS"):
+                    ev = c[k]
+                    c[k] = [e for e in ev if e["d"] > 0][:up] + [e for e in ev if e["d"] <= 0][:down]
+                    for e in c[k]:
+                        e["units"] = e["units"][:units]
+        if len(_dump(sp["layers"]).encode()) < PART_BYTES:
+            return None if (up, down, units) == (UP, DOWN, UNITS) else {"rises": up, "falls": down, "units": units}
+    raise ValueError(f"{sp['key']}: cells too large for one file even trimmed")
+
+
+def think(args) -> None:
+    """Thinking-on replies to the spine's prompts (the same question and instruction, the chat template's thinking
+    on), greedy, up to ``THINK_TOKENS`` tokens: ``think/items.json`` beside the circuits' items, each prompt's key
+    prefixed ``think_``, its reply's tokens as ``gen`` (``tc.encode`` reads them as the model wrote them)."""
+    tr = tc.Tracer(args.device, labels=False)
+    its = tc.all_items()
+    path = tc.OUT / "think" / "items.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = {r["key"]: r for r in json.loads(path.read_text())} if path.exists() else {}
+    stop = {tr.tok.convert_tokens_to_ids("<|im_end|>"), tr.tok.eos_token_id}
+    for k in args.keys or DEFAULT:
+        it = its[k]
+        hid = tr.tok(tc.chat_head(tr.tok, it["q"] + it["instr"], think=True), add_special_tokens=False)["input_ids"]
+        with torch.no_grad():
+            out = tr.lm.generate(torch.tensor([hid], device=tr.dev), attention_mask=torch.ones(1, len(hid), dtype=torch.long, device=tr.dev),
+                                 max_new_tokens=THINK_TOKENS, do_sample=False, pad_token_id=tr.tok.eos_token_id)
+        gen = out[0, len(hid):].tolist()
+        cut = [j for j, t in enumerate(gen) if t in stop]
+        gen = gen[:cut[0]] if cut else gen
+        rows[f"think_{k}"] = {**{f: it[f] for f in ("task", "i", "q", "instr", "answer", "distractor", "answer_tok",
+                                                     "distractor_tok")},
+                              "key": f"think_{k}", "set": "think", "think": True, "prefill": "", "gen": gen}
+        path.write_text(json.dumps(list(rows.values()), ensure_ascii=False, indent=1))
+        print(f"think_{k} ({len(gen)} tokens): {tr.tok.decode(gen)!r}", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("part", choices=["run", "page"])
+    ap.add_argument("part", choices=["run", "page", "think"])
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "mps")
     args = ap.parse_args()
-    {"run": run, "page": page}[args.part](args)
+    {"run": run, "page": page, "think": think}[args.part](args)
 
 
 if __name__ == "__main__":

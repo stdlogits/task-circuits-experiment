@@ -85,6 +85,8 @@ table.grid tfoot td.q { color: var(--ink); }
 .card .lab { font: var(--type-small); color: var(--ink2); }
 .kv { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; font: var(--type-meta); }
 .kv span:nth-child(odd) { color: var(--ink3); }
+.slot { display: grid; gap: 4px; padding: 6px 0; }
+.slot + .slot { border-top: 1px solid var(--wash2); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font: var(--type-meta); color: var(--ink2); align-items: center; }
 .key i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 .status { font: var(--type-meta); color: var(--ink3); }
@@ -135,6 +137,7 @@ svg.bb .wr { fill: none; stroke-opacity: .75; }
       <span class="meta">from</span>
       <button class="pill" data-from="0">L0</button><button class="pill" data-from="4" aria-pressed="true">L4</button><button class="pill" data-from="12">L12</button><button class="pill" data-from="20">L20</button>
       <button class="pill" id="pre" aria-pressed="false">with the template's first tokens</button>
+      <button class="pill" id="slots" aria-pressed="false">DeltaNet reads by slot</button>
     </span>
   </div>
   <p class="small graphctl" hidden>Each vertical line is one position's residual, the backbone every unit reads from and
@@ -144,7 +147,11 @@ svg.bb .wr { fill: none; stroke-opacity: .75; }
     from its own position for an MLP neuron, and for an attention neuron from each position it reads, sized by that
     position's share of its activation (dashed where the share is negative). Circles are MLP neurons, squares DeltaNet
     attention neurons, diamonds softmax attention neurons; the colour is depth, the size its largest part of one change.
-    Shown: the units that wrote most of the cells' largest changes, with their reads split. Click a unit or a label.</p>
+    Shown: the units that wrote most of the cells' largest changes, with their reads split. Click a unit or a label.
+    <b>DeltaNet reads by slot</b> draws a DeltaNet attention neuron's reads through its memory instead (dotted): from
+    each position that wrote one of the slots it reads most, a slot being one channel of its key head, a <i>query
+    neuron</i>, written where its key fires and read where its query fires; sized by the writer's share of the
+    activation.</p>
   <div class="main">
     <div class="strip" id="strip"><span class="status">Loading…</span></div>
     <aside class="side" id="side"><p class="meta">Click a cell.</p></aside>
@@ -154,10 +161,12 @@ svg.bb .wr { fill: none; stroke-opacity: .75; }
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const vis = s => esc(s).replace(/\n/g, "↵").replace(/^ /, "·").replace(/ $/, "·");
-let DATA = [], cur = null, lens = "R", sel = null, follow = null, view = "strip", nShow = 120, fromL = 4, selNode = null, withPre = false;
+let DATA = [], cur = null, lens = "R", sel = null, follow = null, view = "strip", nShow = 120, fromL = 4, selNode = null, withPre = false, bySlot = false;
 
-(async () => {  // the data is large: show the bytes as they arrive
-  const r = await fetch("spines.json"), rd = r.body.getReader(), parts = [];
+async function load(file) {  // the data is large: show the bytes as they arrive
+  const r = await fetch(file);
+  if (!r.ok) throw new Error(`${file}: ${r.status}`);
+  const rd = r.body.getReader(), parts = [];
   let n = 0;
   for (;;) {
     const {done, value} = await rd.read();
@@ -165,19 +174,31 @@ let DATA = [], cur = null, lens = "R", sel = null, follow = null, view = "strip"
     parts.push(value); n += value.length;
     $("#strip").innerHTML = `<span class="status">Loading the reads… ${(n / 1e6).toFixed(1)} MB</span>`;
   }
-  DATA = JSON.parse(await new Blob(parts).text()); pills(); pick(0);
-})().catch(e => { $("#strip").innerHTML = `<span class="status">Couldn't load the reads: ${esc(e.message)}</span>`; });
+  return JSON.parse(await new Blob(parts).text());
+}
+const fail = e => { $("#strip").innerHTML = `<span class="status">Couldn't load the reads: ${esc(e.message)}</span>`; };
+load("spines.json").then(d => { DATA = d; pills(); pick(0); }).catch(fail);
 
-function pills() {
+function pills() {  // DATA: each spine's key, prompt and file, loaded when picked
   $("#prompts").innerHTML = DATA.map((s, i) => `<button class="pill" data-i="${i}">${esc(s.key)}</button>`).join("");
   $("#prompts").onclick = e => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); };
 }
-function pick(i) {
-  cur = DATA[i]; sel = null; follow = null;
+async function pick(i) {
   document.querySelectorAll("#prompts button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  if (!DATA[i].toks) {  // a spine comes in parts: its cells, its units, heads' patterns, its splits
+    const sp = DATA[i];
+    try {
+      for (const f of sp.files) {
+        const part = await load(f);
+        for (const [k, v] of Object.entries(part)) sp[k] = k === "splits" && sp.splits ? Object.assign(sp.splits, v) : v;
+      }
+    } catch (e) { fail(e); return; }
+  }
+  cur = DATA[i]; sel = null; follow = null; selNode = null;
+  const ck = cur.check, f = v => v === undefined ? "–" : v.toExponential(1);
   $("#prompt").innerHTML = `<b>${esc(cur.q)}</b><span class="meta">answer ${esc(cur.answer)} · ${cur.toks.length} tokens · ${cur.L} layers ·
-    checks: residual = sum of writes within ${cur.check.writes.toExponential(1)}, R events ${cur.check.R.toExponential(1)},
-    S events ${cur.check.S.toExponential(1)}, unit reads ${cur.check.reads.toExponential(1)}</span>`;
+    checks: residual = sum of writes within ${f(ck.writes)}, R events ${f(ck.R)}, S events ${f(ck.S)}, unit reads ${f(ck.reads)},
+    slots ${f(ck.slots)}, slot sides ${f(ck.qk)}${cur.trim ? ` · events trimmed to fit: ${cur.trim.rises} rises, ${cur.trim.falls} falls, ${cur.trim.units} units each` : ""}</span>`;
   draw(); $("#side").innerHTML = `<p class="meta">Click a cell.</p>`;
 }
 $("#lensR").onclick = () => setLens("R");
@@ -204,6 +225,7 @@ document.querySelectorAll("[data-from]").forEach(b => b.onclick = () => { fromL 
   document.querySelectorAll("[data-from]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
 
 $("#pre").onclick = () => { withPre = !withPre; $("#pre").setAttribute("aria-pressed", withPre); draw(); };
+$("#slots").onclick = () => { bySlot = !bySlot; $("#slots").setAttribute("aria-pressed", bySlot); draw(); };
 
 function draw() {
   $("#follow").innerHTML = follow ? `following ${vis(follow)} · <a href="#" id="unfollow">clear</a>` : "";
@@ -242,7 +264,7 @@ function graphNodes() {  // MLP neurons and attention neurons whose reads are sp
       const key = `${u}@${p}`, sp = cur.splits[key];
       if (!sp) continue;
       let n = out.get(key);
-      if (!n) out.set(key, n = {key, u, p, l, w: 0, net: 0, writes: [], by: sp.by_pos});
+      if (!n) out.set(key, n = {key, u, p, l, w: 0, net: 0, writes: [], by: sp.by_pos, slots: sp.slots});
       if (Math.abs(v) > n.w) { n.w = Math.abs(v); n.net = v; }  // its largest part of one change
       n.writes.push([e.t, v]);
     }
@@ -257,9 +279,10 @@ function drawGraph() {
   if (follow) all = all.filter(n => n.writes.some(([t]) => t === follow)).concat(all.filter(n => !n.writes.some(([t]) => t === follow)));
   const shown = all.slice(0, nShow);
   const keep = new Set([cur.toks.length - 1]);
+  const reads = n => bySlot && n.slots ? n.slots.flatMap(s => s.writers.map(([r, v]) => [r, v])) : n.by;
   for (const n of shown) {
     keep.add(n.p);
-    for (const [q, v] of n.by) if (Math.abs(v) >= 0.1 && (withPre || cur.roles[q] !== "pre")) keep.add(q);
+    for (const [q, v] of reads(n)) if (Math.abs(v) >= 0.1 && (withPre || cur.roles[q] !== "pre")) keep.add(q);
   }
   const ps = [...keep].sort((a, b) => a - b), col = new Map(ps.map((p, i) => [p, i]));
   const colW = 112, rowH = 26, left = 40, top = 14, labW = 62;
@@ -283,11 +306,12 @@ function drawGraph() {
     g += `<text class="pos" x="${X(p)}" y="${Y(0) + 18}" text-anchor="middle">${p}</text><text class="pos" x="${X(p)}" y="${Y(0) + 32}" text-anchor="middle">${vis(cur.toks[p].slice(0, 12))}</text>`;
   }
   for (const n of shown) {  // reads, from the backbone below the unit's layer
-    for (const [q, v] of n.by) {
+    const dot = bySlot && n.slots ? ' stroke-dasharray="1.5 2"' : "";
+    for (const [q, v] of reads(n)) {
       if (!col.has(q) || Math.abs(v) < 0.05) continue;
       const x0 = X(q), y0 = Y(n.l), sw = (0.4 + 2.6 * Math.min(1, Math.abs(v))).toFixed(2);
       const d = q === n.p ? `M${x0},${y0} L${n.x},${n.y}` : `M${x0},${y0} C${x0},${y0 - 18} ${n.x - 30},${n.y + 10} ${n.x},${n.y}`;
-      g += `<path class="rd" d="${d}" stroke-width="${sw}" ${v < 0 ? 'stroke-dasharray="3 2"' : ""}/>`;
+      g += `<path class="rd" d="${d}" stroke-width="${sw}" ${v < 0 ? 'stroke-dasharray="3 2"' : dot}/>`;
     }
   }
   for (const n of shown) {  // writes, into the backbone above
@@ -357,7 +381,7 @@ function side(i, p) {
 }
 function unitName(u) {
   if (u[0] === "h") { const m = u.match(/^h(\d+)\.(\d+)$/); return `L${m[1]} head ${m[2]}`; }
-  const m = u.match(/^([an])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
+  const m = u.match(/^([anq])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
 }
 function unitChip(u, p, v) {
   const info = cur.units[u] || {};
@@ -371,7 +395,31 @@ function bindSide() {
     if (t) { follow = follow === t.dataset.t ? null : t.dataset.t; draw(); if (sel) side(...sel); }
   };
 }
+function srcChips(src) {
+  return `<div class="units">${src.map(([s, q, v]) =>
+    s === "emb" ? `<span class="unit">embedding of ${q} ${vis(cur.toks[q])} <small>${v.toFixed(2)}</small></span>` : unitChip(s, q, v)).join("")}</div>`;
+}
+function slotBlock(s, p, full) {
+  const k = s.qk.k, q = s.qk.q;
+  let h = `<div class="slot">${full ? "" : unitChip(s.q, p, s.share)}
+    <div class="meta">written at ${s.writers.map(([r, v, kv]) => `<b>${r} ${vis(cur.toks[r])}</b> ${v > 0 ? "+" : ""}${v.toFixed(2)} (key ${kv})`).join(" · ")}</div>`;
+  h += `<div class="meta">its query here (${q.val}) read</div>${srcChips(full ? q.src : q.src.slice(0, 3))}
+    <div class="meta">its key at ${k.at} ${vis(cur.toks[k.at])} (${k.val}) read</div>${srcChips(full ? k.src : k.src.slice(0, 3))}</div>`;
+  return h;
+}
+function qcard(u, p) {  // a query neuron, met as a slot of the attention neurons that read through it at p
+  let h = `<div class="card"><b>${unitName(u)} at ${p} ${vis(cur.toks[p])}</b>
+    <span class="meta">a query neuron: one channel of a DeltaNet key head, a memory slot written where its key fires and read where its query fires (not yet catalogued, so it is known here by what it reads: where its key fired, the tokens written there, and what both sides read)</span>`;
+  for (const [key, sp] of Object.entries(cur.splits)) {
+    const [a, q] = key.split("@");
+    if (+q !== p || !sp.slots) continue;
+    for (const s of sp.slots) if (s.q === u) h += `<div><h3>Carries ${(100 * s.share).toFixed(0)}% of ${unitName(a)}</h3>${slotBlock(s, p, true)}</div>`;
+  }
+  $("#card").innerHTML = h + `</div>`;
+  $("#card").scrollIntoView({block: "nearest", behavior: "smooth"});
+}
 function card(u, p) {
+  if (u[0] === "q") return qcard(u, p);
   const info = cur.units[u] || {}, sp = cur.splits[`${u}@${p}`];
   const reads = Object.entries(info).filter(([k, v]) => Array.isArray(v) && /read|write|value|gate/.test(k));
   let h = `<div class="card"><b>${unitName(u)} at ${p} ${vis(cur.toks[p])}</b>`;
@@ -385,8 +433,9 @@ function card(u, p) {
   if (reads.length) h += `<div class="kv">${reads.map(([k, v]) => `<span>${esc(k.replace(/_z$/, ""))}</span><span>${v.slice(0, 6).map(vis).join(", ")}</span>`).join("")}</div>`;
   if (sp) {
     h += `<div><h3>Where its activation (${sp.act}) came from: by position</h3>${toks(sp.by_pos.map(([q, v]) => [`${q} ${cur.toks[q]}`, v]), "", false)}</div>`;
-    h += `<div><h3>By source (share of the activation)</h3><div class="units">${sp.src.map(([s, q, v]) =>
-      s === "emb" ? `<span class="unit">embedding of ${q} ${vis(cur.toks[q])} <small>${v.toFixed(2)}</small></span>` : unitChip(s, q, v)).join("")}</div></div>`;
+    h += `<div><h3>By source (share of the activation)</h3>${srcChips(sp.src)}</div>`;
+    if (sp.slots) h += `<div><h3>Through which slots (its key head's query neurons, share of the activation)</h3>
+      <p class="meta">Each slot's part split over the positions that wrote it: what each added to the memory, the part of its value the memory didn't already predict. So a position can carry a read here and little of it by position above.</p>${sp.slots.map(s => slotBlock(s, p, false)).join("")}</div>`;
   } else h += `<p class="meta">Its read is split for the units that write most; this one's is not.</p>`;
   h += `</div>`;
   $("#card").innerHTML = h;

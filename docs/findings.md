@@ -162,9 +162,9 @@ about 20-140 times the median there).
   more than those carrying the answer's identity (`null_share` z +1.90 against +0.17 within their layers, permutation p
   0.07).
 
-**The residual as spine** (`spine.py`; recall and the first order prompt). Nothing here is traced from the answer:
-the residual at each layer and position is read through both lenses, and every read is split over the writes that put
-it there.
+**The residual as spine** (`spine.py`; recall and the first order prompt, each with thinking off and on). Nothing here
+is traced from the answer: the residual at each layer and position is read through both lenses, and every read is split
+over the writes that put it there.
 - **Setup.** The residual entering a layer is the embedding plus every earlier unit's write at that position (exactly:
   the writes sum to it within float rounding). A lens read with its norm's scale held is linear in it: R reads token
   `t`'s centred logit through the R-lens (the readout itself after the last layer), S its cosine with `t`'s centred
@@ -192,6 +192,39 @@ it there.
   29%); an attention neuron reads most at its own position in 75% of cases, and its most-read position gives a median
   53%. Of the R-reads that rise by more than one logit from L8 on, the MLP writes a median 0.9 of the rise and the
   mixer 0.4, and drift takes back 0.3: what was there reads weaker at the next cut, and the writes make up for it.
+- **DeltaNet reads go through slots.** A DeltaNet attention neuron's activation also splits exactly over its key head's
+  query neurons (neuron-lens §34), each channel `c` a memory slot: its query at the reading position times what the
+  slot holds, `q̂_{p,c} S_p[c, j]`, and each slot's part over the positions that wrote it, `q̂_{p,c} Γ_pr k̂_{r,c} u_r[j]`,
+  `u_r` the part of position `r`'s value the memory didn't already predict (within 8·10⁻⁶; the slot's query and its
+  top writer's key split over what they read, within 4·10⁻⁵). Of the 1,302 and 1,768 DeltaNet attention neurons split,
+  the top slot carries a median 27% of the activation and the top three about half; a slot's top writer carries about
+  60% of it. Split by position (each value as the mixing weighs it), 92-94% of these neurons read most at their own
+  position; split by slot, the top writer is a distant position for 19-23% of them, and the template's first three
+  tokens wrote 43-50% of what the top slots carry, the memory's own sink. Some slots read cleanly. At the second
+  " taller", a24.906 (activation 4.4) takes 39% through q24.508, whose key fired at " Sam" (reading an L22 neuron for
+  the first syllable of names like Sam) and whose query reads L19's "height or tall" neuron: the comparison's subject,
+  fetched at its height word. At the instruction's closing period, a25.4036 writes "answer, 答案" through q25.1949,
+  written at " Answer".
+- **With thinking on, the blank tokens plan the next line.** The order prompt again, with the template's thinking on:
+  the model reasons for 231 tokens in a numbered outline (the request, the premises restated, "Tom > Sam > Ben", the
+  transitive property, the tallest, the format, a check) and answers Tom. Its spine covers all 265 positions (48,702
+  splits; the checks hold within 1.7·10⁻⁵, the slots within 4.4·10⁻⁵; recall's thinking spine, 167 positions, within
+  1.3·10⁻⁴). Both replies end their last line with a stray ".cw" before `</think>`. The template's cells read as with thinking off: logic at the newline
+  before `<|im_start|>`, chain, comparisons and height at `<|im_start|>`, Tom at the newline before `<think>` from L27.
+  In the reasoning, the indents and line breaks between the outline's lines read at L20-L28 what the coming line will
+  say. At the indent before "Premise 2", the R-read is chain at L16-L25, then trans at L26 (+27.9, nearly all from one
+  neuron, n26.1989, "transitive and trans- word-forms"), 69 tokens before the model writes "Transitive". At the indent
+  before "Order: Tom > Sam > Ben" it stacks superlatives (L17, L22), comparisons (L20, L26), height (L23, n23.6388, the
+  neuron that writes height at the template's `<|im_start|>`), chain (L24, n24.3546, "hierarchy or chain", 31 tokens
+  before "the top of the hierarchy") and Tom (L27). Over the reasoning's 53 blank tokens, a top-five R-read at L20, L24
+  or L28 names a word of the next 3-30 tokens at 64% of them, against 37% for the text 60-87 tokens on, and the next
+  two tokens at 25%; at word tokens the reads name the next two tokens at 57%.
+- **The answer is there before the reasoning.** Tom is the L28 read at the newline before `<think>` (0.84) and at the
+  heading of step 2, before any premise is compared; from step 3 it leads the L28 read at every line's indent. Each time
+  the same softmax attention neurons write it at L27 as write the answer with thinking off (a27.1438, a27.1334), now
+  reading Tom mostly from the reasoning's own restatement ("Premise 1: Tom", position 54) rather than the question.
+  Recall's reasoning does the same with Paris: it leads the L24-L28 read at the template's cells and at the indents and
+  step headings of the request's analysis, before the line that names it ("The capital of France is Paris").
 
 **What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
 recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose
@@ -202,7 +235,9 @@ writers and suppressors. Merging units into the representations they write keeps
 name's identity, yes and no and their suppressors) and makes recurring ones visible across kinds, but compresses little:
 most late writes are directions of their own. The readout's weak directions carry part of the choice here, not a name's
 identity. Read as a spine, without a target, the residual also holds what the answer's trace leaves out: the plan the
-template's cells build (logic, comparisons, height, thinking), with readable writers and reads of its own.
+template's cells build (logic, comparisons, height, thinking), with readable writers and reads of its own. With
+thinking on, the same cells and units recur through the reasoning: the blank tokens between its lines hold what the
+next line will say, and the answer is held from before the first step, read back from the reasoning's own words.
 
 **Limits.** One model; 10-14 questions a kind, one graph each for 21 prompts. Relevance holds the patterns, the softmax
 gates and DeltaNet's mixing, so where a head reads enters only through the QK splits and `decide`, which cover the
@@ -213,7 +248,10 @@ penultimate layer. A candidate is traced by its centred logit, not its probabili
 own likeliest tokens, so the shared sector is defined against the answer and distractor chosen for each prompt. Writers
 and suppressors are read by the readout directly, without the final norm's position-specific scale. The spine covers
 two prompts; its events are chosen among each cut's top 30 tokens, so a direction no lens names stays out of them, and
-a unit's read is split to first order in its inputs, with what decides where a mixer reads held. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
+a unit's read is split to first order in its inputs, with what decides where a mixer reads held. Query neurons
+aren't catalogued for this model yet, so a slot is known by where it was written and what its two sides read. The
+thinking-on spine is one reply to one prompt, and its look-ahead count matches lens reads to the coming text by
+string, so a read that paraphrases a line rather than naming its words goes uncounted. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
 names.
 
 ## Open questions
@@ -226,5 +264,6 @@ names.
   mixing held (§26).
 - What decides the category sector's size, and whether the category writers and suppressors are the same units across
   questions of a kind (the first-name representation recurs in IOI, logic and order; §26).
-- Whether the template's plan (logic, comparisons, height) is read by anything that reaches the answer, and how the
-  spine changes when the model thinks aloud before answering (§26).
+- Whether the template's plan (logic, comparisons, height) is read by anything that reaches the answer, and whether
+  the plan the reasoning's blank tokens hold steers the next line: removing a line-start cell's plan directions and
+  watching what the model writes next (§26).

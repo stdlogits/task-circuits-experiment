@@ -116,8 +116,8 @@ def legibility(args) -> None:
     L, f = cfg.num_hidden_layers, cfg.intermediate_size
     meas = {}
     for l in range(L):
-        lab = pq.read_table(neuron_table("labels", l, tc.MODEL), columns=["fires_conf", "writes_conf"]).to_pydict()
-        rd = pq.read_table(neuron_table("reads", l, tc.MODEL), columns=["null_share", "vocab_kurt", "write_R_z_val"])
+        lab = pq.read_table(tc.cat(neuron_table("labels", l, tc.MODEL)), columns=["fires_conf", "writes_conf"]).to_pydict()
+        rd = pq.read_table(tc.cat(neuron_table("reads", l, tc.MODEL)), columns=["null_share", "vocab_kurt", "write_R_z_val"])
         meas[l] = {"fires_conf": np.array(lab["fires_conf"], float), "writes_conf": np.array(lab["writes_conf"], float),
                    "null_share": rd.column("null_share").to_numpy().astype(float),
                    "kurtosis": np.log1p(np.maximum(0, rd.column("vocab_kurt").to_numpy().astype(float))),

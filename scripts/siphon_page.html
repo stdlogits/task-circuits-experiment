@@ -613,6 +613,22 @@ const X = {
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.roundRect(-a / 2, -a / 2, a, a, r); ctx.restore();
     }
   },
+  /* A flow runs as the model carries it: the write folds into its own position's line, runs down it, and leaves where it
+     is read: back out to a reader at the same position, or across to another position's reader within the reader's own
+     layer band, so a reader's sources fan in at its layer. Each keeps to its side of the line, as its unit sits. A dotted
+     link (a share that reaches the read through units not kept) folds only within its own position. */
+  route(ctx, e, x1, y1, x2, y2) {
+    const k = this.view.k, cs = this.G.cols[e.s.p].x * k + this.view.tx;
+    const j = clamp(0.2 * ROW * k, 5, 14), off = clamp((x1 - cs) * 0.2, -5, 5), xa = cs + off;
+    ctx.moveTo(x1, y1);
+    // a dotted link from another position stands for paths through units not kept, which cross somewhere unknown: a plain curve
+    if (y2 - y1 < 2.5 * j || (e.via && e.s.p !== e.d.p)) { const b = Math.max(4, (y2 - y1) * 0.45); ctx.bezierCurveTo(x1, y1 + b, x2, y2 - b, x2, y2); return; }
+    ctx.quadraticCurveTo(xa, y1, xa, y1 + j);
+    if (e.s.p === e.d.p) { ctx.lineTo(xa, y2 - j); ctx.quadraticCurveTo(xa, y2, x2, y2); return; }
+    const h = Math.min(y2 - y1 - j, Math.max(2 * j, 0.95 * ROW * k));
+    ctx.lineTo(xa, y2 - h);
+    ctx.bezierCurveTo(xa, y2 - 0.45 * h, x2, y2 - 0.6 * h, x2, y2);
+  },
   cross(ctx, x, y, dot, colour, more = 0) {
     const h = 0.62 * dot / 2 * 1.4; ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.6, dot / 4) + more; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x - h, y - h); ctx.lineTo(x + h, y + h); ctx.moveTo(x - h, y + h); ctx.lineTo(x + h, y - h); ctx.stroke();
@@ -661,9 +677,7 @@ const X = {
       if (e.via) { ctx.globalAlpha *= 0.7; ctx.lineWidth = Math.max(1, ctx.lineWidth * 0.6); }
       ctx.strokeStyle = e.f >= 0 ? rampAt(Math.max(0, e.s.l)) : C.ink3;
       ctx.setLineDash(e.via ? [1.5 * zoomW, 3.5 * zoomW] : e.f >= 0 ? [] : [3 * zoomW, 3 * zoomW]);
-      const bend = Math.max(10, (y2 - y1) * 0.45);
-      const side = Math.abs(x2 - x1) < 10 ? Math.min(120, 0.3 * Math.abs(y2 - y1)) * (e.f >= 0 ? 1 : -1) : 0;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + side, y1 + bend, x2 + side, y2 - bend, x2, y2); ctx.stroke();
+      ctx.beginPath(); this.route(ctx, e, x1, y1, x2, y2); ctx.stroke();
     }
     ctx.setLineDash([]); ctx.globalAlpha = 1;
     // marks

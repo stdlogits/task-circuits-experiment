@@ -1,3 +1,6 @@
+Loading weights:   0%|          | 0/427 [00:00<?, ?it/s]Loading weights:   0%|          | 1/427 [00:00<01:10,  6.03it/s]Loading weights:  27%|██▋       | 115/427 [00:00<00:00, 509.49it/s]Loading weights:  44%|████▎     | 186/427 [00:00<00:00, 566.33it/s]Loading weights:  59%|█████▉    | 253/427 [00:00<00:00, 596.41it/s]Loading weights:  74%|███████▍  | 317/427 [00:00<00:00, 610.40it/s]Loading weights:  90%|████████▉ | 384/427 [00:00<00:00, 623.91it/s]Loading weights: 100%|██████████| 427/427 [00:00<00:00, 567.38it/s]
+Parse safetensors files:   0%|          | 0/4 [00:00<?, ?it/s]Parse safetensors files:  25%|██▌       | 1/4 [00:00<00:01,  2.52it/s]Parse safetensors files: 100%|██████████| 4/4 [00:00<00:00,  8.37it/s]
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
 
 === order_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest? Answer with one word.' → ' Tom'  stem ["3 'Tom'", "7 ' Sam'", "13 ' Ben'", "23 ' word'", "29 '\\n'", "32 '</think>'", "33 '\\n\\n'", "35 ':'"]
     checks: flows 2.1e-06, residual 3.2e-06, slot rule 3.1e-07, query sides 3.5e-08
@@ -1361,7 +1364,6 @@
      +0.03  a30.926-@33        common function words and conjunctions (and, the, in, a)
      -0.03  n30.2115-@33       "Peter/Tom/tau" in names and questions, plus "任务/Task" mentions
      +0.03  a30.1176-@33       common function words in English prose, mid-sentence
-PYTHONUNBUFFERED=1 python scripts/siphon.py run order_00 2>&1  17.75s user 20.18s system 67% cpu 56.614 total
 
 === recall_00: 'What is the capital of France? Answer with one word.' → ' Paris'  stem ["6 ' capital'", "7 ' of'", "8 ' France'", "13 ' word'", "16 '\\n'", "19 '\\n'", "25 ':'"]
     checks: flows 1.2e-06, residual 2.4e-06, slot rule 2.2e-07, query sides 4.6e-08

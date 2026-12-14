@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3.5-9B: the siphonophore</title>
+<meta name="claude:search" content="An interactive, zoomable map of Qwen3.5-9B's residual stream on two prompts: every change in what a position's residual says (its top R-lens read) traced back as a small circuit of neurons, attention neurons, query neurons and tokens, strung along the residual beside the answer's own circuit. Hover for labels and lens reads; click a read to light its circuit.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
+<style>
+/* Ledger: paper, two washes, three inks, one accent (depth: violet at L0, cyan at the last layer). Flat, borderless.
+   The page is the map: one canvas over the whole window, its bar above, a card over its right edge when something is
+   picked. Marks as neuron-lens.com draws them: a neuron a dot, an attention neuron a tile of the dot's area, a query
+   neuron that tile turned a quarter, a token a cross. */
+:root {
+  --paper: #FFFFFF; --wash: #F4F5F7; --wash2: #EBEDF1;
+  --ink: #0E1117; --ink2: #464F61; --ink3: #636B7D;
+  --deep: #6A4FE0; --late: #0B87AD;
+  --tint: color-mix(in oklch, var(--deep) 70%, var(--late));
+  --display: "Wix Madefor Display", "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: "Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --type-heading: 600 22px/1.2 var(--display); --type-body: 400 15px/1.55 var(--text);
+  --type-small: 400 14px/1.5 var(--text); --type-control: 500 14px/1.3 var(--text); --type-meta: 500 12px/1.35 var(--text);
+  --type-head: 600 12px/1.35 var(--text);
+  --r-chip: 6px; --r-box: 12px; --r-pill: 999px;
+  --ease: cubic-bezier(.2, 0, 0, 1); --fast: 120ms; --glide: 240ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0B0D12; --wash: #151821; --wash2: #1D212B; --ink: #EEF1F7; --ink2: #AEB6C6; --ink3: #8A93A6;
+  --deep: #A08BFF; --late: #4FD8F5; color-scheme: dark; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font: var(--type-body); margin: 0; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; }
+h2 { font: var(--type-heading); margin: 0; text-wrap: balance; }
+h3 { font: var(--type-head); color: var(--ink3); margin: 0; }
+p { margin: 0; }
+.meta { font: var(--type-meta); color: var(--ink3); }
+.small { font: var(--type-small); color: var(--ink2); }
+.ex { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding-top: env(safe-area-inset-top, 0px); }
+.exbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); }
+.brand { font: 600 15px/1.2 var(--display); white-space: nowrap; }
+.q { font: var(--type-small); color: var(--ink2); min-width: 0; flex: 1 1 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q b { color: var(--ink); font-weight: 600; }
+.seg { display: inline-flex; background: var(--wash); border-radius: var(--r-pill); padding: 3px; gap: 2px; }
+.seg button { font: var(--type-control); border: 0; background: transparent; color: var(--ink2); padding: 5px 12px; border-radius: var(--r-pill); cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn { font: var(--type-control); border: 0; background: var(--wash); color: var(--ink2); height: 34px; min-width: 34px; padding: 0 12px;
+  border-radius: var(--r-pill); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.btn:hover { background: var(--wash2); color: var(--ink); }
+.btn:active { transform: scale(.94); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn:focus-visible, .stage:focus-visible, .find input:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zoom { display: inline-flex; gap: 4px; }
+.find { display: inline-flex; align-items: center; gap: 6px; background: var(--wash); border-radius: var(--r-pill); padding: 0 6px 0 12px; height: 34px; }
+.find svg { width: 16px; height: 16px; stroke: var(--ink3); fill: none; stroke-width: 2; stroke-linecap: round; }
+.find input { font: var(--type-control); border: 0; background: transparent; color: var(--ink); width: 20ch; min-width: 0; height: 30px; outline: none; }
+.find input::placeholder { color: var(--ink3); }
+.find .count { font: var(--type-meta); color: var(--ink3); white-space: nowrap; }
+.body { position: relative; min-height: 0; }
+.stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none; }
+.stage.grabbing { cursor: grabbing; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hint { position: absolute; left: 60px; bottom: 12px; font: var(--type-meta); color: var(--ink3); pointer-events: none; transition: opacity var(--glide) var(--ease); }
+.side { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 360px; overflow-y: auto; pointer-events: none; display: grid; align-content: start; gap: 12px; }
+.side > * { pointer-events: auto; }
+.card { background: color-mix(in oklab, var(--paper) 80%, transparent); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 8px 28px color-mix(in oklab, var(--ink) 12%, transparent); border-radius: var(--r-box); padding: 14px 16px; display: grid; gap: 10px; }
+.card .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.card .x { margin-left: auto; height: 28px; min-width: 28px; padding: 0; }
+.card .id { font: 600 17px/1.3 var(--display); }
+.card .big { font: 600 26px/1.1 var(--display); }
+.line { font: var(--type-small); color: var(--ink2); overflow-wrap: anywhere; }
+.line em { font-style: normal; font: var(--type-meta); color: var(--ink3); margin-right: 4px; }
+.toks { display: flex; flex-wrap: wrap; gap: 3px; }
+.tk { font: 500 12px/1.3 var(--text); background: var(--wash); color: var(--ink); padding: 2px 6px; border-radius: 5px; white-space: pre; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tk i { font-style: normal; color: var(--ink3); margin-left: 4px; font-size: 11px; }
+.rd { display: grid; gap: 3px; }
+.rd > em { font: var(--type-meta); font-style: normal; color: var(--ink3); }
+.list { display: grid; gap: 2px; font: var(--type-small); }
+.list .it { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: baseline; border-radius: 6px; padding: 1px 4px; }
+.list .it.go { cursor: pointer; }
+.list .it.go:hover, .list .it.go.hot { background: var(--wash2); }
+.list .v { text-align: right; color: var(--ink); font-weight: 500; }
+.list .w { color: var(--ink2); overflow-wrap: anywhere; }
+.list .w b { color: var(--ink); font-weight: 600; }
+.list .w .meta { display: block; }
+.heat svg { display: block; width: 100%; height: auto; }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font: var(--type-small); color: var(--ink2); }
+kbd { font: 500 11px/1 var(--text); background: var(--wash2); border-radius: 4px; padding: 2px 5px; color: var(--ink2); }
+/* a unit's mark in the card, as UnitMark.svelte draws it */
+i.um { flex: none; display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 1px; border-radius: 50%; background: var(--mark); vertical-align: 0; }
+i.um.attn { width: 7.3px; height: 7.3px; border-radius: 25%; }
+i.um.query { width: 6.72px; height: 6.72px; border-radius: 20%; rotate: 45deg; margin: 0 7px 0 2px; }
+i.um.token { position: relative; background: none; border-radius: 0; }
+i.um.token::before, i.um.token::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 2px;
+  border-radius: 1px; background: var(--mark); translate: -50% -50%; rotate: 45deg; }
+i.um.token::after { rotate: -45deg; }
+i.um.read { width: 14px; height: 8px; border-radius: 4px; background: var(--ink); }
+#tip { position: fixed; z-index: 40; pointer-events: none; max-width: 340px; padding: 10px 12px; border-radius: var(--r-box);
+  background: color-mix(in oklab, var(--paper) 74%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 8px 28px color-mix(in oklab, var(--ink) 14%, transparent); font: var(--type-small); color: var(--ink); opacity: 0;
+  transition: opacity var(--fast) var(--ease); display: grid; gap: 4px; }
+#tip.on { opacity: 1; }
+#tip .t { font: var(--type-control); }
+#tip .s { color: var(--ink2); }
+#loading { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 8px; font: var(--type-control); z-index: 50; }
+@media (max-width: 760px) {
+  .side { left: 8px; right: 8px; top: auto; width: auto; max-height: 48%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+  .q { flex-basis: 100%; order: 9; white-space: normal; }
+  .find input { width: 10ch; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="ex" id="ex">
+  <div class="exbar">
+    <span class="brand">The siphonophore</span>
+    <div class="seg" id="prompts"></div>
+    <span class="q" id="q"></span>
+    <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="find" placeholder="Find tallest, L9n7317, superlative" aria-label="Find a read, a unit or a label"><span class="count" id="findCount"></span></label>
+    <span class="zoom">
+      <button class="btn" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button class="btn" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+      <button class="btn" id="zFit" aria-label="Fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </span>
+    <button class="btn" id="about" aria-pressed="false">About</button>
+  </div>
+  <div class="body">
+    <div class="stage" id="stage" tabindex="0" aria-label="The colony: arrow keys move, plus and minus zoom, slash finds"><canvas id="cv"></canvas><span class="hint" id="hint">drag to move · scroll to pan · ⌘ or ctrl and scroll (or pinch) to zoom · point at anything</span></div>
+    <div class="side" id="side"><div class="card" id="detail" hidden></div></div>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="loading" hidden></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const raw = t => String(t ?? "").replace(/\n/g, "⏎").replace(/ /g, "·") || "∅";
+const vis = t => esc(raw(t));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const pct = v => `${v > 0 ? "+" : ""}${(100 * v).toFixed(Math.abs(v) < 0.1 ? 1 : 0)}%`;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FONT = `"Wix Madefor Text", system-ui, -apple-system, "Segoe UI", sans-serif`;
+function cubic(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = t => ((ax * t + bx) * t + cx) * t, sy = t => ((ay * t + by) * t + cy) * t, dx = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => { let t = x; for (let i = 0; i < 8; i++) { const e = sx(t) - x; if (Math.abs(e) < 1e-5) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d; } return sy(clamp(t, 0, 1)); };
+}
+const EASE = cubic(.2, 0, 0, 1);
+
+/* ------------------------------------------------------------------ colours: Ledger's, and the depth ramp in OKLCH */
+const C = {};
+let NL = 31;
+const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, delin = c => c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+function oklab(hex) {
+  let h = hex.replace("#", "").trim(); if (h.length === 3) h = [...h].map(c => c + c).join("");
+  const n = parseInt(h, 16), [r, g, b] = [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function rgb([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const c = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return `rgb(${c.map(v => Math.round(clamp(delin(clamp(v, 0, 1)), 0, 1) * 255)).join(",")})`;
+}
+function colours() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["paper", "wash", "wash2", "ink", "ink2", "ink3", "deep", "late"]) C[k] = cs.getPropertyValue("--" + k).trim();
+  const A = oklab(C.deep), B = oklab(C.late), ha = Math.atan2(A[2], A[1]), ca = Math.hypot(A[1], A[2]), hb = Math.atan2(B[2], B[1]), cb = Math.hypot(B[1], B[2]);
+  let dh = hb - ha; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
+  C.ramp = Array.from({length: NL + 1}, (_, i) => { const t = i / NL, L = A[0] + (B[0] - A[0]) * t, c = ca + (cb - ca) * t, h = ha + dh * t; return rgb([L, c * Math.cos(h), c * Math.sin(h)]); });
+  C.tint = C.ramp[Math.round(0.3 * NL)];
+}
+const rampAt = l => C.ramp[clamp(Math.round(l), 0, NL)];
+const cssDepth = l => `color-mix(in oklch, var(--deep) ${Math.round(100 - 100 * clamp(l / NL, 0, 1))}%, var(--late))`;
+
+/* ------------------------------------------------------------------ the colony as a graph */
+const KIND = {n: "neuron", a: "attn", q: "query", e: "token"};
+const KNAME = {neuron: "MLP neuron", attn: "attention neuron", query: "query neuron", token: "token"};
+function unitName(id) {  // neuron-lens.com's ids: L8n344 +, L3a40 −, L7q440 +
+  if (id[0] === "e") return "token";
+  const m = id.match(/^([naq])(\d+)\.(\d+)([+-])@/); return `L${m[2]}${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
+}
+const um = (kind, l) => `<i class="um ${kind}" style="--mark:${kind === "token" ? "var(--tint)" : kind === "read" ? "var(--ink)" : cssDepth(l)}"></i>`;
+const ROW = 54, SP = 13, SUB = {query: 0.26, attn: 0.5, neuron: 0.74};
+const S = {index: [], key: null, sc: null};
+
+function build(sc) {
+  const P = sc.toks.length, L = sc.L; NL = L - 1; colours();
+  const nodes = new Map();
+  const reads = sc.zooids.map((z, k) => ({id: z.id, k, i: z.i, p: z.p, tok: z.tok, z, kind: "read", T: z.id === "T"}));
+  const readOf = new Map(reads.map(r => [r.id, r]));
+  const at = id => nodes.get(id) || readOf.get(id);
+  sc.zooids.forEach((z, k) => {
+    for (const [id, v] of z.nodes) {
+      let n = nodes.get(id);
+      if (!n) {
+        if (id[0] === "e") n = {id, kind: "token", l: -1, p: +id.slice(2)};
+        else { const u = sc.units[id]; n = {id, kind: u.kind, l: u.layer, p: u.pos, u}; }
+        n.zs = []; n.best = 0; nodes.set(id, n);
+      }
+      n.zs.push([k, v]); n.best = Math.max(n.best, Math.abs(v));
+    }
+  });
+
+  const byZ = sc.zooids.map((z, k) => {
+    const list = z.edges.map(([s, d, f]) => ({s: at(s), d: at(d), f})).filter(e => e.s && e.d), out = new Set(list.map(e => e.s.id));
+    // a kept node whose flows into the kept ones fall below the cut still reaches the read, through units not kept:
+    // a dotted link for its whole share
+    for (const [id, v] of z.nodes) if (!out.has(id) && nodes.has(id)) list.push({s: nodes.get(id), d: reads[k], f: v, via: true});
+    return list;
+  });
+  const agg = new Map();
+  byZ.forEach(list => list.forEach(e => { if (e.via) return; const key = e.s.id + ">" + e.d.id, o = agg.get(key); if (!o || Math.abs(e.f) > Math.abs(o.f)) agg.set(key, e); }));
+  // layout: columns as wide as their busiest row; depth down the page, a layer's query neurons, attention and MLP in rows
+  const groups = new Map();
+  for (const n of nodes.values()) if (n.kind !== "token") { const key = `${n.l}:${n.kind}:${n.p}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(n); }
+  const busy = new Array(P).fill(0); groups.forEach(arr => busy[arr[0].p] = Math.max(busy[arr[0].p], arr.length));
+  const w = busy.map(b => Math.max(64, (b + 1) * SP + 28)), x0 = [0]; for (let p = 0; p < P; p++) x0.push(x0[p] + w[p]);
+  const cols = w.map((wp, p) => ({p, x0: x0[p], x1: x0[p + 1], x: x0[p] + wp / 2}));
+  const Y = i => i * ROW;
+  groups.forEach(arr => {
+    arr.sort((a, b) => b.best - a.best);
+    // beside the line, never on it, the strongest nearest: the colony's units bud off its stem
+    arr.forEach((n, i) => { const off = (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 0.85); n.x = cols[n.p].x + off * SP; n.y = Y(n.l) + SUB[n.kind] * ROW; });
+  });
+  for (const n of nodes.values()) if (n.kind === "token") { n.x = cols[n.p].x; n.y = Y(0); }
+  for (const r of reads) { r.x = cols[r.p].x; r.y = Y(r.i); }
+  const tops = {unit: Math.max(1e-6, ...[...nodes.values()].filter(n => n.kind !== "token").map(n => n.best)),
+                token: Math.max(1e-6, ...[...nodes.values()].filter(n => n.kind === "token").map(n => n.best))};
+  return {sc, P, L, nodes, list: [...nodes.values()], reads, readOf, byZ, agg: [...agg.values()], cols, Y, tops,
+          ext: {x0: -12, x1: x0[P] + 12, y0: Y(0) - 26, y1: Y(L) + 26}};
+}
+
+/* ------------------------------------------------------------------ the tip */
+const tip = $("#tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.classList.add("on"); const r = tip.getBoundingClientRect();
+  const left = x + 16 + r.width > innerWidth - 8 ? x - 16 - r.width : x + 16, top = clamp(y + 14, 8, innerHeight - r.height - 8);
+  tip.style.left = Math.max(8, left) + "px"; tip.style.top = top + "px";
+}
+function hideTip() { tip.classList.remove("on"); }
+const tokRow = (label, list, k = 6, num = null) => list && list.length ? `<div class="rd"><em>${label}</em><div class="toks">${list.slice(0, k).map(x => Array.isArray(x)
+  ? `<span class="tk">${vis(x[0])}<i>${num ? num(x[1]) : x[1]}</i></span>` : `<span class="tk">${vis(x)}</span>`).join("")}</div></div>` : "";
+const cutName = (i, L) => i === 0 ? "the embedding" : i === L ? "the output" : `leaving L${i - 1}`;
+const probF = v => v >= 0.01 ? (100 * v).toFixed(0) + "%" : (100 * v).toPrecision(1) + "%";
+
+/* ------------------------------------------------------------------ the explorer */
+const AX_TOP = 58, LEFT = 50, EDGE = 24, BAND = 120, TITLE_W = 170;
+const X = {
+  view: {k: 1, tx: 0, ty: 0}, anim: null, fling: null, frame: 0, pointers: new Map(), drag: null, pinch: null,
+  hot: null, sel: null, lit: null, found: null, rings: [], titles: new Map(), moving: false, W: 0, H: 0, dpr: 1, touched: false, G: null,
+
+  init() {
+    this.stage = $("#stage"); this.cv = $("#cv"); this.ctx = this.cv.getContext("2d");
+    colours();
+    new ResizeObserver(() => this.resize()).observe(this.stage);
+    const st = this.stage;
+    st.addEventListener("pointerdown", e => this.down(e));
+    st.addEventListener("pointermove", e => this.move(e));
+    st.addEventListener("pointerup", e => this.up(e));
+    st.addEventListener("pointercancel", e => this.up(e));
+    st.addEventListener("pointerleave", () => { if (!this.pointers.size) { this.setHot(null); hideTip(); } });
+    st.addEventListener("wheel", e => this.wheel(e), {passive: false});
+    st.addEventListener("dblclick", e => { const p = this.pt(e); this.zoomBy(2, p.x, p.y, true); });
+    window.addEventListener("keydown", e => this.key(e));
+    $("#zIn").addEventListener("click", () => this.zoomBy(1.6));
+    $("#zOut").addEventListener("click", () => this.zoomBy(1 / 1.6));
+    $("#zFit").addEventListener("click", () => this.fit(true));
+    const fi = $("#find"); let ft;
+    fi.addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(() => this.find(fi.value), 140); });
+    fi.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); clearTimeout(ft); if (!this.found || fi.value !== this.findQ) this.find(fi.value); else this.step(e.shiftKey ? -1 : 1); }
+      if (e.key === "Escape") { e.preventDefault(); if (fi.value) { fi.value = ""; this.find(""); } else { fi.blur(); this.stage.focus(); } }
+    });
+    const restyle = () => { colours(); this.draw(); };
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", restyle);
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => { this.G?.list.forEach(m => m.t = null); this.place(); this.draw(); });
+  },
+  setGraph(G) {
+    this.G = G; this.sel = null; this.lit = null; this.hot = null; this.found = null; this.rings = []; this.titles = new Map();
+    $("#find").value = ""; $("#findCount").textContent = "";
+    this.fit(false);
+  },
+
+  /* ---------------------------------------------------------------- the view */
+  sideOpen() { return !$("#detail").hidden && this.W > 760; },
+  area() { const x1 = this.sideOpen() ? this.W - 384 : this.W; return {x0: LEFT, y0: AX_TOP, x1, y1: this.H, cx: (LEFT + x1) / 2, cy: (AX_TOP + this.H) / 2}; },
+  kFit() { const a = this.area(), e = this.G.ext; return Math.min((a.x1 - a.x0 - 2 * EDGE) / (e.x1 - e.x0), (a.y1 - a.y0 - 2 * EDGE) / (e.y1 - e.y0)); },
+  kMin() { return Math.min(this.kFit() * 0.9, 0.5); },
+  kMax() { return 4; },
+  bounded(v) {
+    const a = this.area(), e = this.G.ext;
+    const span = (lo, hi, s0, s1) => { const far = s1 - EDGE - hi * v.k, near = s0 + EDGE - lo * v.k; return [Math.min(far, near), Math.max(far, near)]; };
+    const [tx0, tx1] = span(e.x0, e.x1, a.x0, a.x1), [ty0, ty1] = span(e.y0, e.y1, a.y0, a.y1);
+    return {k: v.k, tx: clamp(v.tx, tx0, tx1), ty: clamp(v.ty, ty0, ty1)};
+  },
+  over(v) { const b = this.bounded(v); return Math.hypot(b.tx - v.tx, b.ty - v.ty); },
+  fit(animate) {
+    if (!this.G || !this.W) return;
+    // the whole colony if it reads at that size; else its width, from the top
+    const a = this.area(), e = this.G.ext, kf = this.kFit(), kw = (a.x1 - a.x0 - 2 * EDGE) / (e.x1 - e.x0);
+    const k = kf >= 0.42 ? kf : clamp(kw, kf, 0.6);
+    this.go(this.bounded({k, tx: a.cx - (e.x0 + e.x1) / 2 * k, ty: a.y0 + EDGE - e.y0 * k}), animate);
+  },
+  fitTo(list, cap = 1.6) {
+    if (!list.length) return;
+    const a = this.area(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const m of list) { x0 = Math.min(x0, m.x - 70); x1 = Math.max(x1, m.x + 70); y0 = Math.min(y0, m.y - 40); y1 = Math.max(y1, m.y + 40); }
+    const k = clamp(Math.min((a.x1 - a.x0) / (x1 - x0), (a.y1 - a.y0) / (y1 - y0), cap), this.kMin(), this.kMax());
+    this.go(this.bounded({k, tx: a.cx - (x0 + x1) / 2 * k, ty: a.cy - (y0 + y1) / 2 * k}), true);
+  },
+  centreOn(m, k) { const a = this.area(); k = clamp(k ?? Math.max(this.view.k, 1), this.kMin(), this.kMax()); this.go(this.bounded({k, tx: a.cx - m.x * k, ty: a.cy - m.y * k}), true); },
+  go(to, animate = true) {
+    to = {...to, k: clamp(to.k, this.kMin(), this.kMax())};
+    this.fling = null;
+    if (!animate || reduced()) { this.anim = null; this.view = to; this.stir(); this.draw(); return; }
+    const from = {...this.view}, a = this.area();
+    const c0 = {x: (a.cx - from.tx) / from.k, y: (a.cy - from.ty) / from.k}, c1 = {x: (a.cx - to.tx) / to.k, y: (a.cy - to.ty) / to.k};
+    const far = Math.hypot(c1.x - c0.x, c1.y - c0.y) * Math.min(from.k, to.k) / Math.max(1, Math.hypot(a.x1 - a.x0, a.y1 - a.y0));
+    this.anim = {from, to, c0, c1, t0: performance.now(), dur: 240 * Math.min(2, 1 + 0.75 * far + 0.5 * Math.abs(Math.log(to.k / from.k)))};
+    this.tick();
+  },
+  grab() { if (this.anim) { this.view = this.at(performance.now()); this.anim = null; } this.fling = null; },
+  at(now) {
+    const A = this.anim; if (!A) return this.view;
+    const t = clamp((now - A.t0) / A.dur, 0, 1), e = EASE(t), a = this.area();
+    if (t >= 1) return A.to;
+    const k = A.from.k * (A.to.k / A.from.k) ** e, cx = A.c0.x + (A.c1.x - A.c0.x) * e, cy = A.c0.y + (A.c1.y - A.c0.y) * e;
+    return {k, tx: a.cx - cx * k, ty: a.cy - cy * k};
+  },
+  tick() { if (!this.frame) this.frame = requestAnimationFrame(now => this.stepFrame(now)); },
+  stepFrame(now) {
+    this.frame = 0;
+    if (this.anim) { this.view = this.at(now); if (now - this.anim.t0 >= this.anim.dur) { this.view = this.anim.to; this.anim = null; } this.stir(); }
+    if (this.fling) {
+      const f = this.fling, dt = Math.min(32, now - f.last); f.last = now;
+      const slow = Math.exp(-dt / (this.over(this.view) > 0 ? 40 : 325)); f.vx *= slow; f.vy *= slow;
+      this.view = {...this.view, tx: this.view.tx + f.vx * dt, ty: this.view.ty + f.vy * dt}; this.stir();
+      if (Math.hypot(f.vx, f.vy) < 0.02) this.fling = null;
+    }
+    this.rings = this.rings.filter(r => now - r.t0 < 760);
+    this.draw();
+    if (this.anim || this.fling || this.rings.length) this.tick();
+  },
+  stir() { if (!this.moving) { this.moving = true; hideTip(); } clearTimeout(this.restT); this.restT = setTimeout(() => this.rest(), 160); },
+  rest() {
+    this.moving = false; this.place();
+    if (!this.pointers.size && !this.fling && !this.anim && this.over(this.view) > 0.5) this.go(this.bounded(this.view), true);
+    this.draw();
+  },
+  nudge(dx, dy, band = BAND) {
+    const v = this.view, next = {k: v.k, tx: v.tx + dx, ty: v.ty + dy}, was = this.over(v);
+    let to = next;
+    if (reduced()) to = this.bounded(next);
+    else if (this.over(next) > was) {
+      const f = Math.max(0, 1 - was / band) ** 2; to = {k: v.k, tx: v.tx + dx * f, ty: v.ty + dy * f};
+      const pull = this.over(to); if (pull > band) { const h = this.bounded(to); to = {k: v.k, tx: h.tx + (to.tx - h.tx) * band / pull, ty: h.ty + (to.ty - h.ty) * band / pull}; }
+    }
+    this.view = to; this.stir(); this.draw();
+  },
+  zoomBy(f, px, py, animate = true) {
+    const a = this.area(); px ??= a.cx; py ??= a.cy;
+    this.grab(); const v = this.view, k = clamp(v.k * f, this.kMin(), this.kMax());
+    const to = {k, tx: px - (px - v.tx) * k / v.k, ty: py - (py - v.ty) * k / v.k};
+    if (animate) this.go(this.bounded(to), true); else { this.view = to; this.stir(); this.draw(); }
+    this.seen();
+  },
+
+  /* ---------------------------------------------------------------- input */
+  pt(e) { const r = this.stage.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; },
+  down(e) {
+    if (e.button && e.button !== 0) return;
+    const p = this.pt(e); this.stage.setPointerCapture?.(e.pointerId); this.pointers.set(e.pointerId, p); this.grab();
+    if (this.pointers.size === 1) this.drag = {x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, hist: [{...p, t: performance.now()}], hit: this.hit(p.x, p.y)};
+    else if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2}; this.drag = null; }
+  },
+  move(e) {
+    const p = this.pt(e);
+    if (this.pointers.has(e.pointerId)) {
+      this.pointers.set(e.pointerId, p);
+      if (this.pinch && this.pointers.size >= 2) {
+        const [a, b] = [...this.pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const v = this.view, k = clamp(v.k * d / this.pinch.d, this.kMin() * 0.85, this.kMax());
+        this.view = {k, tx: mx - (this.pinch.mx - v.tx) * k / v.k, ty: my - (this.pinch.my - v.ty) * k / v.k};
+        this.pinch = {d, mx, my}; this.stir(); this.draw(); this.seen(); return;
+      }
+      const D = this.drag; if (!D) return;
+      if (!D.moved && Math.hypot(p.x - D.x0, p.y - D.y0) > 4) { D.moved = true; this.stage.classList.add("grabbing"); this.seen(); }
+      if (D.moved) { this.nudge(p.x - D.x, p.y - D.y); D.x = p.x; D.y = p.y; D.hist.push({...p, t: performance.now()}); if (D.hist.length > 8) D.hist.shift(); }
+      return;
+    }
+    if (e.pointerType === "mouse" && !this.moving) { const h = this.hit(p.x, p.y); this.setHot(h); if (h) tipFor(h, e); else hideTip(); }
+  },
+  up(e) {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.delete(e.pointerId); this.stage.classList.remove("grabbing");
+    if (this.pinch) { if (this.pointers.size < 2) { this.pinch = null; this.drag = null; this.stir(); } return; }
+    const D = this.drag; this.drag = null; if (!D) return;
+    if (!D.moved && e.type === "pointerup") { this.click(D.hit); return; }
+    const now = performance.now(), h = D.hist.filter(q => now - q.t < 90);
+    if (h.length >= 2 && !reduced()) { const a = h[0], b = h[h.length - 1], dt = Math.max(1, b.t - a.t); const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+      if (Math.hypot(vx, vy) > 0.25) { this.fling = {vx, vy, last: now}; this.tick(); return; } }
+    this.stir();
+  },
+  wheel(e) {
+    const p = this.pt(e); e.preventDefault();
+    if (e.ctrlKey || e.metaKey) { const f = clamp(Math.exp(-e.deltaY * (e.deltaMode ? 0.06 : 0.0045)), 0.6, 1.6); this.zoomBy(f, p.x, p.y, false); return; }
+    this.grab(); const s = e.deltaMode ? 16 : 1; this.nudge(-e.deltaX * s, -e.deltaY * s, 48); this.seen();
+  },
+  key(e) {
+    if (e.target && (e.target.id === "find" || e.target.tagName === "INPUT")) return;
+    if (!this.G) return;
+    const k = e.key, step = 110;
+    const pan = (dx, dy) => { e.preventDefault(); this.grab(); this.go(this.bounded({...this.view, tx: this.view.tx + dx, ty: this.view.ty + dy}), true); };
+    if (k === "ArrowLeft") pan(step, 0); else if (k === "ArrowRight") pan(-step, 0); else if (k === "ArrowUp") pan(0, step); else if (k === "ArrowDown") pan(0, -step);
+    else if (k === "+" || k === "=") { e.preventDefault(); this.zoomBy(1.5); }
+    else if (k === "-" || k === "_") { e.preventDefault(); this.zoomBy(1 / 1.5); }
+    else if (k === "0") { e.preventDefault(); this.fit(true); }
+    else if (k === "/" || ((e.metaKey || e.ctrlKey) && k.toLowerCase() === "f")) { e.preventDefault(); $("#find").focus(); $("#find").select(); }
+    else if (k === "Escape") {
+      if (this.found) { e.preventDefault(); $("#find").value = ""; this.find(""); }
+      else if (this.sel) { e.preventDefault(); this.select(null); }
+      else if (this.lit !== null) { e.preventDefault(); this.light(null); }
+      else if (!$("#detail").hidden) { e.preventDefault(); closeCard(); }
+    }
+  },
+  seen() { if (!this.touched) { this.touched = true; $("#hint").style.opacity = 0; } },
+
+  /* ---------------------------------------------------------------- what is pointed at, picked and lit */
+  // a hit: {t: "node", n} | {t: "read", r} | {t: "cell", i, p}; hot and sel hold them, lit a zooid's index
+  sxy(m) { const v = this.view; return [m.x * v.k + v.tx, m.y * v.k + v.ty]; },
+  dot(n) {  // a mark's size in graph units, by its share of the lit zooid or, at rest, its largest share of any
+    const Z = this.Z();
+    if (Z !== null) { const v = this.shareIn(n, Z); if (v === undefined) return 5; const top = this.ztop; return 5 + 13 * Math.sqrt(Math.min(1, Math.abs(v) / top)); }
+    const top = n.kind === "token" ? this.G.tops.token : this.G.tops.unit;
+    return 5 + 13 * Math.sqrt(Math.min(1, n.best / top));
+  },
+  rs(n) { return Math.max(n.kind === "token" ? 3 : 2.4, this.dot(n) / 2 * this.view.k); },
+  shareIn(n, k) { const z = n.zs.find(x => x[0] === k); return z ? z[1] : undefined; },
+  Z() { if (this.lit !== null) return this.lit; return this.hot && this.hot.t === "read" ? this.hot.r.k : null; },
+  pill(r) {  // a read's float: its label's width, and whether the view has room for it
+    this.ctx.font = `600 ${r.T ? 12 : 11}px ${FONT}`;
+    const txt = r.T ? `T: ${raw(this.G.sc.answer)}` : raw(r.tok), w = this.ctx.measureText(txt).width + 14;
+    const col = this.G.cols[r.p], room = (col.x1 - col.x0) * this.view.k - 6;
+    const z = this.Z();
+    return {txt, w, h: 18, label: r.T || w <= room || z === r.k || this.lit === r.k || (this.hot?.t === "read" && this.hot.r === r) || (this.found && this.found.has("z" + r.k))};
+  },
+  hit(x, y) {
+    const G = this.G; if (!G) return null;
+    const a = this.area(); if (y < AX_TOP || x < LEFT) return null;
+    let best = null, bd = Infinity;
+    for (const r of G.reads) {
+      const [sx, sy] = this.sxy(r), pl = this.pill(r);
+      if (pl.label ? Math.abs(x - sx) <= pl.w / 2 && Math.abs(y - sy) <= pl.h / 2 : Math.hypot(x - sx, y - sy) <= 7) return {t: "read", r};
+    }
+    for (const n of G.list) {
+      const [sx, sy] = this.sxy(n), r = Math.max(this.rs(n), 6), d = Math.hypot(x - sx, y - sy);
+      if (d <= r && d < bd) { bd = d; best = n; }
+    }
+    if (best) return {t: "node", n: best};
+    // the residual line itself: the cell at the nearest cut
+    const k = this.view.k;
+    for (const c of G.cols) {
+      const sx = c.x * k + this.view.tx; if (Math.abs(x - sx) > Math.max(6, 0.12 * (c.x1 - c.x0) * k)) continue;
+      const i = Math.round((y - this.view.ty) / k / ROW); if (i < 0 || i > G.L) continue;
+      return {t: "cell", i, p: c.p};
+    }
+    return null;
+  },
+  same(a, b) { return a === b || (a && b && a.t === b.t && (a.t === "node" ? a.n === b.n : a.t === "read" ? a.r === b.r : a.i === b.i && a.p === b.p)); },
+  setHot(h) { if (this.same(h, this.hot)) return; this.hot = h; this.place(); this.draw(); },
+  click(h) {
+    if (!h) { if (this.sel) this.select(null); else if (this.lit !== null) this.light(null); return; }
+    if (h.t === "read") { this.sel = null; this.light(this.lit === h.r.k ? null : h.r.k); return; }
+    if (h.t === "node") { this.select(this.sel && this.sel.n === h.n ? null : h); return; }
+    if (h.t === "cell") this.select(h);
+  },
+  light(k, centre = false) {
+    this.lit = k; this.ztop = k === null ? 1 : Math.max(1e-6, ...this.G.sc.zooids[k].nodes.map(([, v]) => Math.abs(v)));
+    card(); writeHash();
+    if (k !== null && centre) { const Z = this.G.sc.zooids[k]; this.fitTo([this.G.reads[k], ...Z.nodes.map(([id]) => this.G.nodes.get(id)).filter(Boolean)]); }
+    else if (k !== null && !this.inView(this.G.reads[k])) this.centreOn(this.G.reads[k]);
+    else { this.place(); this.draw(); }
+  },
+  select(h, centre = false) {
+    // a unit outside the lit zooid lets it go
+    if (h && h.t === "node" && this.lit !== null && this.shareIn(h.n, this.lit) === undefined) { this.lit = null; writeHash(); }
+    this.sel = h; card();
+    const m = h && h.t === "node" ? h.n : null;
+    if (m && (centre || !this.inView(m))) this.centreOn(m); else { this.place(); this.draw(); }
+  },
+  inView(m) { const a = this.area(), [x, y] = this.sxy(m); return x > a.x0 + 20 && x < a.x1 - 20 && y > a.y0 + 20 && y < a.y1 - 20; },
+  find(q) {
+    q = q.trim(); this.findQ = $("#find").value;
+    if (!q) { this.found = null; this.foundList = null; $("#findCount").textContent = ""; this.place(); this.draw(); return; }
+    const G = this.G, words = q.toLowerCase().split(/\s+/); let test, mm;
+    if ((mm = q.match(/^l?(\d+)\s*([naq])(\d+)\s*([+−-])?$/i))) { const [l, k, u, s] = [+mm[1], mm[2].toLowerCase(), +mm[3], mm[4]]; test = n => n.u && n.id[0] === k && n.l === l && n.u.index === u && (!s || (s === "+") === (n.u.pole > 0)); }
+    else if ((mm = q.match(/^([naq])(\d+)$/i))) test = n => n.u && n.id[0] === mm[1].toLowerCase() && n.u.index === +mm[2];
+    else if ((mm = q.match(/^l(\d+)$/i))) test = n => n.l === +mm[1];
+    else test = n => { const u = n.u || {}; const hay = [u.fires, u.writes, u.key, u.query, ...(u.wrote || []).map(x => x[0]), G.sc.toks[n.p]].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); };
+    const nodes = G.list.filter(test).sort((a, b) => b.best - a.best);
+    const reads = /^l?\d/i.test(q) ? [] : G.reads.filter(r => words.every(w => raw(r.tok).toLowerCase().replace(/·/g, " ").includes(w)));
+    this.found = new Set([...nodes.map(n => n.id), ...reads.map(r => "z" + r.k)]);
+    this.foundList = [...reads.map(r => ({t: "read", r})), ...nodes.map(n => ({t: "node", n}))]; this.foundIdx = -1;
+    $("#findCount").textContent = this.foundList.length ? `${reads.length ? reads.length + " read" + (reads.length > 1 ? "s" : "") : ""}${reads.length && nodes.length ? ", " : ""}${nodes.length ? nodes.length + " unit" + (nodes.length > 1 ? "s" : "") : ""}` : "none";
+    const now = performance.now(); this.rings = this.foundList.slice(0, 50).map(h => ({m: h.t === "read" ? h.r : h.n, t0: now}));
+    if (this.foundList.length) this.fitTo(this.foundList.map(h => h.t === "read" ? h.r : h.n)); this.place(); this.tick();
+  },
+  step(d) {
+    const L = this.foundList; if (!L || !L.length) return;
+    this.foundIdx = (this.foundIdx + d + L.length) % L.length; const h = L[this.foundIdx];
+    $("#findCount").textContent = `${this.foundIdx + 1} of ${L.length}`;
+    const m = h.t === "read" ? h.r : h.n; this.rings = [{m, t0: performance.now()}];
+    if (h.t === "read") this.light(h.r.k); else this.select(h, true);
+    this.tick();
+  },
+
+  /* ---------------------------------------------------------------- what is drawn: the active zooid's or a unit's */
+  active() {
+    const Z = this.Z(), G = this.G, hn = this.hot?.t === "node" ? this.hot.n : this.sel?.t === "node" ? this.sel.n : null;
+    if (Z !== null) {
+      const set = new Set(G.sc.zooids[Z].nodes.map(([id]) => id)); set.add(G.reads[Z].id);
+      return {Z, set, edges: G.byZ[Z], hn};
+    }
+    if (hn) {
+      const edges = G.agg.filter(e => e.s === hn || e.d === hn), set = new Set([hn.id]);
+      edges.forEach(e => { set.add(e.s.id); set.add(e.d.id); });
+      const zs = new Set(hn.zs.map(x => x[0]));
+      return {Z: null, set, edges, hn, zs};
+    }
+    return null;
+  },
+
+  /* ---------------------------------------------------------------- titles */
+  title(n) {
+    if (n.t) return n.t;
+    const sc = this.G.sc, u = n.u || {};
+    let id = n.kind === "token" ? `token ${n.p}` : unitName(n.id), label;
+    if (n.kind === "token") label = "says " + ((sc.tokens[n.p] || {}).write_R_z || []).slice(0, 3).map(raw).join("  ");
+    else if (n.kind === "query") label = "key: " + (u.key || "");
+    else label = n.l >= 24 && u.writes ? "writes " + u.writes : (u.fires || "");
+    const cut = label.indexOf(" ("); if (cut > 14) label = label.slice(0, cut);
+    const ctx = this.ctx; ctx.font = `500 12px ${FONT}`;
+    const lines = []; let line = "";
+    for (const word of label.split(/(\s+)/)) {
+      if (!word) continue;
+      const tryl = line + word;
+      if (ctx.measureText(tryl.trim()).width <= TITLE_W - 12 || !line.trim()) { line = tryl; if (ctx.measureText(line.trim()).width > TITLE_W - 12) { let s = line.trim(); while (s && ctx.measureText(s).width > TITLE_W - 12) s = s.slice(0, -1); lines.push(s); line = ""; } }
+      else { lines.push(line.trim()); line = word.trimStart(); }
+      if (lines.length === 2) break;
+    }
+    if (lines.length < 2 && line.trim()) lines.push(line.trim());
+    if (lines.length === 2 && label.length > lines.join(" ").length + 1) { let s = lines[1]; while (s && ctx.measureText(s + "…").width > TITLE_W - 12) s = s.slice(0, -1); lines[1] = s + "…"; }
+    ctx.font = `600 11px ${FONT}`; let w = ctx.measureText(id).width; ctx.font = `500 12px ${FONT}`;
+    for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+    return (n.t = {id, lines, w: Math.min(TITLE_W, w + 12), h: 8 + 14 + lines.length * 15});
+  },
+  place() {
+    const G = this.G; if (!G || !this.W) return;
+    const a = this.area(), act = this.active(), boxes = [], tboxes = [], out = new Map();
+    const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+    const hn = act?.hn, val = n => act && act.Z !== null ? Math.abs(this.shareIn(n, act.Z) ?? 0) : n.best;
+    const allowed = n => (!this.found || this.found.has(n.id)) && (!act || act.set.has(n.id));
+    // titles give way to the marks and floats drawn in full, not to the faded ones
+    for (const r of G.reads) { if (act && act.Z !== null && r.k !== act.Z) continue; const [x, y] = this.sxy(r), pl = this.pill(r); const hw = pl.label ? pl.w / 2 : 5; boxes.push([x - hw, y - 9, x + hw, y + 9]); }
+    const shown = [];
+    for (const n of G.list) { const [x, y] = this.sxy(n); if (x < a.x0 - 60 || x > a.x1 + 60 || y < a.y0 - 60 || y > a.y1 + 60) continue; if (!allowed(n)) continue; shown.push(n); const r = this.rs(n) + 2; boxes.push([x - r, y - r, x + r, y + r]); }
+    // a token's title only when pointed at or picked: its column is labelled already
+    const order = shown.filter(n => n.kind !== "token" || n === hn)
+      .sort((p, q) => (q === hn) - (p === hn) || val(q) - val(p)).slice(0, 160);
+    for (const n of order) {
+      const t = this.title(n), [x, y] = this.sxy(n), r = this.rs(n), g = 4;
+      const sides = [["right", [x + r + g, y - t.h / 2, x + r + g + t.w, y + t.h / 2]], ["left", [x - r - g - t.w, y - t.h / 2, x - r - g, y + t.h / 2]],
+        ["below", [x - t.w / 2, y + r + g, x + t.w / 2, y + r + g + t.h]], ["above", [x - t.w / 2, y - r - g - t.h, x + t.w / 2, y - r - g]]];
+      const inside = b => b[0] >= a.x0 && b[2] <= a.x1 && b[1] >= a.y0 && b[3] <= a.y1;
+      const first = n === hn;
+      let ok = sides.find(([, b]) => inside(b) && !boxes.some(o => meets(o, b)) && !tboxes.some(o => meets(o, b)));
+      if (!ok && first) ok = sides.find(([, b]) => inside(b) && !tboxes.some(o => meets(o, b))) || sides.find(([, b]) => inside(b)) || sides[0];
+      if (!ok) continue; out.set(n.id, ok[0]); tboxes.push(ok[1]);
+    }
+    this.titles = out;
+  },
+
+  /* ---------------------------------------------------------------- drawing */
+  resize() {
+    const W = this.stage.clientWidth, H = this.stage.clientHeight; if (!W || !H) return;
+    const first = !this.W, centre = this.W && this.G ? {x: (this.area().cx - this.view.tx) / this.view.k, y: (this.area().cy - this.view.ty) / this.view.k} : null;
+    this.W = W; this.H = H; this.dpr = window.devicePixelRatio || 1;
+    this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
+    if (!this.G) return;
+    if (first || !centre) this.fit(false);
+    else { const a = this.area(), k = clamp(this.view.k, this.kMin(), this.kMax()); this.view = this.bounded({k, tx: a.cx - centre.x * k, ty: a.cy - centre.y * k}); }
+    this.place(); this.draw();
+  },
+  mark(ctx, kind, x, y, dot) {  // neuron-lens's marks, dot the neuron's diameter in screen pixels
+    ctx.beginPath();
+    if (kind === "neuron") ctx.arc(x, y, dot / 2, 0, Math.PI * 2);
+    else if (kind === "attn") { const a = 0.91 * dot; ctx.roundRect(x - a / 2, y - a / 2, a, a, a / 4); }
+    else if (kind === "query") {
+      const a = 0.84 * dot, r = a * (0.12 + 0.13 * clamp((dot - 5) / 5, 0, 1));
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.roundRect(-a / 2, -a / 2, a, a, r); ctx.restore();
+    }
+  },
+  cross(ctx, x, y, dot, colour, more = 0) {
+    const h = 0.62 * dot / 2 * 1.4; ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.6, dot / 4) + more; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - h, y - h); ctx.lineTo(x + h, y + h); ctx.moveTo(x - h, y + h); ctx.lineTo(x + h, y - h); ctx.stroke();
+  },
+  draw() {
+    const ctx = this.ctx, G = this.G; if (!ctx || !G || !this.W) return;
+    const W = this.W, H = this.H, v = this.view, now = performance.now(), sc = G.sc, P = G.P, L = G.L;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
+    const sx = x => x * v.k + v.tx, sy = y => y * v.k + v.ty;
+    const act = this.active(), F = this.found, Z = act ? act.Z : null;
+    const zoomW = clamp(v.k / 0.5, 0.8, 2.2);
+    // softmax layers' bands, washed
+    for (let l = 3; l < L; l += 4) { ctx.fillStyle = C.wash; ctx.globalAlpha = 0.7; const y0 = sy(G.Y(l)), y1 = sy(G.Y(l + 1)); ctx.fillRect(sx(G.ext.x0), y0, (G.ext.x1 - G.ext.x0) * v.k, y1 - y0); }
+    ctx.globalAlpha = 1;
+    // the residual: a line down each position, as thick as the part of the target it carries at each layer (T's at rest)
+    const res = (Z !== null ? sc.zooids[Z] : sc.zooids[0]).res, top = Z !== null ? sc.zooids[Z].i : L;
+    ctx.lineCap = "butt";
+    for (const c of G.cols) {
+      const x = sx(c.x); if (x < -20 || x > W + 20) continue;
+      ctx.globalAlpha = 0.22; ctx.strokeStyle = C.ink3; ctx.lineWidth = 1; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x, sy(G.Y(0))); ctx.lineTo(x, sy(G.Y(L))); ctx.stroke();
+      for (let l = 0; l < top; l++) {
+        const r = (res[l][c.p] + res[l + 1][c.p]) / 2, a = Math.min(1, Math.abs(r)); if (a < 0.006) continue;
+        ctx.globalAlpha = (Z !== null ? 0.18 : 0.12) + (Z !== null ? 0.4 : 0.3) * Math.sqrt(a);
+        ctx.strokeStyle = r >= 0 ? rampAt(l) : C.ink3; ctx.lineWidth = (1 + 9 * Math.sqrt(a)) * Math.min(zoomW, 1.5);
+        ctx.setLineDash(r >= 0 ? [] : [3, 3]);
+        ctx.beginPath(); ctx.moveTo(x, sy(G.Y(l))); ctx.lineTo(x, sy(G.Y(l + 1))); ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = "round";
+    // the cell pointed at or picked
+    for (const h of [this.hot, this.sel]) if (h && h.t === "cell") {
+      const x = sx(G.cols[h.p].x), y = sy(G.Y(h.i)); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    // flows: as heavy as their share of the read, in the depth colour of their upstream end, grey and dashed against it
+    const edges = act ? act.edges : G.agg, emax = Math.max(1e-6, ...edges.map(e => Math.abs(e.f)));
+    const hotEdge = e => !act?.hn || e.s === act.hn || e.d === act.hn;
+    for (const e of edges.slice().sort((p, q) => Math.abs(p.f) - Math.abs(q.f))) {
+      const [x1, y1] = this.sxy(e.s), [x2, y2] = this.sxy(e.d);
+      if (Math.max(x1, x2) < 0 || Math.min(x1, x2) > W || Math.max(y1, y2) < -40 || Math.min(y1, y2) > H + 40) continue;
+      const s = Math.sqrt(Math.min(1, Math.abs(e.f) / emax)), hot = hotEdge(e);
+      let alpha = act ? (hot ? 0.3 + 0.6 * s : 0.08) : 0.05 + 0.13 * s;
+      if (F && !(F.has(e.s.id) || F.has(e.d.id))) alpha = Math.min(alpha, 0.03);
+      ctx.globalAlpha = alpha; ctx.lineWidth = (act ? 0.7 + 3.3 * s : 0.5 + 1.5 * s) * zoomW;
+      if (e.via) { ctx.globalAlpha *= 0.7; ctx.lineWidth = Math.max(1, ctx.lineWidth * 0.6); }
+      ctx.strokeStyle = e.f >= 0 ? rampAt(Math.max(0, e.s.l)) : C.ink3;
+      ctx.setLineDash(e.via ? [1.5 * zoomW, 3.5 * zoomW] : e.f >= 0 ? [] : [3 * zoomW, 3 * zoomW]);
+      const bend = Math.max(10, (y2 - y1) * 0.45);
+      const side = Math.abs(x2 - x1) < 10 ? Math.min(120, 0.3 * Math.abs(y2 - y1)) * (e.f >= 0 ? 1 : -1) : 0;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + side, y1 + bend, x2 + side, y2 - bend, x2, y2); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // marks
+    const faded = n => (act && !act.set.has(n.id)) || (F && !F.has(n.id));
+    for (const n of G.list) {
+      const [x, y] = this.sxy(n); if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
+      const r = this.rs(n), dot = 2 * r, dim = faded(n), v_ = Z !== null ? this.shareIn(n, Z) : n.best;
+      const neg = Z !== null && v_ < 0;
+      ctx.globalAlpha = dim ? 0.1 : neg ? 0.6 : 0.95;
+      if (n.kind === "token") { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.9; this.cross(ctx, x, y, dot, C.paper, 2.5); ctx.globalAlpha = a0; this.cross(ctx, x, y, dot, neg ? C.ink3 : C.tint); }
+      else { ctx.fillStyle = neg ? C.ink3 : rampAt(n.l); this.mark(ctx, n.kind, x, y, dot); ctx.strokeStyle = C.paper; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fill(); }
+      const hn = act?.hn;
+      if (n === hn || (this.sel?.t === "node" && this.sel.n === n)) {
+        ctx.globalAlpha = 1; ctx.strokeStyle = this.sel?.n === n ? C.ink : C.ink2; ctx.lineWidth = this.sel?.n === n ? 2 : 1.5;
+        if (n.kind === "token") { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.stroke(); }
+        else { this.mark(ctx, n.kind, x, y, dot + 7); ctx.stroke(); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    // floats: each zooid's read on its position's line at its cut; T at the output
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const r of G.reads) {
+      const [x, y] = this.sxy(r); if (x < -60 || x > W + 60 || y < -20 || y > H + 20) continue;
+      const pl = this.pill(r), on = Z === r.k, inZ = act && act.zs ? act.zs.has(r.k) : false;
+      const dim = (Z !== null && !on) || (act && act.zs && !inZ) || (F && !F.has("z" + r.k));
+      ctx.globalAlpha = dim ? 0.25 : 1;
+      if (pl.label) {
+        ctx.fillStyle = on || r.T ? C.ink : inZ ? C.wash2 : C.paper; ctx.beginPath(); ctx.roundRect(x - pl.w / 2, y - pl.h / 2, pl.w, pl.h, pl.h / 2); ctx.fill();
+        if (!on && !r.T) { ctx.strokeStyle = C.ink3; ctx.globalAlpha *= 0.5; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = dim ? 0.25 : 1; }
+        ctx.fillStyle = on || r.T ? C.paper : C.ink; ctx.font = `600 ${r.T ? 12 : 11}px ${FONT}`; ctx.fillText(pl.txt, x, y + 0.5);
+      } else {
+        ctx.fillStyle = on ? C.ink : C.ink2; ctx.beginPath(); ctx.roundRect(x - 5, y - 3, 10, 6, 3); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    for (const ring of this.rings) {
+      const t = (now - ring.t0) / 760, e = EASE(clamp(t, 0, 1)), [x, y] = this.sxy(ring.m);
+      ctx.globalAlpha = 1 - e; ctx.strokeStyle = C.late; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8 + 18 * e, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // titles, on glass
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    for (const [id, side] of this.titles) {
+      const n = G.nodes.get(id); if (!n || faded(n)) continue;
+      const t = this.title(n), [x, y] = this.sxy(n), r = this.rs(n), gp = 4;
+      const [bx, by] = side === "below" ? [x - t.w / 2, y + r + gp] : side === "above" ? [x - t.w / 2, y - r - gp - t.h] : side === "right" ? [x + r + gp, y - t.h / 2] : [x - r - gp - t.w, y - t.h / 2];
+      ctx.globalAlpha = 0.86; ctx.fillStyle = C.paper; ctx.beginPath(); ctx.roundRect(bx, by, t.w, t.h, 6); ctx.fill(); ctx.globalAlpha = 1;
+      const sh = Z !== null ? this.shareIn(n, Z) : null;
+      ctx.font = `600 11px ${FONT}`; ctx.fillStyle = C.ink2; ctx.fillText(t.id + (sh != null ? "  " + pct(sh) : ""), bx + 6, by + 15);
+      ctx.font = `500 12px ${FONT}`; ctx.fillStyle = C.ink; t.lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 30 + i * 15));
+    }
+    // axes: depth down the left (softmax layers bold), the prompt's tokens across the top
+    ctx.globalAlpha = 0.94; ctx.fillStyle = C.paper; ctx.fillRect(0, 0, LEFT, H); ctx.fillRect(0, 0, W, AX_TOP); ctx.globalAlpha = 1;
+    const rowPx = ROW * v.k, every = rowPx >= 14 ? 1 : rowPx >= 5 ? 4 : 8;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    let lastY = -Infinity;
+    for (let l = 0; l < L; l++) {
+      if (l % every !== (every === 1 ? l % 1 : 3 % every)) continue;
+      const y = sy(G.Y(l) + ROW / 2); if (y < AX_TOP + 6 || y > H - 6 || y - lastY < 12 || y - sy(G.Y(0)) < 11 || sy(G.Y(L)) - y < 11) continue; lastY = y;
+      const sm = l % 4 === 3; ctx.font = `${sm ? 700 : 500} 11px ${FONT}`; ctx.fillStyle = sm ? C.ink2 : C.ink3; ctx.fillText("L" + l, LEFT - 8, y);
+    }
+    ctx.font = `500 11px ${FONT}`; ctx.fillStyle = C.ink3;
+    { const y = sy(G.Y(0)); if (y > AX_TOP + 4 && y < H) ctx.fillText("emb", LEFT - 8, y); }
+    { const y = sy(G.Y(L)); if (y > AX_TOP + 4 && y < H) ctx.fillText("out", LEFT - 8, y); }
+    const hotP = new Set([this.hot, this.sel].filter(Boolean).map(h => h.t === "node" ? h.n.p : h.t === "read" ? h.r.p : h.p));
+    if (Z !== null) hotP.add(G.reads[Z].p);
+    ctx.save(); ctx.beginPath(); ctx.rect(LEFT, 0, W - LEFT, AX_TOP); ctx.clip();
+    for (const c of G.cols) {
+      const x = sx(c.x), cw = (c.x1 - c.x0) * v.k; if (x < LEFT - 30 || x > W + 30) continue;
+      const role = sc.roles[c.p], content = ["q", "instr", "last"].includes(role), hp = hotP.has(c.p);
+      if (cw < 9 && !hp) continue;
+      let lab = raw(sc.toks[c.p]); if (lab.length > 14) lab = lab.slice(0, 13) + "…";
+      ctx.save(); ctx.translate(x, AX_TOP - 8); const flat = cw > 78; ctx.rotate(flat ? 0 : -0.62);
+      ctx.textAlign = flat ? "center" : "left"; ctx.textBaseline = "alphabetic";
+      ctx.font = `${hp || role === "last" ? 600 : 500} 12px ${FONT}`; ctx.fillStyle = content || hp ? C.ink : C.ink3;
+      ctx.fillText(lab, 0, 0); ctx.restore();
+    }
+    ctx.restore();
+  },
+};
+
+/* ------------------------------------------------------------------ tips */
+function nodeLine(n) {
+  const sc = X.G.sc, u = n.u || {};
+  return n.kind === "token" ? `${n.p} ${vis(sc.toks[n.p])}` : `${unitName(n.id)} <span class="meta">at ${n.p} ${vis(sc.toks[n.p])}</span>`;
+}
+function tipFor(h, e) {
+  const G = X.G, sc = G.sc, L = G.L, Z = X.Z();
+  let html = "";
+  if (h.t === "node") {
+    const n = h.n, u = n.u || {};
+    const share = Z !== null ? X.shareIn(n, Z) : undefined;
+    html = `<div class="t">${um(n.kind, n.l)}${nodeLine(n)}</div><div class="s">${KNAME[n.kind]}${n.kind === "attn" ? (u.delta ? ", DeltaNet" : ", softmax") + ` h${u.head}` : ""}${share !== undefined ? ` · ${pct(share)} of ${Z === 0 ? "T" : raw(sc.zooids[Z].tok)}` : ` · in ${n.zs.length} zooid${n.zs.length > 1 ? "s" : ""}, up to ${(100 * n.best).toFixed(0)}%`}</div>`;
+    if (n.kind === "token") { const t = sc.tokens[n.p] || {}; html += tokRow("makes the model say (R)", t.write_R_z, 6) + tokRow("input tokens that say the same (S)", t.read_S_z, 5); }
+    else if (n.kind === "query") html += `<div class="s"><b>key</b> ${esc(u.key)}</div><div class="s"><b>query</b> ${esc(u.query)}</div>`;
+    else { html += `<div class="s"><b>fires on</b> ${esc(u.fires)}</div>${u.writes ? `<div class="s"><b>writes</b> ${esc(u.writes)}</div>` : ""}`; if (u.wrote) html += tokRow("what it wrote here (R)", u.wrote.slice(0, 4), 4, v => v.toFixed(2)); }
+  } else if (h.t === "read") {
+    const r = h.r, z = r.z, c = sc.cuts[z.i];
+    html = `<div class="t">${r.T ? `T: ${esc(z.tok)}` : `${vis(z.tok)} <span class="meta">at ${z.p} ${vis(sc.toks[z.p])}, ${cutName(z.i, L)}</span>`}</div>
+      <div class="s">${r.T ? "the answer's logit minus the distractor's, at the output" : `where the position's top R-lens read turns to it and holds`} · read ${z.val.toFixed(2)}${z.prob != null ? `, p ${probF(z.prob)}` : ""} · ${(100 * z.start).toFixed(0)}% from the template's first tokens</div>`;
+    const emb = z.res[0].map((v, p) => [p, v]).filter(([p, v]) => Math.abs(v) >= 0.03).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5);
+    html += `<div class="rd"><em>its embedding sources</em><div class="toks">${emb.map(([p, v]) => `<span class="tk">${vis(sc.toks[p])}<i>${pct(v)}</i></span>`).join("")}</div></div>`;
+    if (c && c.R) html += tokRow("the cell says (R)", c.R[z.p], 5, probF);
+    html += `<div class="s meta">click to ${X.lit === r.k ? "let go" : "light its zooid"}</div>`;
+  } else {
+    const c = sc.cuts[h.i], R = Z !== null ? sc.zooids[Z] : sc.zooids[0];
+    const carry = h.i <= R.i ? R.res[h.i][h.p] : null;
+    html = `<div class="t">${vis(sc.toks[h.p])} <span class="meta">at ${h.p}, ${cutName(h.i, L)}</span></div>`;
+    if (carry != null) html += `<div class="s">carries ${pct(carry)} of ${Z !== null && Z !== 0 ? vis(R.tok) : "T"}</div>`;
+    if (c.R) html += tokRow("says (R)", c.R[h.p], 6, probF);
+    html += tokRow("looks like (S)", c.S[h.p], 6, v => v.toFixed(2));
+  }
+  showTip(html, e.clientX, e.clientY);
+}
+
+/* ------------------------------------------------------------------ the card */
+const XBTN = `<button class="btn x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+function closeCard() { $("#detail").hidden = true; $("#about").setAttribute("aria-pressed", "false"); X.resize(); }
+let aboutOn = false;
+function card() {
+  const box = $("#detail"), G = X.G, was = !box.hidden;
+  let html = "";
+  if (X.sel && X.sel.t === "node") html = unitCard(X.sel.n);
+  else if (X.sel && X.sel.t === "cell") html = cellCard(X.sel.i, X.sel.p);
+  else if (X.lit !== null) html = zooidCard(X.lit);
+  else if (aboutOn) html = aboutCard();
+  box.hidden = !html; if (html) box.innerHTML = html;
+  $("#about").setAttribute("aria-pressed", String(!X.sel && X.lit === null && aboutOn));
+  if (was !== !box.hidden) X.resize();
+}
+function heat(z) {  // the read's relevance in the residual, every cut to its own and every position: where it comes from
+  const sc = X.G.sc, P = sc.toks.length, rows = z.i + 1, W = 328, cw = W / P, ch = Math.max(3, Math.min(6, 150 / rows)), H = rows * ch;
+  let mx = 0; for (let c = 0; c < rows; c++) z.res[c].forEach(v => mx = Math.max(mx, Math.abs(v)));
+  let s = `<svg viewBox="0 0 ${W} ${H + 2}" role="img" aria-label="Where the read comes from, by layer and position">`;
+  for (let c = 0; c < rows; c++) for (let p = 0; p < P; p++) {
+    const v = z.res[c][p], a = Math.min(1, Math.abs(v) / mx);
+    const t = `<div class='t'>${esc(vis(sc.toks[p]))} <span class='meta'>at ${p}, ${cutName(c, sc.L)}</span></div><div class='s'>${pct(v)} of the read</div>`;
+    s += `<rect x="${(p * cw).toFixed(2)}" y="${(c * ch).toFixed(2)}" width="${(cw - 0.6).toFixed(2)}" height="${(ch - 0.6).toFixed(2)}" rx="1" fill="${v >= 0 ? "var(--late)" : "var(--ink3)"}" fill-opacity="${a < 0.01 ? 0.05 : (0.1 + 0.9 * Math.sqrt(a)).toFixed(2)}" data-t="${esc(t)}"/>`;
+  }
+  s += `<rect x="${(z.p * cw).toFixed(2)}" y="${((rows - 1) * ch).toFixed(2)}" width="${cw.toFixed(2)}" height="${ch.toFixed(2)}" fill="none" stroke="var(--ink)" stroke-width="1.2"/></svg>`;
+  return `<div class="heat">${s}</div><div class="meta">rows: the embedding down to ${cutName(z.i, sc.L)}; columns: the prompt's positions. Point at a cell.</div>`;
+}
+function chip(id, v) {
+  const n = X.G.nodes.get(id), sc = X.G.sc, u = n.u || {};
+  const lab = n.kind === "token" ? "says " + ((sc.tokens[n.p] || {}).write_R_z || []).slice(0, 3).map(raw).join(", ") : n.kind === "query" ? "key: " + u.key : (n.l >= 24 && u.writes ? u.writes : u.fires) || "";
+  return `<div class="it go" data-id="${id}"><span class="v">${pct(v)}</span><span class="w">${um(n.kind, n.l)}<b>${n.kind === "token" ? vis(sc.toks[n.p]) : unitName(id)}</b> <span class="meta" style="display:inline">at ${n.p} ${vis(sc.toks[n.p])}</span><span class="meta">${esc(lab.split(" (")[0].slice(0, 90))}</span></span></div>`;
+}
+function zooidCard(k) {
+  const G = X.G, sc = G.sc, z = sc.zooids[k], T = sc.zooids[0];
+  let h = `<div class="row">${um("read")}<div class="id">${z.id === "T" ? `T: ${esc(z.tok)}` : `${vis(z.tok)} at ${z.p} ${vis(sc.toks[z.p])}`}</div>${XBTN}</div>
+    <div class="line">${z.id === "T" ? "the answer's logit minus the distractor's, at the output" : `its top R-lens read ${cutName(z.i, sc.L)}, where it turns to ${vis(z.tok)} and holds`}</div>
+    <div class="big">${z.val.toFixed(2)}<span class="meta"> read${z.prob != null ? `, p ${probF(z.prob)}` : ""} · ${(100 * z.start).toFixed(0)}% from the template's first tokens${z.id === "T" ? "" : ` · this residual carries ${pct(T.res[z.i][z.p])} of T`}</span></div>`;
+  if (z.id !== "T" && sc.cuts[z.i].R) h += tokRow("the cell says (R)", sc.cuts[z.i].R[z.p], 6, probF);
+  h += `<h3>where it comes from</h3>${heat(z)}`;
+  h += `<h3>its most relevant units and tokens</h3><div class="list">${z.nodes.map(([id, v]) => chip(id, v)).join("")}</div>`;
+  const into = z.ins[z.id];
+  if (into) h += `<div class="line"><em>straight into the read</em> ${pct(into[0])} from the units kept, ${pct(into[1])} from the template's first tokens, ${pct(into[2])} from the rest</div>`;
+  h += `<div class="row"><button class="btn" data-frame="${k}">Frame it</button></div>`;
+  return h;
+}
+function unitCard(n) {
+  const G = X.G, sc = G.sc, u = n.u || {}, Z = X.lit;
+  let h = `<div class="row">${um(n.kind, n.l)}<div class="id">${n.kind === "token" ? `${vis(sc.toks[n.p])} <span class="meta">token ${n.p}</span>` : `${unitName(n.id)} <span class="meta">at ${n.p} ${vis(sc.toks[n.p])}</span>`}</div>${XBTN}</div>`;
+  if (n.kind === "token") {
+    const t = sc.tokens[n.p] || {};
+    h += `<div class="line">the input token's embedding, and its end-to-end read: what it makes the model say, here and later, and which input tokens say the same</div>`;
+    h += tokRow("makes the model say (R)", t.write_R_z, 8) + tokRow("input tokens that say the same (S)", t.read_S_z, 8);
+  } else {
+    h += `<div class="line">${n.kind === "neuron" ? "an MLP neuron" : n.kind === "attn" ? `${u.delta ? "a DeltaNet" : "a softmax"} attention neuron: channel ${u.channel} of head ${u.head}` : `a query neuron: channel ${u.channel} of key head ${u.head}, a slot of the memory, written where its key fires and read where its query fires`} · activation ${u.act}</div>`;
+    if (n.kind === "query") h += `<div class="line"><em>key</em> ${esc(u.key)}</div><div class="line"><em>query</em> ${esc(u.query)}</div><div class="line"><em>writes</em> ${esc(u.writes)}</div>` + tokRow("its key reads (S)", u.key_S, 6) + tokRow("its query reads (S)", u.query_S, 6);
+    else {
+      h += `<div class="line"><em>fires on</em> ${esc(u.fires)}</div>${u.writes ? `<div class="line"><em>writes</em> ${esc(u.writes)}</div>` : ""}${u.head_attends ? `<div class="line"><em>its head attends to</em> ${esc(u.head_attends)}</div>` : ""}`;
+      if (u.wrote) h += tokRow("what it wrote here, read by the R-lens", u.wrote, 6, v => v.toFixed(2));
+      const R = n.kind === "neuron" ? [["read_S_z", "reads, as input tokens (S)"], ["read_R_z", "reads, as output tokens (R)"], ["write_R_z", "writes (R)"]]
+        : [["value_S_z", "its value reads (S)"], ["value_R_z", "its value reads (R)"], ["gate_S_z", "its gate opens on (S)"], ["write_R_z", "writes (R)"]];
+      h += `<h3>catalog reads</h3>` + R.map(([k, lab]) => tokRow(lab, u[k], 6)).join("");
+    }
+  }
+  const zs = n.zs.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  h += `<h3>in ${zs.length} zooid${zs.length > 1 ? "s" : ""}</h3><div class="list">${zs.map(([k, v]) => { const z = sc.zooids[k];
+    return `<div class="it go${Z === k ? " hot" : ""}" data-z="${k}"><span class="v">${pct(v)}</span><span class="w">${um("read")}<b>${z.id === "T" ? "T" : vis(z.tok)}</b> <span class="meta" style="display:inline">at ${z.p} ${vis(sc.toks[z.p])}, ${cutName(z.i, sc.L)}</span></span></div>`; }).join("")}</div>`;
+  if (Z !== null) {
+    const E = G.byZ[Z], ins = E.filter(e => e.d === n), outs = E.filter(e => e.s === n), zz = sc.zooids[Z];
+    const other = (e, m) => m.kind === "read" ? `<div class="it"><span class="v">${pct(e.f)}</span><span class="w">${um("read")}<b>the read</b></span></div>` : chip(m.id, e.f);
+    if (ins.length || outs.length) h += `<h3>its flows in ${zz.id === "T" ? "T" : vis(zz.tok)}'s zooid</h3>${ins.length ? `<div class="list">${ins.map(e => other(e, e.s)).join("")}</div>` : ""}${outs.length ? `<div class="meta">into</div><div class="list">${outs.map(e => other(e, e.d)).join("")}</div>` : ""}`;
+    const io = zz.ins[n.id]; if (io) h += `<div class="line"><em>its inflow</em> ${pct(io[0])} from the units kept, ${pct(io[1])} from the template's first tokens, ${pct(io[2])} from the rest</div>`;
+  }
+  return h;
+}
+function cellCard(i, p) {
+  const sc = X.G.sc, c = sc.cuts[i], T = sc.zooids[0], here = X.G.reads.filter(r => r.p === p);
+  let h = `<div class="row"><div class="id">${vis(sc.toks[p])} <span class="meta">at ${p}, ${cutName(i, sc.L)}</span></div>${XBTN}</div>
+    <div class="line">the residual here carries ${pct(T.res[i][p])} of T</div>`;
+  if (c.R) h += tokRow("says (R): what it would make the model say", c.R[p], 6, probF);
+  h += tokRow("looks like (S): which input token it looks as if were here", c.S[p], 6, v => v.toFixed(2));
+  if (here.length) h += `<h3>this position's zooids</h3><div class="list">${here.map(r => `<div class="it go" data-z="${r.k}"><span class="v">${r.z.i === 0 ? "emb" : "L" + (r.z.i - 1)}</span><span class="w">${um("read")}<b>${r.T ? "T" : vis(r.tok)}</b></span></div>`).join("")}</div>`;
+  return h;
+}
+function aboutCard() {
+  const sc = X.G?.sc, ck = sc?.check, f1 = v => v.toExponential(1);
+  return `<div class="row"><div class="id">A circuit for each change in what a position says</div>${XBTN}</div>
+    <p class="small">Each column is a token of the prompt and its residual stream, a line from the embedding (top) to the output (bottom). Where a position's top R-lens read turns to a token and holds, that read is traced back like the answer is (RelP, with what decides where a mixer reads held): a <b>zooid</b>, its <b>float</b> the read on the line at its layer. The stem is the answer's own circuit, <b>T</b> (the answer's logit minus the distractor's): the line is as thick as the part of T it carries.</p>
+    <p class="small">Click a float to light its zooid: its most relevant units, their flows into the read, and the line redrawn as the part of that read it carries, which shows where it comes from. A read can arrive long before the units whose labels name it fire; its zooid finds what carried it there.</p>
+    <div class="legend">
+      <svg width="22" height="14"><circle cx="11" cy="7" r="5" fill="${C.ramp[8]}"/></svg><span>MLP neuron, coloured by depth: violet at L0, cyan at L31</span>
+      <svg width="22" height="14"><rect x="6.5" y="2.5" width="9" height="9" rx="2.3" fill="${C.ramp[16]}"/></svg><span>attention neuron (softmax or DeltaNet)</span>
+      <svg width="22" height="14"><rect x="7.5" y="3.5" width="7" height="7" rx="1.5" fill="${C.ramp[4]}" transform="rotate(45 11 7)"/></svg><span>query neuron: a slot of a DeltaNet head's memory</span>
+      <svg width="22" height="14"><path d="M7 3l8 8M7 11l8-8" stroke="${C.tint}" stroke-width="2.2" stroke-linecap="round"/></svg><span>token: its embedding</span>
+      <svg width="22" height="14"><rect x="2" y="2" width="18" height="10" rx="5" fill="${C.ink}"/></svg><span>a read (a float), T's at the output</span>
+    </div>
+    <p class="small">Point at anything: a mark for its labels and what it wrote, a float for its read, the line itself for what that cell says through the R-lens (what it would make the model say) and the S-lens (which input token it looks as if were there). Find a read, a unit or a label from the bar.</p>
+    <div class="line"><em>keys</em> <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>0</kbd> fits · <kbd>/</kbd> finds · <kbd>Esc</kbd> lets go</div>
+    ${ck ? `<div class="meta">${sc.zooids.length - 1} zooids and T. The trace conserves: residual ${f1(ck.res)}, flows ${f1(ck.flows)}, slot rule ${f1(ck.slots)}, query sides ${f1(ck.sides)} (worst gaps, as shares of each read). Qwen3.5-9B, traced and labelled with neuron-lens; findings §26.</div>` : ""}`;
+}
+$("#detail").addEventListener("click", e => {
+  const id = e.target.closest("[data-id]"), z = e.target.closest("[data-z]"), fr = e.target.closest("[data-frame]"), cl = e.target.closest("[data-close]");
+  if (cl) { if (X.sel) X.select(null); else if (X.lit !== null) X.light(null); else { aboutOn = false; card(); } return; }
+  if (fr) { X.light(+fr.dataset.frame, true); return; }
+  if (z) { X.sel = null; X.light(+z.dataset.z); return; }
+  if (id) X.select({t: "node", n: X.G.nodes.get(id.dataset.id)}, true);
+});
+$("#detail").addEventListener("pointermove", e => {
+  const t = e.target.closest("[data-t]"); if (t) showTip(t.dataset.t, e.clientX, e.clientY); else hideTip();
+  const id = e.target.closest("[data-id]"), n = id && X.G.nodes.get(id.dataset.id);
+  const h = n ? {t: "node", n} : null; if (!X.same(h, X.hot)) { X.hot = h; X.draw(); }
+});
+$("#detail").addEventListener("pointerleave", () => { hideTip(); if (X.hot) { X.hot = null; X.draw(); } });
+$("#about").addEventListener("click", () => { aboutOn = !(aboutOn && X.lit === null && !X.sel); X.sel = null; if (aboutOn) X.lit = null; card(); X.place(); X.draw(); });
+
+/* ------------------------------------------------------------------ loading */
+const loading = $("#loading");
+function say(msg) { loading.hidden = !msg; loading.textContent = msg || ""; }
+async function load(file) {
+  const r = await fetch(file); if (!r.ok) throw new Error(`${file}: ${r.status}`);
+  const total = +r.headers.get("content-length") || 0;
+  if (!r.body || !total) return r.json();
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; say(`Loading the colony… ${(got / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`); }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+const cache = {};
+async function open(key, zk = null) {
+  S.key = key;
+  document.querySelectorAll("#prompts button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.key === key)));
+  if (!cache[key]) { say("Loading the colony…"); const e = S.index.find(x => x.key === key); cache[key] = build(await load(e.file)); say(null); }
+  const G = cache[key];
+  $("#q").innerHTML = `${esc(G.sc.q)} <b>→ ${vis(G.sc.answer)}</b>`;
+  X.setGraph(G);
+  if (zk !== null && G.sc.zooids[zk]) X.light(zk, true); else { card(); writeHash(); }
+}
+function writeHash() { if (S.key) history.replaceState(null, "", `#${S.key}${X.lit !== null ? "/" + X.lit : ""}`); }
+async function main() {
+  X.init();
+  try {
+    S.index = await fetch("siphons.json").then(r => r.json());
+    $("#prompts").innerHTML = S.index.map(e => `<button data-key="${e.key}" aria-pressed="false">${esc(e.key.replace("_00", ""))}</button>`).join("");
+    $("#prompts").addEventListener("click", e => { const b = e.target.closest("button[data-key]"); if (b && b.dataset.key !== S.key) open(b.dataset.key).catch(fail); });
+    const [hk, hz] = location.hash.slice(1).split("/");
+    const key = S.index.some(e => e.key === hk) ? hk : (S.index.find(e => e.key === "order_00") || S.index[0]).key;
+    aboutOn = !location.hash;
+    await open(key, hz !== undefined && hz !== "" ? +hz : null);
+  } catch (err) { fail(err); }
+}
+window.addEventListener("hashchange", () => {
+  const [hk, hz] = location.hash.slice(1).split("/"), zk = hz !== undefined && hz !== "" ? +hz : null;
+  if (!S.index.some(e => e.key === hk)) return;
+  if (hk !== S.key) open(hk, zk).catch(fail); else if (zk !== X.lit) X.light(zk, zk !== null);
+});
+function fail(err) { console.error(err); say("Couldn't load the colony: " + err.message); }
+main();
+</script>
+</body>
+</html>

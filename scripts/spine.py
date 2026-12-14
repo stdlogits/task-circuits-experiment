@@ -22,8 +22,8 @@ they read (``Tracer.neuron_cov``/``attn_cov`` per activation: their own nonlinea
 rules, the norms and what decides where a mixer reads held), exact as well.
 
 Nothing here is traced from the answer: the spine is what the model holds, whether or not the answer uses it.
-Parts: ``run [keys]`` writes ``data/task_circuits/spine/<key>.json`` and prints a report; ``page`` writes the
-viewer and its data beside the circuits page.
+Parts: ``run [keys]`` writes ``data/task_circuits/spine/<key>.json`` and prints a report; ``think`` adds
+thinking-on replies to spine. ``siphon.py`` draws the residual (its page's lines and cell reads) and traces its changes.
 """
 import argparse
 import json
@@ -415,66 +415,8 @@ def run(args) -> None:
         report(sp)
 
 
-def page(args) -> None:
-    """The viewer (``spine_page.html``) and its data, beside the circuits page: ``page/spine.html``, a file a spine
-    (``page/spine_<key>.json``) and their index, ``page/spines.json``: every spine written so far, or ``keys`` in order."""
-    keys = args.keys or sorted(p.stem for p in OUT.glob("*.json"))
-    rows = [json.loads((OUT / f"{k}.json").read_text()) for k in keys]
-    for sp in rows:  # the viewer's units: labels, and the catalog's first reads for those whose reads are split
-        split = {k.split("@")[0] for k in sp["splits"]}  # (a missing confidence is NaN: dropped)
-        sp["units"] = {u: {k: (v[:6] if isinstance(v, list) else v) for k, v in info.items()
-                           if k in ("fires", "writes", "head", "channel", "attends") or (isinstance(v, list) and (u in split or u[0] == "q"))}
-                       for u, info in sp["units"].items()}
-        for cells in sp["layers"]:  # the viewer reads heads through their patterns only
-            for c in cells:
-                for e in c["evR"] + c["evS"]:
-                    e.pop("heads", None)
-    dst = tc.OUT / "page"
-    dst.mkdir(parents=True, exist_ok=True)
-    for old in dst.glob("spine_*.json"):
-        old.unlink()
-    index = []
-    for sp in rows:  # each spine in parts under the artifact's file limit, loaded when picked; the index first
-        sp["trim"] = _fit(sp)
-        parts = [{k: v for k, v in sp.items() if k not in ("splits", "units", "heads")}, {"units": sp["units"]},
-                 {"heads": sp["heads"]}]
-        items = list(sp["splits"].items())
-        per = max(1, -(-len(_dump(dict(items))) // PART_BYTES))
-        parts += [{"splits": dict(items[j::per])} for j in range(per)]
-        files = []
-        for j, part in enumerate(parts):
-            f = f"spine_{sp['key']}_{j}.json"
-            text = _dump(part)
-            assert len(text.encode()) < 32 * 2 ** 20, f"{f}: {len(text.encode()) / 1e6:.1f} MB"
-            (dst / f).write_text(text)
-            files.append(f)
-        index.append({"key": sp["key"], "q": sp["q"], "files": files})
-    (dst / "spines.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
-    (dst / "spine.html").write_text((Path(__file__).parent / "spine_page.html").read_text())
-    print(f"{len(rows)} spines → {dst / 'spine.html'}")
-
-
-PART_BYTES = 24_000_000  # a viewer data file's size, at most about
-
-
 def _dump(x) -> str:
     return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-
-
-def _fit(sp: dict) -> dict | None:
-    """Trims a long spine's events until its cells fit one file: fewer rises, falls and units an event (the run's
-    order kept, largest first). Returns what was kept, or None if nothing was trimmed."""
-    for up, down, units in ((UP, DOWN, UNITS), (4, 2, 4), (3, 2, 3), (2, 1, 2)):
-        for cells in sp["layers"]:
-            for c in cells:
-                for k in ("evR", "evS"):
-                    ev = c[k]
-                    c[k] = [e for e in ev if e["d"] > 0][:up] + [e for e in ev if e["d"] <= 0][:down]
-                    for e in c[k]:
-                        e["units"] = e["units"][:units]
-        if len(_dump(sp["layers"]).encode()) < PART_BYTES:
-            return None if (up, down, units) == (UP, DOWN, UNITS) else {"rises": up, "falls": down, "units": units}
-    raise ValueError(f"{sp['key']}: cells too large for one file even trimmed")
 
 
 def think(args) -> None:
@@ -505,11 +447,11 @@ def think(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("part", choices=["run", "page", "think"])
+    ap.add_argument("part", choices=["run", "think"])
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "mps")
     args = ap.parse_args()
-    {"run": run, "page": page, "think": think}[args.part](args)
+    {"run": run, "think": think}[args.part](args)
 
 
 if __name__ == "__main__":

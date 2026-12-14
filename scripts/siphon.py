@@ -17,7 +17,8 @@ not (a read the answer barely uses, like the question's own words, still has an 
 ``UNITS`` most relevant units outside the template's first tokens (neurons, attention neurons, query neurons and the
 embedding's tokens; the first tokens' part is ``start``), the flows between them and into the read (each node's inflow
 split into kept sources, ``start`` and the rest, which sum to its relevance: the check), and its residual's relevance
-at every cut and position (``res``, as shares of the read): where the read comes from.
+at every cut and position (``res``, as shares of the read): where the read comes from. Beside them, each cell's top R- and S-lens reads (``cuts``)
+and each input token's end-to-end read (``tokens``, findings §28).
 
 A query neuron is one channel ``c`` of a DeltaNet key head (neuron-lens §34), a node at the position ``t`` that reads
 it: its relevance there is its query's third and, for that read, its keys' third (equal), and it passes
@@ -25,8 +26,8 @@ it: its relevance there is its query's third and, for that read, its keys' third
 its convolution, its key the residual at each position ``r`` that wrote it, weighted by what ``r`` wrote there that the
 read takes, ``⅓ q̂_{t,c} Γ_tr k̂_{r,c} u_r · ∂/∂o_t``.
 
-Parts: ``run [keys]`` writes ``data/task_circuits/siphon/<key>.json`` and prints a report; ``page`` adds the colonies
-to the spine viewer's data.
+Parts: ``run [keys]`` writes ``data/task_circuits/siphon/<key>.json`` and prints a report; ``page`` writes the viewer
+(``siphon_page.html``) and its data beside the circuits page.
 """
 import argparse
 import functools
@@ -50,6 +51,7 @@ UNITS, MAIN_UNITS = 14, 28  # units a zooid keeps (the answer's: more), by |rele
 UNIT_MIN = 0.02  # of the zooid's read: the least a kept unit carries
 FLOW_MIN = 0.01  # of the zooid's read: flows kept
 WRITERS = 8  # a query neuron's key side is split at this many of the positions that wrote it, the rest summed
+CELL = 6  # each cell's top reads kept for the page
 MAX_ZOOIDS = 400  # per prompt, T's first and then by cut
 DEFAULT = ["order_00", "recall_00"]
 
@@ -326,8 +328,18 @@ def colony(tr: tc.Tracer, lens: spine.Lens, it: dict) -> dict:
             k = hl.get((u["layer"], u["head"]))
             if k is not None:
                 u["head_attends"] = tr.head_labels["attends"][k]
+    with torch.no_grad():  # what each cell says (R, with probabilities) and looks like (S), for the page's hover
+        cuts = []
+        for i in range(col.L + 1):
+            sS = lens.scale("S", i, col.X[i])
+            zS = lens.scores("S", i, col.X[i], sS)
+            zR = lens.scores("R", i, col.X[i], col.S[i]) if i else None
+            cuts.append({"R": [spine.top_tokens(lens, zR[p], CELL, prob=True) for p in range(col.P)] if i else None,
+                         "S": [spine.top_tokens(lens, zS[p], CELL) for p in range(col.P)]})
+    tread = tc.token_reads()
     return {"key": tc.key(it), "q": it["q"] + it["instr"], "answer": it["answer"], "toks": col.toks, "roles": col.roles,
-            "L": col.L, "stem": stem, "zooids": zooids, "units": col.units,
+            "L": col.L, "stem": stem, "zooids": zooids, "units": col.units, "cuts": cuts,
+            "tokens": [{k: v[:8] for k, v in tread.get(int(t), {}).items()} for t in col.ids.tolist()],
             "check": {"flows": max(z["check"] for z in zooids), "res": max(z["res_check"] for z in zooids),
                       "slots": col.cap.get("slot_gap", 0.0), "sides": col.gap}}
 
@@ -361,7 +373,8 @@ def run(args) -> None:
 
 
 def page(args) -> None:
-    """The colonies beside the spines' data: ``page/siphon_<key>.json`` and their index, ``page/siphons.json``."""
+    """The viewer (``siphon_page.html``) and its data, beside the circuits page: ``page/siphon.html``, a file a colony
+    (``page/siphon_<key>.json``) and their index, ``page/siphons.json``."""
     keys = args.keys or sorted(p.stem for p in OUT.glob("*.json"))
     dst = tc.OUT / "page"
     dst.mkdir(parents=True, exist_ok=True)
@@ -376,7 +389,8 @@ def page(args) -> None:
         (dst / f).write_text(text)
         index.append({"key": k, "file": f})
     (dst / "siphons.json").write_text(spine._dump(index))
-    print(f"{len(index)} colonies → {dst}")
+    (dst / "siphon.html").write_text((Path(__file__).parent / "siphon_page.html").read_text())
+    print(f"{len(index)} colonies → {dst / 'siphon.html'}")
 
 
 def main() -> None:

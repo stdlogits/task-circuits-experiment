@@ -60,14 +60,14 @@ Exploratory ([§26](docs/findings.md#26-circuits-by-task-ten-kinds-of-question-t
 - `scripts/spine.py` (§26): the residual read at every layer and position through the R- and S-lens, each read's change
   split over the writes that made it and each top writer's activation over what it read, a DeltaNet attention
   neuron's also over the query neurons it reads through and the positions that wrote them; `think` adds thinking-on
-  replies to spine; its viewer is
-  `scripts/spine_page.html` (a strip of the reads; a backbone graph, each position's residual as a line the neurons and
-  attention neurons read from and write into; and the siphonophore), copied beside the graphs' page by `page`, its
-  marks drawn as neuron-lens's (dots for neurons, tiles for attention neurons, diamonds for query neurons, crosses for
-  tokens).
+  replies to spine.
 - `scripts/siphon.py` (§26): the siphonophore. Every change of a position's top R-lens read is traced back as a target
   of its own (a *zooid*) under the trace's rules, a DeltaNet read split in thirds over its values and its query neurons'
-  queries and keys (`Tracer.run(..., slots=True)`), beside `T`'s trace; `page` adds the colonies to the spine viewer.
+  queries and keys (`Tracer.run(..., slots=True)`), beside `T`'s trace, with every cell's R- and S-lens reads and each
+  input token's end-to-end read. Its viewer, `scripts/siphon_page.html`, copied beside the graphs' page by `page`, is a
+  zoomable map of the residual as lines down the page with the zooids budding off them, drawn in neuron-lens's marks
+  (dots for neurons, tiles for attention neurons, diamonds for query neurons, crosses for tokens); hover anything for
+  its labels and reads, click a read to light its zooid.
 - `scripts/rep_graph.py` (§26): the graphs merged into representations (`build`), and representations matched across
   graphs (`recur`).
 - `scripts/blind_subspace.py` (§26): the readout's weakest directions, `N`:
@@ -106,8 +106,8 @@ python scripts/task_circuits.py graph <task> <i>
 python scripts/task_circuits.py lens           # then writers, ablate, order, free, free_compare, free_locate, decide
 python scripts/rep_graph.py build              # then recur
 python scripts/spine.py think recall_00 order_00  # thinking-on replies, keyed think_<key>
-python scripts/spine.py run recall_00 order_00 think_recall_00 think_order_00  # then page
-python scripts/siphon.py run recall_00 order_00  # then page, before spine.py page
+python scripts/spine.py run recall_00 order_00 think_recall_00 think_order_00
+python scripts/siphon.py run recall_00 order_00  # then page
 python scripts/task_circuits.py page
 python scripts/blind_subspace.py reads         # then legibility, swap, identity
 ```

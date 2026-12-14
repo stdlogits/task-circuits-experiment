@@ -148,7 +148,8 @@ def first_token(tok, s: str) -> int:
 def _attn_held(self, hidden_states, position_embeddings=None, attention_mask=None, **kwargs):
     """Gated softmax attention with its pattern and output gate held (under ``FREEZE``): the output stays the model's,
     the derivative passes through the values only. Keeps the pattern, the gate and the attention neurons in ``_cap``;
-    a layer whose choice is traced (``_cap["choice"]``) keeps its queries and keys too."""
+    a layer whose choice is traced (``_cap["choice"]``) keeps its queries and keys too. Under the slot rule the pattern
+    takes its share (``_looks``)."""
     cap, l = self._cap, self._l
     shape, hd = hidden_states.shape[:-1], self.head_dim
     q, gate = torch.chunk(self.q_proj(hidden_states).view(*shape, -1, hd * 2), 2, dim=-1)
@@ -163,6 +164,8 @@ def _attn_held(self, hidden_states, position_embeddings=None, attention_mask=Non
     w = w.masked_fill(torch.ones(P, P, dtype=torch.bool, device=w.device).triu(1), float("-inf"))
     A = torch.softmax(w, -1)
     o = (A.detach() if FREEZE else A) @ v
+    if cap is not None and cap.get("slots"):
+        o = _looks(self, cap, l, w, q, k, v, o)
     o = o.transpose(1, 2).reshape(*shape, -1)
     sg = torch.sigmoid(gate.reshape(*shape, -1))
     y = o * (sg.detach() if FREEZE else sg)
@@ -174,6 +177,41 @@ def _attn_held(self, hidden_states, position_embeddings=None, attention_mask=Non
         if cap.get("choice") == l:
             cap["q"], cap["k"] = q, k
     return self.o_proj(y), None
+
+
+LOOK_NODES = 48  # Gauss-Legendre nodes for the look rule's integral over the scores' scale
+_GL = np.polynomial.legendre.leggauss(LOOK_NODES)
+
+
+def _gl(dev) -> list[tuple[float, float]]:
+    """The look rule's quadrature on [0, 1]: nodes ``α`` and weights."""
+    return [(float(x + 1) / 2, float(w) / 2) for x, w in zip(*_GL)]
+
+
+def _looks(m, cap: dict, l: int, S: torch.Tensor, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
+           o: torch.Tensor) -> torch.Tensor:
+    """The look rule, the slot rule's softmax half (``Tracer.run(..., slots=True)``): a softmax read
+    ``o_t = Σ_s softmax_s(q_t · k_s / √d) v_s`` is integrated from zero along ``(αq, αk, αv)``, as the slot rule
+    integrates a DeltaNet read's three factors. Its values take ``Ā v``, ``Ā = ∫₀¹ softmax(α² S) dα`` (the pattern
+    softened toward uniform); the pattern takes the rest, ``o_t − Ā v`` = ``Σ_s 2 S_ts D_ts`` with
+    ``D_ts = ∫₀¹ α² A_ts(α) (v_s − v̄_t(α)) dα``, half through the query and half through the keys (``S`` is
+    bilinear in them, and they scale together). The q/k norms hold their scale (``run`` patches them), as the residual's
+    do, so the query and keys are linear in the residual. The output keeps the model's value; ``_cap`` keeps the scores
+    (``S``), values (``v``), ``Ā`` (``Abar``) and the rotated queries and keys (``lq``, ``lk``) of each softmax layer."""
+    s = m.scaling
+    q0, k0, v0, S0 = q.detach(), k.detach(), v.detach(), S.detach()
+    Slin = s * (q @ k0.mT + q0 @ k.mT)  # [1, H, P, P]: twice the scores' value, live in the query and the keys
+    Abar, pat = 0.0, 0.0
+    for a, wn in _gl(o.device):
+        A = torch.softmax(a * a * S0, -1)
+        AS = A * Slin
+        pat = pat + (wn * a * a) * (AS @ v0 - AS.sum(-1, keepdim=True) * (A @ v0))
+        Abar = Abar + wn * A
+    lin = Abar @ v + pat
+    cap["look_gap"] = max(cap.get("look_gap", 0.0), ((lin.detach() - o.detach()).norm() / o.detach().norm()).item())
+    cap["S"][l], cap["v"][l], cap["Abar"][l] = S0[0], v0[0], Abar[0]
+    cap["lq"][l], cap["lk"][l] = q0[0], k0[0]
+    return o.detach() + lin - lin.detach()
 
 
 def _delta_held(self, hidden_states, **kwargs):
@@ -324,16 +362,24 @@ class Tracer:
 
         With ``slots``, a DeltaNet read passes a third of its relevance to its values, a third to its query neurons'
         queries and a third to their keys (``_slots``), rather than all of it to its values; ``relevances`` adds each
-        query neuron's (``query``). With ``retain``, ``again`` traces further reads off the same forward pass."""
+        query neuron's (``query``); a softmax read passes its pattern's share through its query and keys (``_looks``),
+        and ``relevances`` adds each head's look at each position (``look``). With ``retain``, ``again`` traces further
+        reads off the same forward pass."""
         L = self.L
         cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "zv", "r", "a", "g", "u", "x1", "x2", "x1g", "x2g",
-                                       "qh", "kh", "og")}
+                                       "qh", "kh", "og", "S", "v", "Abar", "lq", "lk")}
         cap["slots"] = slots
         patched = []
+        if slots:  # the look rule: every softmax layer's q/k norms hold their scale, as the residual's do
+            for M in self.gated:
+                for norm in (self.mix[M].q_norm, self.mix[M].k_norm):
+                    norm._rules_orig_forward = norm.forward
+                    norm.forward = _norm.__get__(norm)
+                    patched.append(norm)
         if choice:
             cap["choice"] = choice[0]
             at = self.mix[choice[0]]
-            for norm in (at.q_norm, at.k_norm):  # the chosen layer's q/k norms hold their scale, as the residual's do
+            for norm in (at.q_norm, at.k_norm) if not slots else ():  # the chosen layer's q/k norms hold their scale, as the residual's do
                 norm._rules_orig_forward = norm.forward
                 norm.forward = _norm.__get__(norm)
                 patched.append(norm)
@@ -454,7 +500,28 @@ class Tracer:
                "neurons": neurons, "acts": acts, "direct_neurons": d_neurons, "direct_attn": d_attn, "direct_emb": d_emb.detach()}
         if cap.get("slots"):  # a query neuron read at t: its query's third and its keys' third for that read, equal
             out["query"] = {l: 2 * (qh[0].detach() * gr(qh)).reshape(P, -1) for l, qh in enumerate(cap["qh"]) if qh is not None}
+            out["look"] = {l: self.look_w(cap, l)[1] for l in self.gated if cap["S"][l] is not None}
         return out
+
+    @torch.no_grad()
+    def look_w(self, cap: dict, l: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """Softmax layer ``l``'s pattern share under the look rule, for the current target: ``w`` ``[H, t, s]``, so that
+        read ``t``'s key side at ``s`` is ``w_ts S_ts`` and its query side ``Σ_s w_ts S_ts``; and each head's look at
+        each position, both sides, ``[P, H]``. ``w_ts = ∫₀¹ α² A_ts(α) (c_ts − Σ_r A_tr(α) c_tr) dα``, ``c_ts`` the
+        value at ``s`` read by the gradient at ``t`` (the gate held)."""
+        y, H, hd = cap["y"][l], self.nh[l], self.hd[l]
+        P = y.shape[1]
+        if y.grad is None:
+            return torch.zeros(H, P, P, device=y.device), torch.zeros(P, H, device=y.device)
+        go = (y.grad[0] * cap["sg"][l]).view(P, H, hd).transpose(0, 1)  # [H, P, hd]: ∂/∂o
+        c = go @ cap["v"][l].mT  # [H, t, s]
+        S = cap["S"][l]
+        w = torch.zeros_like(c)
+        for a, wn in _gl(c.device):
+            A = torch.softmax(a * a * S, -1)
+            w += (wn * a * a) * A * (c - (A * c).sum(-1, keepdim=True))
+        Sf = torch.nan_to_num(S, neginf=0.0)
+        return w, (2 * (w * Sf).sum(-1)).T
 
     # ----------------------------------------------------------------------------- flows
     def sources(self, cap: dict, cov: torch.Tensor, pos: torch.Tensor, n_attn: int, n_neurons: int) -> dict:
@@ -485,7 +552,8 @@ class Tracer:
     def attn_cov(self, cap: dict, M: int, j: int, t: int, per_act: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
         """An attention neuron's read at layer M's input, times ``∂T/∂y`` (``per_act``: alone): the positions ``[K]``
         and covectors ``[K, d]``. Softmax: its key-value head's value row at every position its head attends to, weighted by the
-        pattern and its (held) gate. DeltaNet: its value row through the convolution's taps and the mixing ``C`` at
+        pattern and its (held) gate (under the slot rule ``Ā``, the values' part; the rest comes through its head's look,
+        ``look_cov``). DeltaNet: its value row through the convolution's taps and the mixing ``C`` at
         every position up to ``t``, and its ``z`` row at ``t``, each with half of the channel (the half rule); under the
         slot rule a third of the value's half (the rest reaches it through its query neurons, ``siphon.py``)."""
         h, c = self.head_of(M, j)
@@ -496,7 +564,8 @@ class Tracer:
         if not self.delta[M]:
             kvh = h // m.num_key_value_groups
             Wv = m.v_proj.weight[kvh * self.hd[M] + c]
-            coef = grad * cap["sg"][M][t, j] * cap["A"][M][h, t, :t + 1]
+            pat = cap["Abar"][M] if cap.get("slots") and not per_act else cap["A"][M]  # the look rule: the values' Ā
+            coef = grad * cap["sg"][M][t, j] * pat[h, t, :t + 1]
             return pos, coef[:, None] * xn * Wv
         w = delta_parts(m)
         Wv, Wz = w.qkv[2 * m.key_dim + j], w.z[j]
@@ -528,6 +597,23 @@ class Tracer:
         cos, sin = cap["pe"]
         q, _ = mq.apply_rotary_pos_emb(v[None, None, None], v[None, None, None], cos[:, pos:pos + 1], sin[:, pos:pos + 1])
         return q[0, 0, 0]
+
+    def look_cov(self, cap: dict, M: int, h: int, t: int, side: str, s: int | None = None,
+                 w: torch.Tensor | None = None) -> torch.Tensor:
+        """Head ``h`` of softmax layer ``M``'s look at ``t`` (the look rule, ``_looks``) as a covector on the residual
+        entering the layer: its query side at ``t`` (``side`` "q"), or its key side at ``s`` ("k"), ``[1, d]``; read
+        against that residual it gives the side's relevance. ``w`` is ``look_w``'s for the current target."""
+        if w is None:
+            w = self.look_w(cap, M)[0]
+        sc = self.mix[M].scaling
+        if side == "q":
+            g, where, which = sc * (w[h, t, :t + 1, None] * cap["lk"][M][h, :t + 1]).sum(0), t, "q"
+        else:
+            g, where, which = sc * w[h, t, s] * cap["lq"][M][h, t], s, "k"
+        x = cap["x1"][M][where].clone().requires_grad_(True)
+        with torch.enable_grad():
+            (self._qk(cap, M, h, x, where, which) @ g).backward()
+        return x.grad[None]
 
     def qk_split(self, cap: dict, M: int, h: int, p: int, a: int, b: int) -> dict:
         """Why softmax head ``h`` of layer ``M`` at ``p`` looks at ``a`` rather than ``b``: its score margin

@@ -1,0 +1,278 @@
+
+=== order_00: 'Tom is taller than Sam. Sam is taller than Ben. Who is the tallest?' → ' Tom' (at 3) against ' Ben' (at 13)
+
+  L27h1 at ':': margin +4.544, attention 0.93 on the answer, 0.01 on the distractor; residual gap 1.3e-06
+    cut  0: 'Tom'@3 +0.60  '<|im_start|>'@0 +0.50  ' Ben'@13 -0.26  '\n'@2 +0.18  'user'@1 +0.13  ' than'@12 -0.06  ' taller'@11 -0.04  ':'@35 +0.04  ' taller'@5 -0.04
+    cut  4: 'Tom'@3 +1.09  ' Ben'@13 -0.51  '<|im_start|>'@0 +0.25  '\n'@2 +0.14  ':'@35 +0.10  'user'@1 +0.08  ' than'@12 -0.07  ' taller'@11 -0.04  ' taller'@5 -0.03
+    cut  8: 'Tom'@3 +1.35  ' Ben'@13 -0.68  ':'@35 +0.13  '<|im_start|>'@0 +0.13  '\n'@2 +0.10  'user'@1 +0.08  ' than'@12 -0.06  ' taller'@11 -0.04  '<|im_end|>'@25 +0.02
+    cut 12: 'Tom'@3 +1.50  ' Ben'@13 -0.85  ':'@35 +0.17  '<|im_start|>'@0 +0.09  '\n'@2 +0.07  'user'@1 +0.06  ' than'@12 -0.05  '<|im_end|>'@25 +0.03  ' taller'@11 -0.03
+    cut 23: 'Tom'@3 +1.76  ' Ben'@13 -1.12  ':'@35 +0.43  ' is'@4 +0.02  '\n'@29 -0.02  ' than'@12 -0.01  '\n'@2 -0.01  ' tallest'@18 -0.01  ' Sam'@7 -0.01
+    cut 27: 'Tom'@3 +1.76  ' Ben'@13 -1.26  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     +0.129  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.114  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.111  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.103  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.103  L22n8142       at 3 'Tom': 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+     +0.102  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     +0.071  L2n6175        at 0 '<|im_start|>': 'import' keyword and line-start markup tokens (首页, import, 0, #)
+     +0.068  L2a1325        at 0 '<|im_start|>': Question-style prompt openings, where a "Question:" label is followed by the question
+
+  L27h4 at ':': margin -1.696, attention 0.04 on the answer, 0.22 on the distractor; residual gap 3.2e-06
+    cut  0: ' Ben'@13 +0.61  'Tom'@3 -0.47  ' than'@12 +0.16  '<|im_start|>'@0 -0.15  ' is'@4 +0.14  ' taller'@5 +0.14  ' Sam'@7 +0.12  ' than'@6 +0.12  '.'@8 +0.11
+    cut  4: ' Ben'@13 +1.22  'Tom'@3 -1.04  ' than'@12 +0.17  ' taller'@5 +0.12  '\n'@2 -0.11  ' taller'@11 +0.11  ' Sam'@7 +0.11  ' than'@6 +0.10  ' is'@4 +0.09
+    cut  8: ' Ben'@13 +1.67  'Tom'@3 -1.35  ' than'@12 +0.17  '\n'@2 -0.12  '<|im_start|>'@0 -0.11  ' taller'@11 +0.10  ' is'@4 +0.10  ' Sam'@7 +0.08  ' taller'@5 +0.08
+    cut 12: ' Ben'@13 +2.08  'Tom'@3 -1.53  '<|im_start|>'@0 -0.12  '\n'@2 -0.12  ' than'@12 +0.12  ' is'@4 +0.08  ' taller'@11 +0.07  ':'@35 +0.06  'Answer'@34 +0.06
+    cut 23: ' Ben'@13 +2.74  'Tom'@3 -2.02  ':'@35 +0.14  '\n'@29 +0.09  '\n'@2 -0.07  ' taller'@5 +0.04  '<|im_start|>'@0 -0.03  ' than'@12 +0.02  ' tallest'@18 +0.02
+    cut 27: ' Ben'@13 +3.06  'Tom'@3 -2.56  ':'@35 +0.50  '<|im_start|>'@0 -0.00  'user'@1 -0.00  '\n'@2 -0.00  ' is'@4 -0.00  ' taller'@5 -0.00  ' than'@6 -0.00
+     +0.138  L21n9981       at 13 ' Ben': fragments after a split or mid-word, mostly unclear word-completion context
+     +0.137  L23h14 look    at 35 ':': looks at 'Tom'@3 0.25, '\n'@29 0.18, '\n\n'@33 0.07
+     +0.109  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     +0.091  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.089  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.082  L0a3336        at 13 ' Ben': colons, commas and 'Volume' or date-like headers in text
+     +0.079  L0a2533        at 13 ' Ben': first word after a colon or label such as Price, Developer, Volume
+     +0.077  L0a3510        at 13 ' Ben': barely fires
+
+  L27h5 at ':': margin +2.715, attention 0.36 on the answer, 0.02 on the distractor; residual gap 8.8e-07
+    cut  0: 'Tom'@3 +0.48  '<|im_start|>'@0 +0.46  ' Ben'@13 -0.22  '\n'@2 +0.16  'user'@1 +0.13  ' than'@12 -0.06  ':'@35 +0.06  ' taller'@11 -0.04  ' taller'@5 -0.04
+    cut  4: 'Tom'@3 +0.89  ' Ben'@13 -0.46  '<|im_start|>'@0 +0.24  ':'@35 +0.14  '\n'@2 +0.13  'user'@1 +0.08  ' than'@12 -0.07  ' taller'@11 -0.04  ' word'@23 +0.04
+    cut  8: 'Tom'@3 +1.11  ' Ben'@13 -0.65  ':'@35 +0.20  '<|im_start|>'@0 +0.13  '\n'@2 +0.10  'user'@1 +0.08  ' than'@12 -0.07  ' taller'@11 -0.04  ' word'@23 +0.04
+    cut 12: 'Tom'@3 +1.24  ' Ben'@13 -0.82  ':'@35 +0.25  '<|im_start|>'@0 +0.09  '\n'@2 +0.07  'user'@1 +0.06  ' than'@12 -0.05  '<|im_end|>'@25 +0.05  ' tallest'@18 +0.03
+    cut 23: 'Tom'@3 +1.50  ' Ben'@13 -1.11  ':'@35 +0.52  ' is'@4 +0.02  '</think>'@32 +0.02  '\n'@2 +0.02  '\n\n'@33 +0.01  ' taller'@5 -0.01  '<think>'@30 +0.01
+    cut 27: 'Tom'@3 +1.77  ' Ben'@13 -1.27  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     +0.107  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.098  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.095  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     +0.094  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     -0.079  L23h14 look    at 35 ':': looks at 'Tom'@3 0.25, '\n'@29 0.18, '\n\n'@33 0.07
+     +0.078  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.066  L2n6175        at 0 '<|im_start|>': 'import' keyword and line-start markup tokens (首页, import, 0, #)
+     +0.065  L20n8523       at 3 'Tom': a word fragment inside a name, quote, or split word, mostly mid-token
+
+  L23h0 at ':': margin +2.994, attention 0.31 on the answer, 0.02 on the distractor; residual gap 1.6e-06
+    cut  0: '<|im_start|>'@0 +0.46  'Tom'@3 +0.43  ' Ben'@13 -0.25  '\n'@2 +0.15  'user'@1 +0.10  ':'@35 +0.07  ' is'@4 -0.05  ' than'@12 -0.05  ' word'@23 +0.05
+    cut  4: 'Tom'@3 +0.80  ' Ben'@13 -0.52  '<|im_start|>'@0 +0.27  ':'@35 +0.18  '\n'@2 +0.13  ' is'@4 -0.07  ' word'@23 +0.06  ' than'@12 -0.05  'user'@1 +0.05
+    cut  8: 'Tom'@3 +1.00  ' Ben'@13 -0.71  ':'@35 +0.24  '<|im_start|>'@0 +0.16  '\n'@2 +0.11  ' is'@4 -0.10  ' tallest'@18 +0.06  'user'@1 +0.05  ' word'@23 +0.05
+    cut 12: 'Tom'@3 +1.11  ' Ben'@13 -0.94  ':'@35 +0.31  '<|im_start|>'@0 +0.14  ' is'@4 -0.12  '\n'@2 +0.11  ' Sam'@7 +0.08  '<|im_end|>'@25 +0.07  ' tallest'@18 +0.07
+    cut 19: 'Tom'@3 +1.25  ' Ben'@13 -1.18  ':'@35 +0.57  ' is'@4 -0.15  '<|im_start|>'@0 +0.12  '<|im_end|>'@25 +0.11  '\n'@2 +0.10  ' Sam'@7 +0.07  ' Sam'@9 +0.06
+    cut 23: 'Tom'@3 +1.89  ' Ben'@13 -1.39  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.245  L19h15 look    at 35 ':': looks at 'Tom'@3 0.55, ' is'@4 0.15, ' taller'@5 0.06
+     +0.119  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.111  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.099  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     -0.093  L19a3909       at 35 ':': speaker labels and dialogue markers (DE, RAY, Jason, CK)
+     +0.091  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.081  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     -0.080  L19a3902       at 35 ':': digits and small code-number tokens (6, 23, 0, touch)
+
+  L23h9 at ':': margin +2.156, attention 0.37 on the answer, 0.04 on the distractor; residual gap 8.8e-07
+    cut  0: 'Tom'@3 +0.61  '<|im_start|>'@0 +0.55  ' Ben'@13 -0.38  '\n'@2 +0.19  'user'@1 +0.13  ' than'@12 -0.09  ' is'@4 -0.07  ':'@35 +0.06  ' taller'@11 -0.06
+    cut  4: 'Tom'@3 +1.13  ' Ben'@13 -0.77  '<|im_start|>'@0 +0.31  '\n'@2 +0.17  ':'@35 +0.15  ' than'@12 -0.09  ' is'@4 -0.07  ' word'@23 +0.07  'user'@1 +0.07
+    cut  8: 'Tom'@3 +1.41  ' Ben'@13 -1.07  ':'@35 +0.21  '<|im_start|>'@0 +0.18  '\n'@2 +0.14  ' is'@4 -0.10  ' than'@12 -0.09  'user'@1 +0.08  '<|im_end|>'@25 +0.07
+    cut 12: 'Tom'@3 +1.60  ' Ben'@13 -1.38  ':'@35 +0.28  '<|im_start|>'@0 +0.15  '\n'@2 +0.12  ' is'@4 -0.11  '<|im_end|>'@25 +0.10  ' Sam'@7 +0.09  ' Sam'@9 +0.08
+    cut 19: 'Tom'@3 +1.80  ' Ben'@13 -1.71  ':'@35 +0.55  '<|im_end|>'@25 +0.15  ' is'@4 -0.13  '<|im_start|>'@0 +0.12  '\n'@2 +0.11  ' Sam'@9 +0.10  ' Sam'@7 +0.07
+    cut 23: 'Tom'@3 +2.48  ' Ben'@13 -1.98  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.245  L19h15 look    at 35 ':': looks at 'Tom'@3 0.55, ' is'@4 0.15, ' taller'@5 0.06
+     +0.135  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.130  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.130  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.117  L19h9 look     at 35 ':': looks at ' Sam'@7 0.41, ' Ben'@13 0.19, ' Sam'@9 0.15
+     +0.117  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.116  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     -0.113  L18n653        at 35 ':': 'the' or 'a' in code and math expressions, e.g. after a colon or in formulas
+
+  L23h14 at ':': margin +1.780, attention 0.25 on the answer, 0.04 on the distractor; residual gap 6.7e-07
+    cut  0: 'Tom'@3 +0.95  '<|im_start|>'@0 +0.72  ' Ben'@13 -0.58  '\n'@2 +0.28  'user'@1 +0.21  ' than'@12 -0.15  ' Sam'@7 -0.10  ' taller'@11 -0.10  ' is'@4 -0.10
+    cut  4: 'Tom'@3 +1.81  ' Ben'@13 -1.19  '<|im_start|>'@0 +0.35  '\n'@2 +0.23  ' than'@12 -0.17  ':'@35 +0.14  'user'@1 +0.13  ' taller'@11 -0.10  ' Sam'@7 -0.09
+    cut  8: 'Tom'@3 +2.27  ' Ben'@13 -1.61  ':'@35 +0.20  '<|im_start|>'@0 +0.19  '\n'@2 +0.17  ' than'@12 -0.16  'user'@1 +0.13  ' taller'@11 -0.09  ' Sam'@7 -0.07
+    cut 12: 'Tom'@3 +2.56  ' Ben'@13 -2.05  ':'@35 +0.23  '<|im_start|>'@0 +0.14  '\n'@2 +0.13  ' than'@12 -0.10  'user'@1 +0.09  '<|im_end|>'@25 +0.09  ' tallest'@18 +0.07
+    cut 19: 'Tom'@3 +2.88  ' Ben'@13 -2.51  ':'@35 +0.35  '<|im_start|>'@0 +0.11  '<|im_end|>'@25 +0.11  '\n'@2 +0.10  ' Sam'@7 -0.05  'user'@1 +0.05  '\n'@29 +0.03
+    cut 23: 'Tom'@3 +3.21  ' Ben'@13 -2.71  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     +0.204  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.177  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.161  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.143  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     +0.138  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     -0.110  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     -0.108  L22n11287      at 35 ':': "the first / the former" in a pair of options (前者, former, both)
+     +0.100  L2n6175        at 0 '<|im_start|>': 'import' keyword and line-start markup tokens (首页, import, 0, #)
+
+  L19h15 at ':': margin +3.738, attention 0.55 on the answer, 0.01 on the distractor; residual gap 1.3e-06
+    cut  0: 'Tom'@3 +0.54  '<|im_start|>'@0 +0.46  ' Ben'@13 -0.22  '\n'@2 +0.16  'user'@1 +0.11  ' than'@12 -0.05  ':'@35 +0.05  ' Sam'@7 -0.05  ' word'@23 +0.04
+    cut  4: 'Tom'@3 +0.97  ' Ben'@13 -0.45  '<|im_start|>'@0 +0.24  ':'@35 +0.12  '\n'@2 +0.12  ' than'@12 -0.06  'user'@1 +0.05  ' word'@23 +0.05  ' Sam'@7 -0.04
+    cut  8: 'Tom'@3 +1.22  ' Ben'@13 -0.63  ':'@35 +0.17  '<|im_start|>'@0 +0.11  '\n'@2 +0.07  ' than'@12 -0.06  '\n'@29 +0.05  ' word'@23 +0.05  'user'@1 +0.05
+    cut 12: 'Tom'@3 +1.41  ' Ben'@13 -0.82  ':'@35 +0.21  '\n'@29 +0.06  '<|im_start|>'@0 +0.06  ' than'@12 -0.04  ' word'@23 +0.04  '\n'@2 +0.04  'user'@1 +0.03
+    cut 15: 'Tom'@3 +1.49  ' Ben'@13 -0.93  ':'@35 +0.22  '\n'@29 +0.07  ' word'@23 +0.04  '<|im_end|>'@25 +0.03  '<|im_start|>'@0 +0.03  '.'@14 -0.03  ' than'@12 -0.02
+    cut 19: 'Tom'@3 +1.60  ' Ben'@13 -1.10  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     +0.122  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.108  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.107  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.100  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.097  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     -0.083  L18n653        at 35 ':': 'the' or 'a' in code and math expressions, e.g. after a colon or in formulas
+     +0.068  L2n6175        at 0 '<|im_start|>': 'import' keyword and line-start markup tokens (首页, import, 0, #)
+     +0.065  L2a1325        at 0 '<|im_start|>': Question-style prompt openings, where a "Question:" label is followed by the question
+
+=== order_08: 'Sam is taller than Ben. Tom is taller than Sam. Who is the tallest?' → ' Tom' (at 9) against ' Ben' (at 7)
+
+  L27h1 at ':': margin +4.330, attention 0.89 on the answer, 0.01 on the distractor; residual gap 1.1e-06
+    cut  0: ' Tom'@9 +0.49  '<|im_start|>'@0 +0.24  ' Ben'@7 -0.17  '.'@8 +0.14  '\n'@2 +0.04  ':'@35 +0.03  'user'@1 +0.03  'Sam'@3 +0.03  ' is'@4 +0.03
+    cut  4: ' Tom'@9 +0.94  ' Ben'@7 -0.46  '<|im_start|>'@0 +0.13  '.'@8 +0.13  ':'@35 +0.09  '.'@14 +0.04  '\n'@2 +0.04  ' than'@6 -0.02  ' is'@4 +0.01
+    cut  8: ' Tom'@9 +1.21  ' Ben'@7 -0.65  '.'@8 +0.12  ':'@35 +0.11  '.'@14 +0.06  '<|im_start|>'@0 +0.05  '\n'@2 +0.02  ' is'@4 +0.02  'Sam'@3 -0.02
+    cut 12: ' Tom'@9 +1.47  ' Ben'@7 -0.86  ':'@35 +0.13  '.'@8 +0.08  '.'@14 +0.08  '<|im_start|>'@0 +0.03  'Sam'@3 -0.03  ' than'@6 -0.02  '<|im_end|>'@25 +0.02
+    cut 23: ' Tom'@9 +1.73  ' Ben'@7 -1.10  ':'@35 +0.37  '.'@14 +0.07  'Sam'@3 -0.02  '\n'@2 -0.02  ' Sam'@13 -0.01  '<think>'@30 +0.01  ' than'@6 -0.01
+    cut 27: ' Tom'@9 +1.72  ' Ben'@7 -1.22  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  'Sam'@3 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00
+     +0.084  L23a65         at 35 ':': the letter T and T-like tokens in math and names
+     +0.082  L23h0 look     at 35 ':': looks at '.'@14 0.25, ' Tom'@9 0.25, '\n'@2 0.13
+     +0.081  L22n8142       at 9 ' Tom': 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+     +0.080  L0n9548        at 9 ' Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.072  L3a1184        at 9 ' Tom': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.072  L24n3750       at 35 ':': split-off or fragment tokens like 'T' or 'テ' in code and initials-like text
+     -0.069  L23h14 look    at 35 ':': looks at ' Tom'@9 0.33, '\n'@29 0.12, '\n\n'@33 0.06
+     +0.065  L23h9 look     at 35 ':': looks at ' Tom'@9 0.60, '\n'@29 0.09, ' Sam'@13 0.06
+
+  L27h4 at ':': margin -1.088, attention 0.06 on the answer, 0.16 on the distractor; residual gap 1.4e-06
+    cut  0: ' Ben'@7 +0.85  ' Tom'@9 -0.80  '.'@8 -0.24  ' than'@6 +0.19  ' taller'@5 +0.18  'Sam'@3 +0.16  ' is'@4 +0.14  '<|im_start|>'@0 +0.14  'user'@1 +0.06
+    cut  4: ' Ben'@7 +1.84  ' Tom'@9 -1.59  '.'@8 -0.25  ' than'@6 +0.21  ' taller'@5 +0.17  'Sam'@3 +0.12  ' is'@4 +0.11  ':'@35 +0.08  'Answer'@34 +0.06
+    cut  8: ' Ben'@7 +2.52  ' Tom'@9 -2.10  '.'@8 -0.23  ' than'@6 +0.18  ' taller'@5 +0.12  ':'@35 +0.09  'Sam'@3 +0.09  ' is'@4 +0.08  'Answer'@34 +0.07
+    cut 12: ' Ben'@7 +3.13  ' Tom'@9 -2.61  '.'@8 -0.18  ' than'@6 +0.16  ':'@35 +0.12  ' taller'@5 +0.10  '<|im_start|>'@0 -0.08  'Sam'@3 +0.08  'Answer'@34 +0.08
+    cut 23: ' Ben'@7 +4.01  ' Tom'@9 -3.22  '\n'@29 +0.13  '\n'@2 -0.08  ':'@35 +0.05  '<|im_start|>'@0 -0.05  '.'@8 -0.05  'Sam'@3 +0.04  ' tallest'@18 +0.03
+    cut 27: ' Ben'@7 +4.42  ' Tom'@9 -3.92  ':'@35 +0.50  '<|im_start|>'@0 -0.00  'user'@1 -0.00  '\n'@2 -0.00  'Sam'@3 -0.00  ' is'@4 -0.00  ' taller'@5 -0.00
+     +0.232  L21n9981       at 7 ' Ben': fragments after a split or mid-word, mostly unclear word-completion context
+     +0.188  L23h14 look    at 35 ':': looks at ' Tom'@9 0.33, '\n'@29 0.12, '\n\n'@33 0.06
+     +0.183  L0n4251        at 7 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     +0.134  L3a1184        at 7 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     +0.114  L0a3336        at 7 ' Ben': colons, commas and 'Volume' or date-like headers in text
+     +0.111  L0a2533        at 7 ' Ben': first word after a colon or label such as Price, Developer, Volume
+     +0.110  L18n5268       at 7 ' Ben': the first token of a sentence or label, e.g. "Step", "Bear", "Ash", "strike" starting
+     +0.107  L0a3510        at 7 ' Ben': barely fires
+
+  L27h5 at ':': margin +3.265, attention 0.39 on the answer, 0.02 on the distractor; residual gap 5.8e-07
+    cut  0: ' Tom'@9 +0.33  '<|im_start|>'@0 +0.23  ' Ben'@7 -0.11  '.'@8 +0.10  ':'@35 +0.05  '\n'@2 +0.04  'user'@1 +0.03  'Sam'@3 +0.03  'Answer'@34 +0.02
+    cut  4: ' Tom'@9 +0.66  ' Ben'@7 -0.32  ':'@35 +0.13  '<|im_start|>'@0 +0.13  '.'@8 +0.10  '\n'@2 +0.04  'Answer'@34 +0.02  '.'@14 +0.02  ' word'@23 +0.02
+    cut  8: ' Tom'@9 +0.85  ' Ben'@7 -0.47  ':'@35 +0.16  '.'@8 +0.09  '<|im_start|>'@0 +0.05  '.'@14 +0.03  'Answer'@34 +0.02  '\n'@2 +0.02  ' word'@23 +0.02
+    cut 12: ' Tom'@9 +1.04  ' Ben'@7 -0.62  ':'@35 +0.20  '.'@8 +0.07  '<|im_end|>'@25 +0.03  '.'@14 +0.03  'Answer'@34 +0.03  '<|im_start|>'@0 +0.03  '\n'@29 +0.02
+    cut 23: ' Tom'@9 +1.24  ' Ben'@7 -0.83  ':'@35 +0.49  '<think>'@30 +0.02  '.'@8 +0.02  'Answer'@34 +0.01  '</think>'@32 +0.01  '<|im_end|>'@25 +0.01  'assistant'@28 +0.01
+    cut 27: ' Tom'@9 +1.45  ' Ben'@7 -0.95  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  'Sam'@3 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00
+     -0.072  L23h14 look    at 35 ':': looks at ' Tom'@9 0.33, '\n'@29 0.12, '\n\n'@33 0.06
+     +0.061  L20n8523       at 9 ' Tom': a word fragment inside a name, quote, or split word, mostly mid-token
+     +0.058  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.056  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.053  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     +0.049  L0n9548        at 9 ' Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.048  L3a1184        at 9 ' Tom': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     +0.044  L0a3336        at 9 ' Tom': colons, commas and 'Volume' or date-like headers in text
+
+=== order_04: 'Tom is taller than Sam. Sam is taller than Ben. Who is the shortest?' → ' Ben' (at 13) against ' Tom' (at 3)
+
+  L27h1 at ':': margin +3.463, attention 0.86 on the answer, 0.03 on the distractor; residual gap 2.3e-06
+    cut  0: ' Ben'@13 +0.55  'Tom'@3 -0.42  ' than'@12 +0.15  ' taller'@5 +0.12  ' Sam'@7 +0.12  ' than'@6 +0.11  ' is'@4 +0.10  '.'@8 +0.10  '<|im_start|>'@0 -0.10
+    cut  4: ' Ben'@13 +1.09  'Tom'@3 -0.90  ' than'@12 +0.16  ' Sam'@7 +0.11  ' taller'@5 +0.10  ':'@35 +0.09  '\n'@2 -0.09  '.'@8 +0.08  ' than'@6 +0.08
+    cut  8: ' Ben'@13 +1.45  'Tom'@3 -1.17  ' than'@12 +0.14  ':'@35 +0.12  ' Sam'@7 +0.08  '\n'@2 -0.08  ' taller'@11 +0.07  ' taller'@5 +0.07  '.'@8 +0.07
+    cut 12: ' Ben'@13 +1.79  'Tom'@3 -1.33  ':'@35 +0.17  ' than'@12 +0.10  '\n'@2 -0.07  '<|im_start|>'@0 -0.06  '.'@8 +0.06  ' Sam'@7 +0.05  ' taller'@11 +0.04
+    cut 23: ' Ben'@13 +2.04  'Tom'@3 -1.51  ':'@35 +0.41  '\n'@2 -0.02  'Answer'@34 -0.02  ' Answer'@20 +0.01  ' with'@21 +0.01  '.'@8 +0.01  ' one'@22 +0.01
+    cut 27: ' Ben'@13 +2.10  'Tom'@3 -1.60  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.159  L23h14 look    at 35 ':': looks at ' Ben'@13 0.42, '\n'@29 0.11, '\n\n'@33 0.05
+     +0.124  L23h0 look     at 35 ':': looks at ' Ben'@13 0.47, '\n'@2 0.15, '\n'@29 0.06
+     +0.106  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     -0.101  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.099  L22n2118       at 13 ' Ben': first names like Benjamin and Ben in name contexts
+     -0.088  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.086  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.080  L22n8142       at 3 'Tom': 'Tom' / 'tomato' / 'Tom Cruise' word-start tokens
+
+  L27h4 at ':': margin +3.231, attention 0.41 on the answer, 0.02 on the distractor; residual gap 8.1e-07
+    cut  0: ' Ben'@13 +0.31  'Tom'@3 -0.22  ' than'@12 +0.09  ' taller'@5 +0.09  ' Sam'@7 +0.08  ' is'@4 +0.08  ' than'@6 +0.08  '.'@8 +0.07  ' taller'@11 +0.06
+    cut  4: ' Ben'@13 +0.61  'Tom'@3 -0.52  ':'@35 +0.12  ' than'@12 +0.10  ' Sam'@7 +0.08  ' taller'@5 +0.08  ' than'@6 +0.06  '.'@8 +0.06  ' taller'@11 +0.06
+    cut  8: ' Ben'@13 +0.84  'Tom'@3 -0.69  ':'@35 +0.15  ' than'@12 +0.09  ' Sam'@7 +0.07  ' taller'@5 +0.06  ' taller'@11 +0.05  '.'@8 +0.05  ' than'@6 +0.05
+    cut 12: ' Ben'@13 +1.04  'Tom'@3 -0.79  ':'@35 +0.20  ' than'@12 +0.06  ' Sam'@7 +0.05  ' taller'@5 +0.04  '.'@8 +0.04  ' than'@6 +0.03  '\n'@2 -0.03
+    cut 23: ' Ben'@13 +1.25  'Tom'@3 -0.93  ':'@35 +0.47  ' taller'@5 +0.02  ' Who'@15 +0.02  '<think>'@30 +0.02  '.'@8 +0.01  ' is'@4 +0.01  ' one'@22 +0.01
+    cut 27: ' Ben'@13 +1.55  'Tom'@3 -1.05  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.130  L23h14 look    at 35 ':': looks at ' Ben'@13 0.42, '\n'@29 0.11, '\n\n'@33 0.05
+     +0.075  L21n9981       at 13 ' Ben': fragments after a split or mid-word, mostly unclear word-completion context
+     +0.054  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     +0.047  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.044  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.042  L0a3336        at 13 ' Ben': colons, commas and 'Volume' or date-like headers in text
+     +0.041  L18n5268       at 13 ' Ben': the first token of a sentence or label, e.g. "Step", "Bear", "Ash", "strike" starting
+     +0.040  L0a2533        at 13 ' Ben': first word after a colon or label such as Price, Developer, Volume
+
+  L27h5 at ':': margin -1.078, attention 0.06 on the answer, 0.17 on the distractor; residual gap 2.3e-06
+    cut  0: 'Tom'@3 +1.18  '<|im_start|>'@0 +0.80  ' Ben'@13 -0.56  '\n'@2 +0.33  'user'@1 +0.26  ' than'@12 -0.18  ' taller'@5 -0.17  ' than'@6 -0.14  ' Sam'@7 -0.14
+    cut  4: 'Tom'@3 +2.26  ' Ben'@13 -1.17  '<|im_start|>'@0 +0.37  '\n'@2 +0.25  ' than'@12 -0.20  'user'@1 +0.17  ' taller'@5 -0.15  ' Sam'@7 -0.14  ' than'@6 -0.12
+    cut  8: 'Tom'@3 +2.85  ' Ben'@13 -1.63  ' than'@12 -0.19  '\n'@2 +0.18  '<|im_start|>'@0 +0.17  'user'@1 +0.16  ':'@35 +0.14  ' Sam'@7 -0.12  ' taller'@5 -0.11
+    cut 12: 'Tom'@3 +3.20  ' Ben'@13 -2.07  ' than'@12 -0.13  ':'@35 +0.12  '\n'@2 +0.11  'user'@1 +0.11  ' Sam'@7 -0.09  '<|im_start|>'@0 +0.09  ' taller'@5 -0.08
+    cut 23: 'Tom'@3 +3.67  ' Ben'@13 -2.62  ':'@35 +0.16  '\n'@29 +0.10  '<|im_start|>'@0 -0.04  ' taller'@5 -0.04  ' Answer'@20 -0.04  ' one'@22 -0.04  ' Who'@15 -0.04
+    cut 27: 'Tom'@3 +4.04  ' Ben'@13 -3.54  ':'@35 +0.50  '<|im_start|>'@0 -0.00  'user'@1 -0.00  '\n'@2 -0.00  ' is'@4 -0.00  ' taller'@5 -0.00  ' than'@6 -0.00
+     +0.356  L23h14 look    at 35 ':': looks at ' Ben'@13 0.42, '\n'@29 0.11, '\n\n'@33 0.05
+     +0.240  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.201  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.175  L0a731         at 0 '<|im_start|>': tokens inside pornographic or spam-keyword text, where it is weakly gated
+     +0.155  L0n9903        at 0 '<|im_start|>': Chinese/English words mid-sentence, and "Ṽ" fragments of quotes and tags (加载, <--, IN
+     +0.152  L20n8523       at 3 'Tom': a word fragment inside a name, quote, or split word, mostly mid-token
+     +0.134  L6a2656        at 0 '<|im_start|>': markup and quote punctuation after chat-template tokens (user turn, ", ', ：)
+     +0.119  L3n6652        at 3 'Tom': words before a proper name (given names, people)
+
+  L23h0 at ':': margin +3.388, attention 0.47 on the answer, 0.02 on the distractor; residual gap 8.4e-07
+    cut  0: ' Ben'@13 +0.32  'Tom'@3 -0.22  ' than'@12 +0.10  ' Sam'@7 +0.10  ' taller'@5 +0.10  ' than'@6 +0.08  ' is'@4 +0.08  '.'@8 +0.08  ' taller'@11 +0.07
+    cut  4: ' Ben'@13 +0.64  'Tom'@3 -0.50  ':'@35 +0.14  ' than'@12 +0.12  ' Sam'@7 +0.10  ' taller'@5 +0.08  ' taller'@11 +0.07  '.'@8 +0.06  ' than'@6 +0.06
+    cut  8: ' Ben'@13 +0.86  'Tom'@3 -0.66  ':'@35 +0.18  ' than'@12 +0.11  ' Sam'@7 +0.08  ' taller'@5 +0.06  ' taller'@11 +0.06  '.'@8 +0.05  ' than'@6 +0.04
+    cut 12: ' Ben'@13 +1.10  'Tom'@3 -0.75  ':'@35 +0.25  ' than'@12 +0.07  ' shortest'@18 +0.06  ' Sam'@7 +0.06  '<|im_start|>'@0 -0.04  '.'@8 +0.04  '?'@19 +0.04
+    cut 19: ' Ben'@13 +1.29  'Tom'@3 -0.82  ':'@35 +0.43  '<|im_start|>'@0 -0.05  '\n'@2 -0.04  ' taller'@5 +0.02  '.'@8 +0.02  ' is'@4 +0.02  ' shortest'@18 +0.02
+    cut 23: ' Ben'@13 +1.44  'Tom'@3 -0.94  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.062  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.060  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     -0.057  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.056  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     +0.051  L19h11 look    at 35 ':': looks at ' shortest'@18 0.24, ' Ben'@13 0.18, '\n'@29 0.13
+     -0.049  L19h15 look    at 35 ':': looks at ' Ben'@13 0.76, ' Sam'@7 0.08, 'Tom'@3 0.03
+     -0.048  L19h8 look     at 35 ':': looks at ' Ben'@13 0.21, ' shortest'@18 0.08, ' Sam'@7 0.08
+     +0.043  L0a3336        at 13 ' Ben': colons, commas and 'Volume' or date-like headers in text
+
+  L23h9 at ':': margin +2.945, attention 0.66 on the answer, 0.03 on the distractor; residual gap 1.3e-06
+    cut  0: ' Ben'@13 +0.35  'Tom'@3 -0.31  ' than'@12 +0.11  ' taller'@5 +0.11  ' Sam'@7 +0.10  ' than'@6 +0.10  ' is'@4 +0.09  '.'@8 +0.09  ' taller'@11 +0.07
+    cut  4: ' Ben'@13 +0.71  'Tom'@3 -0.67  ':'@35 +0.15  ' than'@12 +0.13  ' Sam'@7 +0.10  ' taller'@5 +0.10  ' than'@6 +0.08  '.'@8 +0.08  ' taller'@11 +0.07
+    cut  8: ' Ben'@13 +0.97  'Tom'@3 -0.87  ':'@35 +0.19  ' than'@12 +0.12  ' taller'@5 +0.07  ' Sam'@7 +0.07  '.'@8 +0.07  ' taller'@11 +0.07  ' than'@6 +0.06
+    cut 12: ' Ben'@13 +1.24  'Tom'@3 -1.00  ':'@35 +0.25  ' shortest'@18 +0.08  ' than'@12 +0.07  '.'@8 +0.06  ' taller'@5 +0.05  '?'@19 +0.05  ' than'@6 +0.04
+    cut 19: ' Ben'@13 +1.46  'Tom'@3 -1.12  ':'@35 +0.44  ' shortest'@18 +0.06  ' taller'@5 +0.04  ' Sam'@9 -0.04  '\n'@2 -0.04  '<|im_start|>'@0 -0.03  '.'@8 +0.03
+    cut 23: ' Ben'@13 +1.73  'Tom'@3 -1.23  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.117  L19h15 look    at 35 ':': looks at ' Ben'@13 0.76, ' Sam'@7 0.08, 'Tom'@3 0.03
+     -0.082  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     -0.076  L19h8 look     at 35 ':': looks at ' Ben'@13 0.21, ' shortest'@18 0.08, ' Sam'@7 0.08
+     -0.071  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.065  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     +0.063  L19h11 look    at 35 ':': looks at ' shortest'@18 0.24, ' Ben'@13 0.18, '\n'@29 0.13
+     +0.061  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     +0.049  L19h2 look     at 35 ':': looks at ' Ben'@13 0.44, ' shortest'@18 0.17, ' Sam'@7 0.11
+
+  L23h14 at ':': margin +2.546, attention 0.42 on the answer, 0.03 on the distractor; residual gap 2.3e-06
+    cut  0: ' Ben'@13 +0.54  'Tom'@3 -0.45  ' than'@12 +0.16  '<|im_start|>'@0 -0.14  ' taller'@5 +0.14  ' Sam'@7 +0.13  ' than'@6 +0.12  ' is'@4 +0.11  '.'@8 +0.11
+    cut  4: ' Ben'@13 +1.10  'Tom'@3 -0.99  ' than'@12 +0.18  ' Sam'@7 +0.12  ' taller'@5 +0.11  ' taller'@11 +0.10  '\n'@2 -0.09  ' than'@6 +0.09  ':'@35 +0.09
+    cut  8: ' Ben'@13 +1.49  'Tom'@3 -1.29  ' than'@12 +0.16  ':'@35 +0.12  ' Sam'@7 +0.10  ' taller'@11 +0.08  ' taller'@5 +0.08  '\n'@2 -0.07  ' than'@6 +0.07
+    cut 12: ' Ben'@13 +1.88  'Tom'@3 -1.49  ':'@35 +0.18  ' than'@12 +0.10  ' Sam'@7 +0.08  ' shortest'@18 +0.06  '\n'@2 -0.06  ' taller'@5 +0.05  ' taller'@11 +0.05
+    cut 19: ' Ben'@13 +2.27  'Tom'@3 -1.67  ':'@35 +0.34  '\n'@2 -0.04  '<|im_start|>'@0 -0.04  ' Sam'@7 +0.04  ' is'@4 -0.03  '\n'@29 +0.03  ' taller'@5 +0.03
+    cut 23: ' Ben'@13 +2.23  'Tom'@3 -1.73  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.106  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     +0.100  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     -0.095  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.090  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.077  L19h8 look     at 35 ':': looks at ' Ben'@13 0.21, ' shortest'@18 0.08, ' Sam'@7 0.08
+     +0.073  L0a3336        at 13 ' Ben': colons, commas and 'Volume' or date-like headers in text
+     +0.071  L0a2533        at 13 ' Ben': first word after a colon or label such as Price, Developer, Volume
+     +0.069  L0a3510        at 13 ' Ben': barely fires
+
+  L19h15 at ':': margin +3.292, attention 0.76 on the answer, 0.03 on the distractor; residual gap 1.2e-06
+    cut  0: ' Ben'@13 +0.43  'Tom'@3 -0.34  ' than'@12 +0.14  ' Sam'@7 +0.12  ' taller'@5 +0.12  ' than'@6 +0.11  ' is'@4 +0.10  '.'@8 +0.10  '<|im_start|>'@0 -0.10
+    cut  4: ' Ben'@13 +0.87  'Tom'@3 -0.75  ' than'@12 +0.16  ':'@35 +0.13  ' Sam'@7 +0.12  ' taller'@5 +0.09  ' Sam'@9 +0.08  ' than'@6 +0.08  ' taller'@11 +0.08
+    cut  8: ' Ben'@13 +1.19  'Tom'@3 -1.00  ':'@35 +0.16  ' than'@12 +0.15  ' shortest'@18 +0.09  ' Sam'@7 +0.08  '?'@19 +0.07  ' Sam'@9 +0.07  ' taller'@11 +0.07
+    cut 12: ' Ben'@13 +1.52  'Tom'@3 -1.18  ':'@35 +0.24  ' shortest'@18 +0.14  '?'@19 +0.09  ' than'@12 +0.08  ' Sam'@7 +0.05  ' Sam'@9 +0.04  '\n'@29 -0.04
+    cut 15: ' Ben'@13 +1.70  'Tom'@3 -1.26  ':'@35 +0.27  ' shortest'@18 +0.14  '?'@19 +0.10  ' than'@12 +0.05  '\n'@29 -0.04  ' Sam'@7 +0.04  ' word'@23 -0.04
+    cut 19: ' Ben'@13 +1.85  'Tom'@3 -1.35  ':'@35 +0.50  '<|im_start|>'@0 +0.00  'user'@1 +0.00  '\n'@2 +0.00  ' is'@4 +0.00  ' taller'@5 +0.00  ' than'@6 +0.00
+     -0.091  L0n9548        at 3 'Tom': "Tom", "Tome", "atom" and split "om"/"Tom" name fragments
+     -0.081  L2n7735        at 3 'Tom': Tom/tomato and the name Tom (汤姆, Tom Cruise, Tom Hanks)
+     +0.079  L0n4251        at 13 ' Ben': first names (Ben, Sarah, Sam) at the start of a name
+     +0.073  L3a1184        at 13 ' Ben': a "核心提示" (core tip) or "來源" header-style label where a short tag is about to be follo
+     -0.059  L4n6913        at 3 'Tom': Possessive 's and 'his/himself' after a name in narrative (和他的, 同学的)
+     -0.059  L15h3 look     at 35 ':': looks at ' shortest'@18 0.30, '<|im_end|>'@25 0.15, '?'@19 0.14
+     +0.058  L0a3336        at 13 ' Ben': colons, commas and 'Volume' or date-like headers in text
+     +0.057  L0a2533        at 13 ' Ben': first word after a colon or label such as Price, Developer, Volume

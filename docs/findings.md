@@ -235,27 +235,50 @@ over the writes that put it there.
 - **The siphonophore** (`siphon.py`; the same two prompts, thinking off). Each change of a position's top R-lens read to a
   token that then holds for two cuts, at every position outside the template's first tokens, is traced back as a
   target of its own: a *zooid*, the read's centred logit under the lens at that cut and position (135 in order, 92 in
-  recall), beside `T`'s trace, the stem. The rule is the trace's, with one addition: held, a DeltaNet read is trilinear
-  in its queries, keys and pseudo-values (the values with what the memory already predicts taken out), and each passes
-  a third of the relevance (as neuron-lens's graphs split it); a query neuron's relevance at a read is its query's third
-  plus its keys' (equal). Every zooid conserves (the residual's relevances sum to the read at every cut below it within
-  3.2·10⁻⁶, each kept node's inflows to its relevance within 2.1·10⁻⁶, the slot rule against the kernel within
-  3.1·10⁻⁷). Each keeps its 14 most relevant units and tokens (28 for `T`), the flows among them, and the residual's
-  relevance at every cut and position.
-- **The zooids find the origin.** Tallest at " the" leaving L17 comes 18% from " the"'s own embedding and 8% from the
-  first " taller" (position 5). Leaving L3, 40% of it sits at " the" while the two " taller"s and " than" still hold 9%,
-  6% and 5% at their own positions; by L7 69% sits at " the", 85% by L11: the mixers of L4-L11 move the comparison's
+  recall), beside `T`'s trace, the stem. The rule is the trace's, except that where a mixer reads takes its share. The
+  *slot rule*: held, a DeltaNet read is trilinear in its queries, keys and pseudo-values (the values with what the
+  memory already predicts taken out), and each passes a third of the relevance (as neuron-lens's graphs split it); a
+  query neuron's relevance at a read is its query's third plus its keys' (equal). The *look rule*, its softmax half: a
+  softmax read is integrated from zero along its query, keys and values scaled together; the values keep what the
+  pattern softened toward uniform would take (`Ā = ∫₀¹ softmax(α²S) dα`), and the rest, what the pattern itself
+  decides, passes half through the query and half through the keys (the score is bilinear in them), the q/k norms held
+  as the residual's are. A head's *look* at a position is a node: its relevance is both halves of its read there, its
+  query from the units at that position, its keys from those where it looks. Every zooid conserves (the residual's
+  relevances sum to the read at every cut below it within 2.2·10⁻⁶, each kept node's inflows to its relevance within
+  2.1·10⁻⁶, the slot rule against the kernel within 2.9·10⁻⁷, the look rule's quadrature within 2.1·10⁻⁷). Each keeps
+  its 14 most relevant units and tokens (28 for `T`), the flows among them, and the residual's relevance at every cut
+  and position.
+- **The zooids find the origin.** Tallest at " the" leaving L17 comes 19% from " the"'s own embedding and 5% from the
+  first " taller" (position 5). Leaving L3, 41% of it sits at " the" while the two " taller"s and " than" still hold 6%,
+  3% and 2% at their own positions; by L7 69% sits at " the", 86% by L11: the mixers of L4-L11 move the comparison's
   words to the position that will ask for its extreme. Its top unit is n9.7317 at " the" (6%, "superlatives and comparison of extremes", which writes
   tallest, highest, 最高), with n17.9735 below it (4%). Tallest at " is" leaving L20 is n20.4728 (height) and n20.6277
-  (superlatives), and n5.4872 at the first " taller" ("height expressions"). So the read is assembled from the
+  (superlatives), L19h2's look, and n5.4872 at the first " taller" ("height expressions"). So the read is assembled from the
   comparison's own words and named by a mid-layer superlative neuron, eight layers before the units that write tallest
   itself. In recall, Paris at the template's
-  newlines (L22-L23) comes from " France" (9-18%) and " capital" (10-12%) through the same units each time: n22.2364
-  ("capital city names") and n21.11088 ("city in lists of cities and capitals") at the newline, and n20.287 at
-  " France" ("France, French, Paris"). Across both colonies the kept tokens carry a median 55-57% of a read and the read's own token 28%; of
-  the embedding's part outside the template's first tokens, 57-61% is at other positions; the kept units sit a median 6-7 layers below the read's cut, and 40-45% of their
-  relevance more than four layers below. Query neurons are rarely among a zooid's top units (14 of 1,980): the slots'
-  third spreads over many channels.
+  newlines (L22-L23) comes from " France" (5-17%) and " capital" (9-12%) through the same units each time: n22.2364
+  ("capital city names") and n21.11088 ("city in lists of cities and capitals") at the newline, and from L23 on L23h8's
+  look (16%), which reads " France" (0.64-0.74 of its pattern). Across both colonies the kept tokens carry a median
+  52-53% of a read and the read's own token 28%; of the embedding's part outside the template's first tokens, 57-61%
+  is at other positions; the kept units sit a median 5 layers below the read's cut (`i − l`), and 40-41% of their
+  relevance more than four layers below. Query neurons are rarely among a zooid's top units (14 of 2,008): the slots'
+  third spreads over many channels. Looks are not (115 of 2,008): a head's look gathers its whole pattern's share.
+- **What chooses the name.** With looks, `T`'s stem reaches the comparison: " taller" (both), " than", " tallest".
+  Two looks at the last position carry it, against each other: L27h4's (−0.41 of `T`; it looks at " Ben", 0.22) and
+  L27h5's (+0.35; " Tom", 0.36), L27h1's after them (+0.07; " Tom", 0.93). Each head's choice, its score margin
+  between the answer's mention and the distractor's traced as a target under the same rules (`siphon.py margin`; half
+  of it to the query by the bilinear score), sits on the two names' own lines from L8 on, up to 1.8 and −1.3 of it at
+  L24 (L27h1, L27h5): the keys are built at the names. Seen from the embedding, L27h1's and h5's preference for Tom
+  draws 0.46-0.50 of the margin from `<|im_start|>` and 0.48-0.60 from Tom, the comparison's words 0.06 at most;
+  L27h4's for Ben draws 0.12-0.16 each from " is", " taller", " than", " Sam" before it. Told in the other order
+  ("Sam is taller than Ben. Tom is taller than Sam.") h1 and h5 still prefer Tom (margins 4.3 and 3.3), with the period
+  before him beside the template (0.10-0.14, against 0.23-0.24). Asked for the shortest on the same statements, L27h1 and h4 turn to
+  Ben (margins 3.5 and 3.2) and h5 stays on Tom (−1.1): h4 and h5 take a fixed side, h1 follows the question. So do
+  the heads below it: L19h15 (Tom 0.55, then Ben 0.76), L23h0 (0.31, then 0.47), L23h9 and L23h14. L15h3 (0.30) and
+  L19h11 (0.24) look at " shortest" from the last position, and the earlier heads' looks feed the later ones' queries
+  (L19h15's into L23h0's, −0.25 of its margin; L23h14's into all three of L27's). The question word carries at most
+  0.14 of a margin whose sign it sets: the rule credits what the query and keys match on, the names and their roles,
+  more than what switches the match.
 
 **What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
 recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose

@@ -26,7 +26,8 @@ it: its relevance there is its query's third and, for that read, its keys' third
 its convolution, its key the residual at each position ``r`` that wrote it, weighted by what ``r`` wrote there that the
 read takes, ``⅓ q̂_{t,c} Γ_tr k̂_{r,c} u_r · ∂/∂o_t``.
 
-Parts: ``run [keys]`` writes ``data/task_circuits/siphon/<key>.json`` and prints a report; ``page`` writes the viewer
+Parts: ``run [keys]`` writes ``data/task_circuits/siphon/<key>.json`` and prints a report; ``margin [key heads]``
+traces softmax heads' choices between the answer and the distractor under the same rules; ``page`` writes the viewer
 (``siphon_page.html``) and its data beside the circuits page.
 """
 import argparse
@@ -147,6 +148,14 @@ class Colony:
                 self.units[nid] = {"kind": "query", "layer": l, "index": n, "pos": p, "pole": 1 if qv > 0 else -1,
                                    "act": round(qv, 4), **query_info(tr, l, n, 1 if qv > 0 else -1)}
             return nid
+        if kind == "look":
+            nid = f"l{l}.{n}@{p}"
+            if nid not in self.units:
+                row, soft = cap["A"][l][n, p, :p + 1], cap["Abar"][l][n, p, :p + 1]
+                top = row.topk(min(4, p + 1))
+                self.units[nid] = {"kind": "look", "layer": l, "index": n, "head": n, "pos": p, "pole": 1,
+                                   "looks": [[int(j), round(a, 4), round(soft[j].item(), 4)] for a, j in zip(top.values.tolist(), top.indices.tolist())]}
+            return nid
         site = "mlp" if kind == "neuron" else "attn"
         act = (cap["a"][l][0, p, n] if kind == "neuron" else cap["y"][l][0, p, n]).item()
         nid = f"{spine.uid(site, l, n)}{'+' if act > 0 else '-'}@{p}"
@@ -191,6 +200,12 @@ class Colony:
             for v, j in zip(top.values.tolist(), top.indices.tolist()):
                 q, n = divmod(j, R.shape[-1])
                 cands.append((v, "query", l, n, q))
+        for l, R in rel["look"].items():
+            Rm = (R * keep[:, None]).abs()
+            top = Rm.flatten().topk(min(n_units, Rm.numel()))
+            for v, j in zip(top.values.tolist(), top.indices.tolist()):
+                q, n = divmod(j, R.shape[-1])
+                cands.append((v, "look", l, n, q))
         for q in range(P):
             if keep[q]:
                 cands.append((abs(rel["emb"][q].item()), "emb", -1, 0, q))
@@ -204,7 +219,7 @@ class Colony:
             else:
                 nid = self.unit(kind, l, n, q)
                 val[nid] = (rel["neurons"][l, q, n] if kind == "neuron" else rel["attn"][l, q, n] if kind == "attn"
-                            else rel["query"][l][q, n]).item()
+                            else rel["look"][l][q, n] if kind == "look" else rel["query"][l][q, n]).item()
             nodes[nid] = (kind, l, n, q)
         target = f"r{i}.{t}@{p}" if t is not None else "T"
         res = rel["res"] / V
@@ -215,6 +230,7 @@ class Colony:
                "start": round(rel["emb"][self.pre].sum().item() / V, 4), "res": [[round(x, 3) for x in row] for row in res.tolist()],
                "nodes": [[nid, round(val[nid] / V, 4)] for nid in nodes]}
         edges, worst, ins = [], 0.0, {}
+        self.w = {}  # the look rule's pattern share for this target, by softmax layer
         for nid in [target] + [k for k, v in nodes.items() if v[0] != "emb"]:
             flows, total = self.inflows(nid, nodes, i, p, rel)
             want = V if nid == target else val[nid]
@@ -288,7 +304,31 @@ class Colony:
                     for k2, (kd, l2, n2, t2) in nodes.items():
                         if kd == "query" and l2 == l and n2 == qid and t2 == t:
                             flows[k2] = f[c].item()
+            else:  # the read's pattern share, through its head's look at t
+                h, c = tr.head_of(l, n)
+                go = cap["y"][l].grad[0, t, n] * cap["sg"][l][t, n]
+                f = (go * (cap["o"][l][t, n] - (cap["Abar"][l][h, t] @ cap["v"][l][h, :, c]))).item()
+                total += f
+                lid = f"l{l}.{h}@{t}"
+                if lid in nodes:
+                    flows[lid] = f
             return flows, total
+        if kind == "look":  # a softmax head's look at t: its query at t, its keys where it looks, for this read
+            if l not in self.w:
+                self.w[l] = tr.look_w(cap, l)[0]
+            w = self.w[l]
+            Sf = torch.nan_to_num(cap["S"][l][n, t, :t + 1], neginf=0.0)
+            part = w[n, t, :t + 1] * Sf  # each key's side; the query's side is their sum
+            pos = torch.tensor([t], device=dev)
+            total = self._split(tr.sources(cap, tr.look_cov(cap, l, n, t, "q", w=w), pos, l, l), pos, nodes, l, l, flows)
+            self.gap = max(self.gap, abs(total - part.sum().item()) / abs(cap["T"]))
+            top = part.abs().topk(min(WRITERS, t + 1)).indices.tolist()
+            done = 0.0
+            for r in top:
+                pr = torch.tensor([r], device=dev)
+                done += self._split(tr.sources(cap, tr.look_cov(cap, l, n, t, "k", r, w=w), pr, l, l), pr, nodes, l, l, flows)
+            self.gap = max(self.gap, abs(done - part[top].sum().item()) / abs(cap["T"]))
+            return flows, total + part.sum().item()  # the keys past the top WRITERS are in the rest
         # a query neuron: its query at t, its keys at the positions that wrote it, for this read
         un = self.unrolled(l)
         h, ch = divmod(n, un.dk)
@@ -324,7 +364,7 @@ def colony(tr: tc.Tracer, lens: spine.Lens, it: dict) -> dict:
             torch.mps.empty_cache()
     hl = {(l, h): k for k, (l, h) in enumerate(zip(tr.head_labels["layer"], tr.head_labels["head"]))}
     for u in col.units.values():  # the heads of the attention neurons kept, with their labels
-        if u["kind"] == "attn":
+        if u["kind"] in ("attn", "look"):
             k = hl.get((u["layer"], u["head"]))
             if k is not None:
                 u["head_attends"] = tr.head_labels["attends"][k]
@@ -341,14 +381,14 @@ def colony(tr: tc.Tracer, lens: spine.Lens, it: dict) -> dict:
             "L": col.L, "stem": stem, "zooids": zooids, "units": col.units, "cuts": cuts,
             "tokens": [{k: v[:8] for k, v in tread.get(int(t), {}).items()} for t in col.ids.tolist()],
             "check": {"flows": max(z["check"] for z in zooids), "res": max(z["res_check"] for z in zooids),
-                      "slots": col.cap.get("slot_gap", 0.0), "sides": col.gap}}
+                      "slots": col.cap.get("slot_gap", 0.0), "looks": col.cap.get("look_gap", 0.0), "sides": col.gap}}
 
 
 def report(sc: dict) -> None:
     toks = sc["toks"]
     print(f"\n=== {sc['key']}: {sc['q']!r} → {sc['answer']!r}  stem {[f'{p} {toks[p]!r}' for p in sc['stem']]}")
     print(f"    checks: flows {sc['check']['flows']:.1e}, residual {sc['check']['res']:.1e}, slot rule {sc['check']['slots']:.1e}, "
-          f"query sides {sc['check']['sides']:.1e}")
+          f"look rule {sc['check']['looks']:.1e}, query and look sides {sc['check']['sides']:.1e}")
     for z in sc["zooids"]:
         print(f"\n  {z['tok']!r} at cut {z['i']} @{z['p']} {toks[z['p']]!r}: read {z['val']:.2f}{f" (p {z['prob']:.2f})" if z['prob'] is not None else ''}, start {z['start']:+.2f}")
         for nid, s in z["nodes"][:8]:
@@ -358,6 +398,8 @@ def report(sc: dict) -> None:
                 lab = f"token {toks[int(nid[2:])]!r}"
             elif u.get("kind") == "query":
                 lab = f"key: {u['key']} / query: {u['query']}"
+            elif u.get("kind") == "look":
+                lab = "looks at " + ", ".join(f"{toks[j]!r}@{j} {a:.2f}" for j, a, _ in u["looks"][:3])
             print(f"     {s:+.2f}  {nid:18s} {lab[:90]}")
 
 
@@ -370,6 +412,62 @@ def run(args) -> None:
         sc = colony(tr, lens, its[k])
         (OUT / f"{k}.json").write_text(json.dumps(sc, ensure_ascii=False, separators=(",", ":")))
         report(sc)
+
+
+MARGINS = {"order_00": ["27.1", "27.4", "27.5", "23.0", "23.9", "23.14", "19.15"],
+           "order_08": ["27.1", "27.4", "27.5"], "order_04": ["27.1", "27.4", "27.5", "23.0", "23.9", "23.14", "19.15"]}
+
+
+def margin(args) -> None:
+    """Why a softmax head at the last position looks at the answer's first mention rather than the distractor's: its
+    score margin ``s(p, a) − s(p, b)`` traced as a target (``Tracer.run``'s ``choice``, the half rule on the bilinear
+    score) under the slot and look rules, so the choice recurses through the looks below it. Arguments: a key, then
+    heads as ``layer.head`` (default ``MARGINS``). Prints where the margin sits on the residual at a few cuts and its
+    most relevant units and looks below the head's layer."""
+    tr = tc.Tracer(args.device)
+    its = {**tc.all_items(), **{it["key"]: it for it in tc.order_items()}}
+    todo = [(args.keys[0], args.keys[1:])] if args.keys else list(MARGINS.items())
+    for key, heads in todo:
+        it = its[key]
+        ids, toks, _ = tc.encode(tr.tok, it)
+        a, d = tc.first_token(tr.tok, it["answer"]), tc.first_token(tr.tok, it["distractor"])
+        P = len(toks)
+        at = [next(i for i, t in enumerate(toks) if t.strip() == w.strip()) for w in (it["answer"], it["distractor"])]
+        print(f"\n=== {key}: {it['q']!r} → {it['answer']!r} (at {at[0]}) against {it['distractor']!r} (at {at[1]})")
+        for M, h in (map(int, x.split(".")) for x in heads or MARGINS[key]):
+            cap = tr.run(ids, a, d, choice=(M, h, P - 1, *at), slots=True)
+            rel = tr.relevances(cap)
+            V, res = cap["T"], rel["res"]
+            gap = max(abs(res[c].sum().item() - V) for c in range(M + 1)) / abs(V)
+            A = cap["A"][M][h, P - 1]
+            print(f"\n  L{M}h{h} at {toks[-1]!r}: margin {V:+.3f}, attention {A[at[0]]:.2f} on the answer, {A[at[1]]:.2f} on the "
+                  f"distractor; residual gap {gap:.1e}")
+            for c in sorted({0, 4, 8, 12, M - 4, M}):
+                top = res[c].abs().topk(9).indices.tolist()
+                print(f"    cut {c:2}: " + "  ".join(f"{toks[q]!r}@{q} {res[c, q] / V:+.2f}" for q in top))
+            cands = []
+            for kind, R in (("n", rel["neurons"]), ("a", rel["attn"])):
+                flat = R[:M].flatten()
+                for j in flat.abs().topk(10).indices.tolist():
+                    l, r = divmod(j, P * R.shape[-1])
+                    q, n = divmod(r, R.shape[-1])
+                    cands.append((flat[j].item(), kind, l, n, q))
+            for l, R in rel["look"].items():
+                if l < M:
+                    cands += [(R[q, n].item(), "look", l, n, q) for q in range(P) for n in range(R.shape[1])]
+            for v, kind, l, n, q in sorted(cands, key=lambda c: -abs(c[0]))[:8]:
+                if kind == "look":
+                    row = cap["A"][l][n, q, :q + 1]
+                    top = row.topk(3)
+                    lab = "looks at " + ", ".join(f"{toks[j]!r}@{j} {x:.2f}" for x, j in zip(top.values.tolist(), top.indices.tolist()))
+                    name = f"L{l}h{n} look"
+                else:
+                    act = (cap["a"][l][0, q, n] if kind == "n" else cap["y"][l][0, q, n]).item()
+                    lab = tr.unit("mlp" if kind == "n" else "attn", l, n, act).get("fires", "")[:85]
+                    name = f"L{l}{kind}{n}"
+                print(f"     {v / V:+.3f}  {name:14s} at {q} {toks[q]!r}: {lab}")
+            if tr.dev == "mps":
+                torch.mps.empty_cache()
 
 
 def page(args) -> None:
@@ -395,11 +493,11 @@ def page(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("part", choices=["run", "page"])
+    ap.add_argument("part", choices=["run", "margin", "page"])
     ap.add_argument("keys", nargs="*")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "mps")
     args = ap.parse_args()
-    {"run": run, "page": page}[args.part](args)
+    {"run": run, "margin": margin, "page": page}[args.part](args)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qwen3.5-9B: the siphonophore</title>
-<meta name="claude:search" content="An interactive, zoomable map of Qwen3.5-9B's residual stream on two prompts: every change in what a position's residual says (its top R-lens read) traced back as a small circuit of neurons, attention neurons, query neurons and tokens, strung along the residual beside the answer's own circuit. Hover for labels and lens reads; click a read to light its circuit.">
+<meta name="claude:search" content="An interactive, zoomable map of Qwen3.5-9B's residual stream on two prompts: every change in what a position's residual says (its top R-lens read) traced back as a small circuit of neurons, attention neurons, query neurons, softmax heads' looks and tokens, strung along the residual beside the answer's own circuit. Hover for labels and lens reads; click a read to light its circuit.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,6 +99,7 @@ kbd { font: 500 11px/1 var(--text); background: var(--wash2); border-radius: 4px
 i.um { flex: none; display: inline-block; width: 8px; height: 8px; margin: 0 6px 0 1px; border-radius: 50%; background: var(--mark); vertical-align: 0; }
 i.um.attn { width: 7.3px; height: 7.3px; border-radius: 25%; }
 i.um.query { width: 6.72px; height: 6.72px; border-radius: 20%; rotate: 45deg; margin: 0 7px 0 2px; }
+i.um.look { width: 6.72px; height: 6.72px; border-radius: 20%; rotate: 45deg; margin: 0 7px 0 2px; background: none; box-shadow: inset 0 0 0 1.6px var(--mark); }
 i.um.token { position: relative; background: none; border-radius: 0; }
 i.um.token::before, i.um.token::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 2px;
   border-radius: 1px; background: var(--mark); translate: -50% -50%; rotate: 45deg; }
@@ -186,14 +187,15 @@ const rampAt = l => C.ramp[clamp(Math.round(l), 0, NL)];
 const cssDepth = l => `color-mix(in oklch, var(--deep) ${Math.round(100 - 100 * clamp(l / NL, 0, 1))}%, var(--late))`;
 
 /* ------------------------------------------------------------------ the colony as a graph */
-const KIND = {n: "neuron", a: "attn", q: "query", e: "token"};
-const KNAME = {neuron: "MLP neuron", attn: "attention neuron", query: "query neuron", token: "token"};
+const KIND = {n: "neuron", a: "attn", q: "query", l: "look", e: "token"};
+const KNAME = {neuron: "MLP neuron", attn: "attention neuron", query: "query neuron", look: "look", token: "token"};
 function unitName(id) {  // neuron-lens.com's ids: L8n344 +, L3a40 −, L7q440 +
   if (id[0] === "e") return "token";
+  if (id[0] === "l") { const k = id.match(/^l(\d+)\.(\d+)@/); return `L${k[1]}h${k[2]} look`; }
   const m = id.match(/^([naq])(\d+)\.(\d+)([+-])@/); return `L${m[2]}${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
 }
 const um = (kind, l) => `<i class="um ${kind}" style="--mark:${kind === "token" ? "var(--tint)" : kind === "read" ? "var(--ink)" : cssDepth(l)}"></i>`;
-const ROW = 54, SP = 13, SUB = {query: 0.26, attn: 0.5, neuron: 0.74};
+const ROW = 54, SP = 13, SUB = {query: 0.26, look: 0.26, attn: 0.5, neuron: 0.74};
 const S = {index: [], key: null, sc: null};
 
 function build(sc) {
@@ -508,6 +510,7 @@ const X = {
     const G = this.G, words = q.toLowerCase().split(/\s+/); let test, mm;
     if ((mm = q.match(/^l?(\d+)\s*([naq])(\d+)\s*([+−-])?$/i))) { const [l, k, u, s] = [+mm[1], mm[2].toLowerCase(), +mm[3], mm[4]]; test = n => n.u && n.id[0] === k && n.l === l && n.u.index === u && (!s || (s === "+") === (n.u.pole > 0)); }
     else if ((mm = q.match(/^([naq])(\d+)$/i))) test = n => n.u && n.id[0] === mm[1].toLowerCase() && n.u.index === +mm[2];
+    else if ((mm = q.match(/^l?(\d+)\s*h(\d+)$/i))) test = n => n.kind === "look" && n.l === +mm[1] && n.u.index === +mm[2];
     else if ((mm = q.match(/^l(\d+)$/i))) test = n => n.l === +mm[1];
     else test = n => { const u = n.u || {}; const hay = [u.fires, u.writes, u.key, u.query, ...(u.wrote || []).map(x => x[0]), G.sc.toks[n.p]].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); };
     const nodes = G.list.filter(test).sort((a, b) => b.best - a.best);
@@ -550,6 +553,7 @@ const X = {
     let id = n.kind === "token" ? `token ${n.p}` : unitName(n.id), label;
     if (n.kind === "token") label = "says " + ((sc.tokens[n.p] || {}).write_R_z || []).slice(0, 3).map(raw).join("  ");
     else if (n.kind === "query") label = "key: " + (u.key || "");
+    else if (n.kind === "look") label = lookLab(u, sc, 2, true);
     else label = n.l >= 24 && u.writes ? "writes " + u.writes : (u.fires || "");
     const cut = label.indexOf(" ("); if (cut > 14) label = label.slice(0, cut);
     const ctx = this.ctx; ctx.font = `500 12px ${FONT}`;
@@ -608,7 +612,7 @@ const X = {
     ctx.beginPath();
     if (kind === "neuron") ctx.arc(x, y, dot / 2, 0, Math.PI * 2);
     else if (kind === "attn") { const a = 0.91 * dot; ctx.roundRect(x - a / 2, y - a / 2, a, a, a / 4); }
-    else if (kind === "query") {
+    else if (kind === "query" || kind === "look") {
       const a = 0.84 * dot, r = a * (0.12 + 0.13 * clamp((dot - 5) / 5, 0, 1));
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.roundRect(-a / 2, -a / 2, a, a, r); ctx.restore();
     }
@@ -688,6 +692,7 @@ const X = {
       const neg = Z !== null && v_ < 0;
       ctx.globalAlpha = dim ? 0.1 : neg ? 0.6 : 0.95;
       if (n.kind === "token") { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.9; this.cross(ctx, x, y, dot, C.paper, 2.5); ctx.globalAlpha = a0; this.cross(ctx, x, y, dot, neg ? C.ink3 : C.tint); }
+      else if (n.kind === "look") { this.mark(ctx, "look", x, y, dot); ctx.fillStyle = C.paper; ctx.fill(); ctx.strokeStyle = neg ? C.ink3 : rampAt(n.l); ctx.lineWidth = Math.max(1.5, dot / 5); ctx.stroke(); }
       else { ctx.fillStyle = neg ? C.ink3 : rampAt(n.l); this.mark(ctx, n.kind, x, y, dot); ctx.strokeStyle = C.paper; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fill(); }
       const hn = act?.hn;
       if (n === hn || (this.sel?.t === "node" && this.sel.n === n)) {
@@ -773,6 +778,7 @@ function tipFor(h, e) {
     html = `<div class="t">${um(n.kind, n.l)}${nodeLine(n)}</div><div class="s">${KNAME[n.kind]}${n.kind === "attn" ? (u.delta ? ", DeltaNet" : ", softmax") + ` h${u.head}` : ""}${share !== undefined ? ` · ${pct(share)} of ${Z === 0 ? "T" : raw(sc.zooids[Z].tok)}` : ` · in ${n.zs.length} zooid${n.zs.length > 1 ? "s" : ""}, up to ${(100 * n.best).toFixed(0)}%`}</div>`;
     if (n.kind === "token") { const t = sc.tokens[n.p] || {}; html += tokRow("makes the model say (R)", t.write_R_z, 6) + tokRow("input tokens that say the same (S)", t.read_S_z, 5); }
     else if (n.kind === "query") html += `<div class="s"><b>key</b> ${esc(u.key)}</div><div class="s"><b>query</b> ${esc(u.query)}</div>`;
+    else if (n.kind === "look") html += `<div class="s">${lookLab(u, sc, 4)}</div>${u.head_attends ? `<div class="s"><b>its head attends to</b> ${esc(u.head_attends)}</div>` : ""}`;
     else { html += `<div class="s"><b>fires on</b> ${esc(u.fires)}</div>${u.writes ? `<div class="s"><b>writes</b> ${esc(u.writes)}</div>` : ""}`; if (u.wrote) html += tokRow("what it wrote here (R)", u.wrote.slice(0, 4), 4, v => v.toFixed(2)); }
   } else if (h.t === "read") {
     const r = h.r, z = r.z, c = sc.cuts[z.i];
@@ -822,7 +828,7 @@ function heat(z) {  // the read's relevance in the residual, every cut to its ow
 }
 function chip(id, v) {
   const n = X.G.nodes.get(id), sc = X.G.sc, u = n.u || {};
-  const lab = n.kind === "token" ? "says " + ((sc.tokens[n.p] || {}).write_R_z || []).slice(0, 3).map(raw).join(", ") : n.kind === "query" ? "key: " + u.key : (n.l >= 24 && u.writes ? u.writes : u.fires) || "";
+  const lab = n.kind === "token" ? "says " + ((sc.tokens[n.p] || {}).write_R_z || []).slice(0, 3).map(raw).join(", ") : n.kind === "query" ? "key: " + u.key : n.kind === "look" ? lookLab(u, sc, 3, true) : (n.l >= 24 && u.writes ? u.writes : u.fires) || "";
   return `<div class="it go" data-id="${id}"><span class="v">${pct(v)}</span><span class="w">${um(n.kind, n.l)}<b>${n.kind === "token" ? vis(sc.toks[n.p]) : unitName(id)}</b> <span class="meta" style="display:inline">at ${n.p} ${vis(sc.toks[n.p])}</span><span class="meta">${esc(lab.split(" (")[0].slice(0, 90))}</span></span></div>`;
 }
 function zooidCard(k) {
@@ -838,6 +844,7 @@ function zooidCard(k) {
   h += `<div class="row"><button class="btn" data-frame="${k}">Frame it</button></div>`;
   return h;
 }
+const lookLab = (u, sc, k = 3, plain = false) => "looks at " + (u.looks || []).slice(0, k).map(([j, a]) => `${plain ? raw(sc.toks[j]) : vis(sc.toks[j])} ${Math.round(100 * a)}%`).join(", ");
 function unitCard(n) {
   const G = X.G, sc = G.sc, u = n.u || {}, Z = X.lit;
   let h = `<div class="row">${um(n.kind, n.l)}<div class="id">${n.kind === "token" ? `${vis(sc.toks[n.p])} <span class="meta">token ${n.p}</span>` : `${unitName(n.id)} <span class="meta">at ${n.p} ${vis(sc.toks[n.p])}</span>`}</div>${XBTN}</div>`;
@@ -846,6 +853,10 @@ function unitCard(n) {
     h += `<div class="line">the input token's embedding, and its end-to-end read: what it makes the model say, here and later, and which input tokens say the same</div>`;
     h += tokRow("makes the model say (R)", t.write_R_z, 8) + tokRow("input tokens that say the same (S)", t.read_S_z, 8);
   } else {
+    if (n.kind === "look") {
+      h += `<div class="line">a look: where softmax head ${u.head} of layer ${n.l} reads from here, and why. Its read's values keep what a softened pattern would take; the rest, what the pattern itself decides, comes in through its query here and its keys where it looks (the look rule)</div>`;
+      h += `<div class="line"><em>${lookLab(u, sc, 4)}</em></div>` + (u.head_attends ? `<div class="line"><em>its head attends to</em> ${esc(u.head_attends)}</div>` : "");
+    } else {
     h += `<div class="line">${n.kind === "neuron" ? "an MLP neuron" : n.kind === "attn" ? `${u.delta ? "a DeltaNet" : "a softmax"} attention neuron: channel ${u.channel} of head ${u.head}` : `a query neuron: channel ${u.channel} of key head ${u.head}, a slot of the memory, written where its key fires and read where its query fires`} · activation ${u.act}</div>`;
     if (n.kind === "query") h += `<div class="line"><em>key</em> ${esc(u.key)}</div><div class="line"><em>query</em> ${esc(u.query)}</div><div class="line"><em>writes</em> ${esc(u.writes)}</div>` + tokRow("its key reads (S)", u.key_S, 6) + tokRow("its query reads (S)", u.query_S, 6);
     else {
@@ -854,6 +865,7 @@ function unitCard(n) {
       const R = n.kind === "neuron" ? [["read_S_z", "reads, as input tokens (S)"], ["read_R_z", "reads, as output tokens (R)"], ["write_R_z", "writes (R)"]]
         : [["value_S_z", "its value reads (S)"], ["value_R_z", "its value reads (R)"], ["gate_S_z", "its gate opens on (S)"], ["write_R_z", "writes (R)"]];
       h += `<h3>catalog reads</h3>` + R.map(([k, lab]) => tokRow(lab, u[k], 6)).join("");
+    }
     }
   }
   const zs = n.zs.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
@@ -879,18 +891,19 @@ function cellCard(i, p) {
 function aboutCard() {
   const sc = X.G?.sc, ck = sc?.check, f1 = v => v.toExponential(1);
   return `<div class="row"><div class="id">A circuit for each change in what a position says</div>${XBTN}</div>
-    <p class="small">Each column is a token of the prompt and its residual stream, a line from the embedding (top) to the output (bottom). Where a position's top R-lens read turns to a token and holds, that read is traced back like the answer is (RelP, with what decides where a mixer reads held): a <b>zooid</b>, its <b>float</b> the read on the line at its layer. The stem is the answer's own circuit, <b>T</b> (the answer's logit minus the distractor's): the line is as thick as the part of T it carries.</p>
+    <p class="small">Each column is a token of the prompt and its residual stream, a line from the embedding (top) to the output (bottom). Where a position's top R-lens read turns to a token and holds, that read is traced back like the answer is (RelP; where a head reads takes its share through its queries and keys, as query neurons in DeltaNet and as looks in softmax attention): a <b>zooid</b>, its <b>float</b> the read on the line at its layer. The stem is the answer's own circuit, <b>T</b> (the answer's logit minus the distractor's): the line is as thick as the part of T it carries.</p>
     <p class="small">Click a float to light its zooid: its most relevant units, their flows into the read, and the line redrawn as the part of that read it carries, which shows where it comes from. A read can arrive long before the units whose labels name it fire; its zooid finds what carried it there.</p>
     <div class="legend">
       <svg width="22" height="14"><circle cx="11" cy="7" r="5" fill="${C.ramp[8]}"/></svg><span>MLP neuron, coloured by depth: violet at L0, cyan at L31</span>
       <svg width="22" height="14"><rect x="6.5" y="2.5" width="9" height="9" rx="2.3" fill="${C.ramp[16]}"/></svg><span>attention neuron (softmax or DeltaNet)</span>
       <svg width="22" height="14"><rect x="7.5" y="3.5" width="7" height="7" rx="1.5" fill="${C.ramp[4]}" transform="rotate(45 11 7)"/></svg><span>query neuron: a slot of a DeltaNet head's memory</span>
+      <svg width="22" height="14"><rect x="7.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="${C.ramp[24]}" stroke-width="1.8" transform="rotate(45 11 7)"/></svg><span>look: where a softmax head reads from a position, and what made it look there (its query and keys)</span>
       <svg width="22" height="14"><path d="M7 3l8 8M7 11l8-8" stroke="${C.tint}" stroke-width="2.2" stroke-linecap="round"/></svg><span>token: its embedding</span>
       <svg width="22" height="14"><rect x="2" y="2" width="18" height="10" rx="5" fill="${C.ink}"/></svg><span>a read (a float), T's at the output</span>
     </div>
     <p class="small">Point at anything: a mark for its labels and what it wrote, a float for its read, the line itself for what that cell says through the R-lens (what it would make the model say) and the S-lens (which input token it looks as if were there). Find a read, a unit or a label from the bar.</p>
     <div class="line"><em>keys</em> <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>0</kbd> fits · <kbd>/</kbd> finds · <kbd>Esc</kbd> lets go</div>
-    ${ck ? `<div class="meta">${sc.zooids.length - 1} zooids and T. The trace conserves: residual ${f1(ck.res)}, flows ${f1(ck.flows)}, slot rule ${f1(ck.slots)}, query sides ${f1(ck.sides)} (worst gaps, as shares of each read). Qwen3.5-9B, traced and labelled with neuron-lens; findings §26.</div>` : ""}`;
+    ${ck ? `<div class="meta">${sc.zooids.length - 1} zooids and T. The trace conserves: residual ${f1(ck.res)}, flows ${f1(ck.flows)}, slot rule ${f1(ck.slots)}, look rule ${f1(ck.looks ?? 0)}, query and look sides ${f1(ck.sides)} (worst gaps, as shares of each read). Qwen3.5-9B, traced and labelled with neuron-lens; findings §26.</div>` : ""}`;
 }
 $("#detail").addEventListener("click", e => {
   const id = e.target.closest("[data-id]"), z = e.target.closest("[data-z]"), fr = e.target.closest("[data-frame]"), cl = e.target.closest("[data-close]");

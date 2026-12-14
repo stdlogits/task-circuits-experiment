@@ -34,7 +34,9 @@ neurons and attention neurons, without a replacement model.
 - **The siphonophore.** Each change in what a position says is traced back as a circuit of its own, strung along the
   residual beside the answer's. A read's last writers aren't its origin: tallest shows at " the" at L17, carried there
   from the comparison's own " taller" by L3 and named by a mid-layer superlative neuron, before any unit for tallest
-  fires.
+  fires. With where a softmax head looks given its share (looks), the order prompt's choice shows as a contest of
+  heads at the last position, their keys built at the names and their queries by earlier heads, one chain of them
+  (L15, L19, L23, L27h1) following the question word.
 - **Candidates traced alone.** Tracing each candidate's own logit, not only the margin between two, shows the sector
   both share and the margin cancels: a category (a capital city, a first name, a sentiment label) with its own writers
   and suppressors, from which item-specific units set the answer apart.
@@ -62,12 +64,15 @@ Exploratory ([§26](docs/findings.md#26-circuits-by-task-ten-kinds-of-question-t
   neuron's also over the query neurons it reads through and the positions that wrote them; `think` adds thinking-on
   replies to spine.
 - `scripts/siphon.py` (§26): the siphonophore. Every change of a position's top R-lens read is traced back as a target
-  of its own (a *zooid*) under the trace's rules, a DeltaNet read split in thirds over its values and its query neurons'
-  queries and keys (`Tracer.run(..., slots=True)`), beside `T`'s trace, with every cell's R- and S-lens reads and each
+  of its own (a *zooid*) under the trace's rules, where a mixer reads given its share (`Tracer.run(..., slots=True)`): a
+  DeltaNet read split in thirds over its values and its query neurons' queries and keys, a softmax read's pattern
+  share passed through its query and keys (a head's *look*), beside `T`'s trace, with every cell's R- and S-lens reads and each
   input token's end-to-end read. Its viewer, `scripts/siphon_page.html`, copied beside the graphs' page by `page`, is a
   zoomable map of the residual as lines down the page with the zooids budding off them, drawn in neuron-lens's marks
-  (dots for neurons, tiles for attention neurons, diamonds for query neurons, crosses for tokens); hover anything for
-  its labels and reads, click a read to light its zooid.
+  (dots for neurons, tiles for attention neurons, diamonds for query neurons, hollow diamonds for looks, crosses for
+  tokens); hover anything for
+  its labels and reads, click a read to light its zooid. `margin` traces a softmax head's choice between the answer's
+  mention and the distractor's under the same rules.
 - `scripts/rep_graph.py` (§26): the graphs merged into representations (`build`), and representations matched across
   graphs (`recur`).
 - `scripts/blind_subspace.py` (§26): the readout's weakest directions, `N`:
@@ -107,7 +112,7 @@ python scripts/task_circuits.py lens           # then writers, ablate, order, fr
 python scripts/rep_graph.py build              # then recur
 python scripts/spine.py think recall_00 order_00  # thinking-on replies, keyed think_<key>
 python scripts/spine.py run recall_00 order_00 think_recall_00 think_order_00
-python scripts/siphon.py run recall_00 order_00  # then page
+python scripts/siphon.py run recall_00 order_00  # then margin, page
 python scripts/task_circuits.py page
 python scripts/blind_subspace.py reads         # then legibility, swap, identity
 ```

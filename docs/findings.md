@@ -225,6 +225,37 @@ over the writes that put it there.
   reading Tom mostly from the reasoning's own restatement ("Premise 1: Tom", position 54) rather than the question.
   Recall's reasoning does the same with Paris: it leads the L24-L28 read at the template's cells and at the indents and
   step headings of the request's analysis, before the line that names it ("The capital of France is Paris").
+- **A read's writers are not its origin.** In the order prompt the R-read at " the" (in "Who is the tallest?") turns to
+  tallest leaving L17 (p 0.04), but the units with "tallest" in their labels fire from L18 (n18.9983, a18.3152, n20.4728)
+  and the height neuron n23.6388 at L23 (+5.5, p 0.999). Before them the cell's events are superlatives as a class:
+  n14.6384 at L14, n16.7303 ("tallest, highest, greatest, least") and n17.9735 ("smallest, youngest, oldest, shortest,
+  tallest"). The top-token read names the class's likeliest member, so tallest shows before any unit for it; and the
+  spine's backbone ranks a cell's units by their largest single write, so the many small early writes that build the
+  class fall below it.
+- **The siphonophore** (`siphon.py`; the same two prompts, thinking off). Each change of a position's top R-lens read to a
+  token that then holds for two cuts, at every position outside the template's first tokens, is traced back as a
+  target of its own: a *zooid*, the read's centred logit under the lens at that cut and position (135 in order, 92 in
+  recall), beside `T`'s trace, the stem. The rule is the trace's, with one addition: held, a DeltaNet read is trilinear
+  in its queries, keys and pseudo-values (the values with what the memory already predicts taken out), and each passes
+  a third of the relevance (as neuron-lens's graphs split it); a query neuron's relevance at a read is its query's third
+  plus its keys' (equal). Every zooid conserves (the residual's relevances sum to the read at every cut below it within
+  3.2·10⁻⁶, each kept node's inflows to its relevance within 2.1·10⁻⁶, the slot rule against the kernel within
+  3.1·10⁻⁷). Each keeps its 14 most relevant units and tokens (28 for `T`), the flows among them, and the residual's
+  relevance at every cut and position.
+- **The zooids find the origin.** Tallest at " the" leaving L17 comes 18% from " the"'s own embedding and 8% from the
+  first " taller" (position 5). Leaving L3, 40% of it sits at " the" while the two " taller"s and " than" still hold 9%,
+  6% and 5% at their own positions; by L7 69% sits at " the", 85% by L11: the mixers of L4-L11 move the comparison's
+  words to the position that will ask for its extreme. Its top unit is n9.7317 at " the" (6%, "superlatives and comparison of extremes", which writes
+  tallest, highest, 最高), with n17.9735 below it (4%). Tallest at " is" leaving L20 is n20.4728 (height) and n20.6277
+  (superlatives), and n5.4872 at the first " taller" ("height expressions"). So the read is assembled from the
+  comparison's own words and named by a mid-layer superlative neuron, eight layers before the units that write tallest
+  itself. In recall, Paris at the template's
+  newlines (L22-L23) comes from " France" (9-18%) and " capital" (10-12%) through the same units each time: n22.2364
+  ("capital city names") and n21.11088 ("city in lists of cities and capitals") at the newline, and n20.287 at
+  " France" ("France, French, Paris"). Across both colonies the kept tokens carry a median 55-57% of a read and the read's own token 28%; of
+  the embedding's part outside the template's first tokens, 57-61% is at other positions; the kept units sit a median 6-7 layers below the read's cut, and 40-45% of their
+  relevance more than four layers below. Query neurons are rarely among a zooid's top units (14 of 1,980): the slots'
+  third spreads over many channels.
 
 **What this means.** The labels, the catalog's reads and the lens reads name the content of each step, and the graphs
 recover circuits without a replacement model: in this hybrid model the eight softmax layers move the answer and choose
@@ -249,7 +280,9 @@ own likeliest tokens, so the shared sector is defined against the answer and dis
 and suppressors are read by the readout directly, without the final norm's position-specific scale. The spine covers
 two prompts; its events are chosen among each cut's top 30 tokens, so a direction no lens names stays out of them, and
 a unit's read is split to first order in its inputs, with what decides where a mixer reads held. Query neurons
-aren't catalogued for this model yet, so a slot is known by where it was written and what its two sides read. The
+are named by neuron-lens's catalog where the colony is drawn; the spine knows a slot by where it was written and what
+its two sides read. A zooid is a read's trace with the same held patterns, so it finds what carries the read, not what
+decided where heads look; its readout changes are top tokens only, and its kept units are the top 14 by relevance. The
 thinking-on spine is one reply to one prompt, and its look-ahead count matches lens reads to the coming text by
 string, so a read that paraphrases a line rather than naming its words goes uncounted. `N` is one fixed subspace of the final readout; the swap and the patch use the 64 order prompts and 44 pairs of
 names.

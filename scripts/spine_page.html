@@ -11,6 +11,7 @@
 <style>
 /* Ledger: paper, two washes, three inks, one accent (depth: violet at layer 0, cyan at the last layer). Flat, borderless. */
 :root {
+  --tint: color-mix(in oklch, var(--deep) 70%, var(--late));
   --paper: #FFFFFF; --wash: #F4F5F7; --wash2: #EBEDF1;
   --ink: #0E1117; --ink2: #464F61; --ink3: #636B7D;
   --deep: #6A4FE0; --late: #0B87AD; --neg: #B4405A;
@@ -59,9 +60,9 @@ table.grid td.c.miss { opacity: .25; }
 table.grid th { font: var(--type-meta); color: var(--ink3); font-weight: 500; padding: 0 6px; text-align: right; position: sticky; left: 0;
   background: var(--wash); }
 table.grid th.soft { color: var(--deep); }
-table.grid tfoot td { color: var(--ink2); text-align: left; padding: 4px 4px 0; writing-mode: vertical-rl; transform: rotate(180deg);
+table.grid thead td { color: var(--ink2); text-align: left; padding: 4px 4px 0; writing-mode: vertical-rl; transform: rotate(180deg);
   max-height: 110px; height: 110px; white-space: nowrap; overflow: hidden; }
-table.grid tfoot td.q { color: var(--ink); }
+table.grid thead td.q { color: var(--ink); }
 .side { position: sticky; top: 16px; max-height: 92vh; overflow: auto; display: grid; gap: 18px; background: var(--wash);
   border-radius: var(--r-box); padding: 16px; }
 .toks { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -104,17 +105,55 @@ svg.bb .nd { cursor: pointer; stroke: var(--paper); stroke-width: 1; }
 svg.bb .nd:hover, svg.bb .nd.on { stroke: var(--ink); stroke-width: 1.5; }
 svg.bb .nd.miss { opacity: .2; }
 svg.bb .rd { fill: none; stroke: var(--deep); stroke-opacity: .4; }
-svg.bb .wr { fill: none; stroke-opacity: .75; }
+svg.bb .wr { fill: none; }
+/* Unit marks as neuron-lens.com draws them (UnitMark.svelte): a neuron a dot, an attention neuron a tile of the dot's
+   area (softmax or DeltaNet alike), a query neuron that tile turned a quarter, a head a slab, a token a cross; each in its
+   layer's depth colour, violet at L0 to cyan at the last. */
+i.um { flex: none; display: inline-block; width: 8px; height: 8px; margin: 0 5px 0 1px; border-radius: 50%; background: var(--mark);
+  vertical-align: 0; }
+i.um.attn { width: 7.3px; height: 7.3px; border-radius: 25%; }
+i.um.query { width: 6.72px; height: 6.72px; border-radius: 20%; rotate: 45deg; margin: 0 6px 0 2px; }
+i.um.head { width: 12px; height: 6px; border-radius: 1.5px; }
+i.um.token { position: relative; background: none; border-radius: 0; }
+i.um.token::before, i.um.token::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 2px;
+  border-radius: 1px; background: var(--mark); translate: -50% -50%; rotate: 45deg; }
+i.um.token::after { rotate: -45deg; }
+svg.sf { display: block; font: 500 10.5px/1 var(--text); }
+svg.sf .ly { fill: var(--ink3); }
+svg.sf .ly.soft { fill: var(--deep); }
+svg.sf .tk { fill: var(--ink2); }
+svg.sf .tk.q { fill: var(--ink); }
+svg.sf .fl { cursor: pointer; }
+svg.sf .fl rect { fill: var(--paper); }
+svg.sf .fl text { fill: var(--ink); font: 600 10px/1 var(--text); }
+svg.sf .fl.t rect { fill: var(--ink); } svg.sf .fl.t text { fill: var(--paper); }
+svg.sf .fl.on rect { fill: var(--ink); } svg.sf .fl.on text { fill: var(--paper); }
+svg.sf .fl.hit rect { fill: color-mix(in oklch, var(--tint) 30%, var(--paper)); }
+svg.sf .fl.dim { opacity: .3; }
+svg.sf .nd { cursor: pointer; }
+svg.sf .nd.on { stroke: var(--ink); stroke-width: 1.5; }
+svg.sf .lk { fill: none; stroke-linecap: round; pointer-events: none; }
+.zl { display: grid; gap: 6px; }
+.zl .zp { display: grid; grid-template-columns: 120px 1fr; gap: 6px; align-items: baseline; }
+.zl .zp > span:first-child { font: var(--type-meta); color: var(--ink2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.zl .z { font: var(--type-meta); background: var(--paper); border-radius: var(--r-chip); padding: 2px 6px; cursor: pointer; white-space: pre;
+  display: inline-block; margin: 0 3px 3px 0; }
+.zl .z:hover { background: var(--wash2); }
+.zl .z small { color: var(--ink3); }
+.zl .z.on { background: var(--ink); color: var(--paper); }
+.res { display: grid; gap: 2px; font: var(--type-meta); }
+.res div { display: grid; grid-template-columns: 52px 1fr; gap: 6px; }
+.res span:first-child { color: var(--ink3); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header style="display:grid;gap:12px">
-    <h1>The residual as spine</h1>
+    <h1>The residual as spine, and its colonies</h1>
     <p class="lead">What Qwen3.5-9B's residual stream says at every layer and position, and which units make it say that.
       Nothing here is traced from the answer: each cell is what the model holds there, whether or not the answer uses it.</p>
     <p class="small">Each column is a token of the prompt, each row the residual leaving a layer (the embedding at the
-      bottom). A cell shows the read's top token: through the <b>R-lens</b>, what the residual would make the model say;
+      top, depth down the page as on neuron-lens.com). A cell shows the read's top token: through the <b>R-lens</b>, what the residual would make the model say;
       through the <b>S-lens</b>, which input token it looks as if were there. A cell's shade is how much the layer below
       changed the read. Click a cell for its reads, what the layer's mixer and MLP wrote there, and the tokens that rose
       or fell most, each split exactly into drift (what was already there, read again by the next lens and norm), the
@@ -131,6 +170,7 @@ svg.bb .wr { fill: none; stroke-opacity: .75; }
   <div class="row">
     <button class="pill" id="vStrip" aria-pressed="true">Strip</button>
     <button class="pill" id="vGraph" aria-pressed="false">Backbone graph</button>
+    <button class="pill" id="vSiph" aria-pressed="false">Siphonophore</button>
     <span class="graphctl" hidden>
       <span class="meta">units</span>
       <button class="pill" data-n="60">60</button><button class="pill" data-n="120" aria-pressed="true">120</button><button class="pill" data-n="250">250</button><button class="pill" data-n="500">500</button>
@@ -142,16 +182,33 @@ svg.bb .wr { fill: none; stroke-opacity: .75; }
   </div>
   <p class="small graphctl" hidden>Each vertical line is one position's residual, the backbone every unit reads from and
     writes into, labelled at each layer with what it reads (the lens above). A unit sits beside the position it writes
-    to, between the layer it reads and the one it writes. Its write (solid, up into the backbone) raises the tokens near
-    the top of the read (cyan) or lowers them (red), sized by how much; its read (thin, from the backbone below) comes
+    to, between the layer it reads and the one it writes. Its write (down into the backbone) raises the tokens near the
+    top of the read (solid) or lowers them (grey, dashed), sized by how much; its read (from the backbone above) comes
     from its own position for an MLP neuron, and for an attention neuron from each position it reads, sized by that
-    position's share of its activation (dashed where the share is negative). Circles are MLP neurons, squares DeltaNet
-    attention neurons, diamonds softmax attention neurons; the colour is depth, the size its largest part of one change.
+    position's share of its activation (grey and dashed where the share is negative). Marks as on neuron-lens.com: dots
+    are MLP neurons, tiles attention neurons (softmax and DeltaNet alike), diamonds query neurons, crosses tokens; the
+    colour is depth, violet at L0 to cyan at L31, a link's the colour of its upstream end, and the size the unit's largest
+    part of one change.
     Shown: the units that wrote most of the cells' largest changes, with their reads split. Click a unit or a label.
     <b>DeltaNet reads by slot</b> draws a DeltaNet attention neuron's reads through its memory instead (dotted): from
     each position that wrote one of the slots it reads most, a slot being one channel of its key head, a <i>query
     neuron</i>, written where its key fires and read where its query fires; sized by the writer's share of the
     activation.</p>
+  <div class="row siphctl" hidden>
+    <button class="pill" id="sAll" aria-pressed="true">every zooid</button>
+    <button class="pill" id="sStem" aria-pressed="false">on T's stem</button>
+    <button class="pill" id="sPre" aria-pressed="false">with the template's first tokens</button>
+    <span class="status" id="sInfo"></span>
+  </div>
+  <p class="small siphctl" hidden>A circuit for each change in what a position says. Where a position's top R-lens read
+    changes to a token that then holds, that read is traced back like the answer (RelP, the same rules; a DeltaNet read
+    passes a third of its relevance to its values and a third each to its query neurons' queries and keys, as the site's
+    graph splits it): a <i>zooid</i>, its float the read's token on the position's residual. The stem is the circuit as
+    traced before, from <b>T</b> (the answer's logit minus the distractor's): the residual's thickness is how much of T it
+    carries. Click a float to light its zooid: its most relevant units, the flows between them and into the read, and
+    the residual's relevance at every layer and position, which is where the read comes from; the colony's other zooids
+    fade. A read can arrive long before the units whose labels name it fire, and its zooid finds what carried it there.
+    Click a unit for its labels, what it wrote, and the zooids it is in.</p>
   <div class="main">
     <div class="strip" id="strip"><span class="status">Loading…</span></div>
     <aside class="side" id="side"><p class="meta">Click a cell.</p></aside>
@@ -162,6 +219,24 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const vis = s => esc(s).replace(/\n/g, "↵").replace(/^ /, "·").replace(/ $/, "·");
 let DATA = [], cur = null, lens = "R", sel = null, follow = null, view = "strip", nShow = 120, fromL = 4, selNode = null, withPre = false, bySlot = false;
+let SIPH = {}, SIPHIDX = null, lit = null, sMode = "all", sPre = false, selSU = null;  // the colonies, loaded when shown
+const depthOf = l => `color-mix(in oklch, var(--deep) ${Math.round(100 - 100 * Math.min(1, Math.max(0, l) / ((cur ? cur.L : 32) - 1)))}%, var(--late))`;
+const KIND = {n: "neuron", a: "attn", q: "query", h: "head", e: "token"};
+const um = (kind, l) => `<i class="um ${kind}" style="--mark:${kind === "token" ? "var(--tint)" : depthOf(l)}"></i>`;
+const DIAMOND = 0.84;
+function markSvg(kind, x, y, dot, color, attrs = "") {  // a unit's mark in the graph, as layout.ts and UnitMark.svelte draw it
+  const f = v => v.toFixed(1);
+  if (kind === "neuron") return `<circle ${attrs} cx="${f(x)}" cy="${f(y)}" r="${f(dot / 2)}" fill="${color}">`;
+  if (kind === "attn") { const a = 0.91 * dot; return `<rect ${attrs} x="${f(x - a / 2)}" y="${f(y - a / 2)}" width="${f(a)}" height="${f(a)}" rx="${f(a / 4)}" fill="${color}">`; }
+  if (kind === "query") {
+    const a = DIAMOND * dot, r = a * (0.12 + 0.13 * Math.min(1, Math.max(0, (dot - 5) / 5)));
+    return `<rect ${attrs} x="${f(x - a / 2)}" y="${f(y - a / 2)}" width="${f(a)}" height="${f(a)}" rx="${f(r)}" fill="${color}" transform="rotate(45 ${f(x)} ${f(y)})">`;
+  }
+  if (kind === "head") return `<rect ${attrs} x="${f(x - 0.75 * dot)}" y="${f(y - dot / 4)}" width="${f(1.5 * dot)}" height="${f(dot / 2)}" rx="${f(dot / 8)}" fill="${color}">`;
+  const h = 0.62 * dot, w = Math.max(1.6, dot / 4);  // a token: a cross, with a round target under it
+  return `<g ${attrs}><circle cx="${f(x)}" cy="${f(y)}" r="${f(h)}" fill="transparent"/><path d="M${f(x - h)},${f(y - h)}L${f(x + h)},${f(y + h)}M${f(x - h)},${f(y + h)}L${f(x + h)},${f(y - h)}" stroke="${color}" stroke-width="${f(w)}" stroke-linecap="round"/>`;
+}
+const markEnd = kind => kind === "token" ? "</g>" : kind === "neuron" ? "</circle>" : "</rect>";
 
 async function load(file) {  // the data is large: show the bytes as they arrive
   const r = await fetch(file);
@@ -199,7 +274,9 @@ async function pick(i) {
   $("#prompt").innerHTML = `<b>${esc(cur.q)}</b><span class="meta">answer ${esc(cur.answer)} · ${cur.toks.length} tokens · ${cur.L} layers ·
     checks: residual = sum of writes within ${f(ck.writes)}, R events ${f(ck.R)}, S events ${f(ck.S)}, unit reads ${f(ck.reads)},
     slots ${f(ck.slots)}, slot sides ${f(ck.qk)}${cur.trim ? ` · events trimmed to fit: ${cur.trim.rises} rises, ${cur.trim.falls} falls, ${cur.trim.units} units each` : ""}</span>`;
-  draw(); $("#side").innerHTML = `<p class="meta">Click a cell.</p>`;
+  lit = null; selSU = null;
+  draw();
+  if (view === "siph") siphSide(); else $("#side").innerHTML = `<p class="meta">Click a cell.</p>`;
 }
 $("#lensR").onclick = () => setLens("R");
 $("#lensS").onclick = () => setLens("S");
@@ -215,9 +292,15 @@ function hasTok(i, p, t) { const r = cur.cuts[i][lens]; return r && r[p].some(x 
 
 $("#vStrip").onclick = () => setView("strip");
 $("#vGraph").onclick = () => setView("graph");
+$("#vSiph").onclick = () => setView("siph");
 function setView(v) {
   view = v; $("#vStrip").setAttribute("aria-pressed", v === "strip"); $("#vGraph").setAttribute("aria-pressed", v === "graph");
-  document.querySelectorAll(".graphctl").forEach(e => e.hidden = v !== "graph"); draw();
+  $("#vSiph").setAttribute("aria-pressed", v === "siph");
+  document.querySelectorAll(".graphctl").forEach(e => e.hidden = v !== "graph");
+  document.querySelectorAll(".siphctl").forEach(e => e.hidden = v !== "siph");
+  if (v === "siph") { lit = null; selSU = null; }
+  draw();
+  if (v === "siph") siphSide(); else if (sel) side(...sel); else $("#side").innerHTML = `<p class="meta">Click a cell.</p>`;
 }
 document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { nShow = +b.dataset.n;
   document.querySelectorAll("[data-n]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
@@ -231,9 +314,10 @@ function draw() {
   $("#follow").innerHTML = follow ? `following ${vis(follow)} · <a href="#" id="unfollow">clear</a>` : "";
   if (follow) $("#unfollow").onclick = e => { e.preventDefault(); follow = null; draw(); if (sel) side(...sel); };
   if (view === "graph") return drawGraph();
+  if (view === "siph") return drawSiphon();
   const P = cur.toks.length, L = cur.L;
-  let h = `<table class="grid"><tbody>`;
-  for (let i = L; i >= 0; i--) {
+  let h = `<table class="grid"><thead><tr><th></th>${cur.toks.map((t, p) => `<td class="${cur.roles[p] === "q" || cur.roles[p] === "last" ? "q" : ""}">${p} ${vis(t)}</td>`).join("")}</tr></thead><tbody>`;
+  for (let i = 0; i <= L; i++) {
     const soft = i > 0 && (i % 4 === 0);  // the cut leaving a softmax layer (L3, L7, …) is cut 4, 8, …
     h += `<tr><th class="${soft ? "soft" : ""}">${i === 0 ? "emb" : "L" + (i - 1)}</th>`;
     for (let p = 0; p < P; p++) {
@@ -248,7 +332,7 @@ function draw() {
     }
     h += `</tr>`;
   }
-  h += `</tbody><tfoot><tr><th></th>${cur.toks.map((t, p) => `<td class="${cur.roles[p] === "q" || cur.roles[p] === "last" ? "q" : ""}">${p} ${vis(t)}</td>`).join("")}</tr></tfoot></table>`;
+  h += `</tbody></table>`;
   $("#strip").innerHTML = h;
   $("#strip").onclick = e => { const td = e.target.closest("td.c[data-i]"); if (td) { sel = [+td.dataset.i, +td.dataset.p]; draw(); side(...sel); } };
 }
@@ -285,9 +369,9 @@ function drawGraph() {
     for (const [q, v] of reads(n)) if (Math.abs(v) >= 0.1 && (withPre || cur.roles[q] !== "pre")) keep.add(q);
   }
   const ps = [...keep].sort((a, b) => a - b), col = new Map(ps.map((p, i) => [p, i]));
-  const colW = 112, rowH = 26, left = 40, top = 14, labW = 62;
-  const W = left + ps.length * colW + 10, H = top + (L + 1) * rowH + 70;
-  const X = p => left + col.get(p) * colW + labW, Y = i => top + (L - i) * rowH + rowH / 2;
+  const colW = 112, rowH = 26, left = 40, top = 50, labW = 62;
+  const W = left + ps.length * colW + 10, H = top + (L + 1) * rowH + 12;
+  const X = p => left + col.get(p) * colW + labW, Y = i => top + i * rowH + rowH / 2;  // depth down the page
   const maxW = Math.max(...shown.map(n => n.w), 1e-6);
   const slot = new Map();
   for (const n of shown) {  // units of one cell side by side
@@ -303,31 +387,27 @@ function drawGraph() {
       const cls = follow ? (hasTok(i, p, follow) ? "hit" : "miss") : "";
       g += `<text class="lab ${cls}" data-i="${i}" data-p="${p}" x="${X(p) - 4}" y="${Y(i) + 3.5}" text-anchor="end">${vis(t[0].slice(0, 10))}<title>${esc(t[0])} ${t[1]}</title></text>`;
     }
-    g += `<text class="pos" x="${X(p)}" y="${Y(0) + 18}" text-anchor="middle">${p}</text><text class="pos" x="${X(p)}" y="${Y(0) + 32}" text-anchor="middle">${vis(cur.toks[p].slice(0, 12))}</text>`;
+    g += `<text class="pos" x="${X(p)}" y="${Y(0) - 30}" text-anchor="middle">${p}</text><text class="pos" x="${X(p)}" y="${Y(0) - 17}" text-anchor="middle">${vis(cur.toks[p].slice(0, 12))}</text>`;
   }
-  for (const n of shown) {  // reads, from the backbone below the unit's layer
+  for (const n of shown) {  // reads, from the backbone above the unit's layer, in the colour of what it reads (L − 1)
     const dot = bySlot && n.slots ? ' stroke-dasharray="1.5 2"' : "";
     for (const [q, v] of reads(n)) {
       if (!col.has(q) || Math.abs(v) < 0.05) continue;
       const x0 = X(q), y0 = Y(n.l), sw = (0.4 + 2.6 * Math.min(1, Math.abs(v))).toFixed(2);
-      const d = q === n.p ? `M${x0},${y0} L${n.x},${n.y}` : `M${x0},${y0} C${x0},${y0 - 18} ${n.x - 30},${n.y + 10} ${n.x},${n.y}`;
-      g += `<path class="rd" d="${d}" stroke-width="${sw}" ${v < 0 ? 'stroke-dasharray="3 2"' : dot}/>`;
+      const d = q === n.p ? `M${x0},${y0} L${n.x},${n.y}` : `M${x0},${y0} C${x0},${y0 + 18} ${n.x - 30},${n.y - 10} ${n.x},${n.y}`;
+      g += `<path class="rd" d="${d}" stroke-width="${sw}" stroke="${v < 0 ? "var(--ink3)" : depthOf(n.l - 1)}" stroke-opacity=".45" ${v < 0 ? 'stroke-dasharray="3 3"' : dot}/>`;
     }
   }
-  for (const n of shown) {  // writes, into the backbone above
-    const sw = (0.6 + 3.4 * n.w / maxW).toFixed(2);
-    g += `<path class="wr" d="M${n.x},${n.y} L${X(n.p)},${Y(n.l + 1)}" stroke="${n.net >= 0 ? "var(--late)" : "var(--neg)"}" stroke-width="${sw}"/>`;
+  for (const n of shown) {  // writes, into the backbone below, in the unit's colour (grey and dashed where they lower)
+    const sw = (0.7 + 3.3 * Math.sqrt(n.w / maxW)).toFixed(2);
+    g += `<path class="wr" d="M${n.x},${n.y} L${X(n.p)},${Y(n.l + 1)}" stroke="${n.net >= 0 ? depthOf(n.l) : "var(--ink3)"}" stroke-opacity=".8" stroke-width="${sw}" ${n.net < 0 ? 'stroke-dasharray="3 3"' : ""}/>`;
   }
   for (const n of shown) {
-    const r = 3.5 + 4.5 * Math.sqrt(n.w / maxW), soft = n.l % 4 === 3, fill = `color-mix(in oklch, var(--deep), var(--late) ${Math.round(100 * n.l / (L - 1))}%)`;
+    const dot = 5 + 8 * Math.sqrt(n.w / maxW), kind = KIND[n.u[0]];
     const on = selNode === n.key ? " on" : "", miss = follow && !n.writes.some(([t]) => t === follow) ? " miss" : "";
     const info = cur.units[n.u] || {};
     const tip = `${unitName(n.u)} at ${n.p} ${cur.toks[n.p]} · ${info.fires || ""} · wrote ${n.writes.slice(0, 4).map(([t, v]) => `${t} ${v > 0 ? "+" : ""}${v.toFixed(2)}`).join(", ")}`;
-    const attrs = `class="nd${on}${miss}" data-k="${n.key}" fill="${fill}"`;
-    const shape = n.u[0] === "n" ? `<circle ${attrs} cx="${n.x}" cy="${n.y}" r="${r.toFixed(1)}">`
-      : soft ? `<rect ${attrs} x="${n.x - r}" y="${n.y - r}" width="${2 * r}" height="${2 * r}" transform="rotate(45 ${n.x} ${n.y})">`
-      : `<rect ${attrs} x="${n.x - r * .85}" y="${n.y - r * .85}" width="${1.7 * r}" height="${1.7 * r}" rx="1.5">`;
-    g += shape + `<title>${esc(tip)}</title></${n.u[0] === "n" ? "circle" : "rect"}>`;
+    g += markSvg(kind, n.x, n.y, dot, depthOf(n.l), `class="nd${on}${miss}" data-k="${n.key}"`) + `<title>${esc(tip)}</title>${markEnd(kind)}`;
   }
   $("#strip").innerHTML = shown.length ? `<svg class="bb" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`
     : `<p class="meta">No units with split reads from L${fromL} up${follow ? " writing " + vis(follow) : ""}.</p>`;
@@ -340,6 +420,180 @@ function drawGraph() {
     const lab = e.target.closest(".lab");
     if (lab) { selNode = null; sel = [+lab.dataset.i, +lab.dataset.p]; side(...sel); draw(); }
   };
+}
+
+// ------------------------------------------------------------------------------------------- the siphonophore
+async function colonyOf(key) {  // a prompt's colony (siphon.py), or null where none was traced
+  if (SIPHIDX === null) SIPHIDX = await fetch("siphons.json").then(r => r.ok ? r.json() : []).catch(() => []);
+  const e = SIPHIDX.find(x => x.key === key);
+  return e ? load(e.file) : null;
+}
+const zName = (sc, z) => z.id === "T" ? `T: ${z.tok}` : vis(z.tok);
+const cutName = i => i === 0 ? "the embedding" : i === cur.L ? "the output" : `leaving L${i - 1}`;
+function sNode(sc, id) {  // a node of the colony: its kind, layer and position
+  if (id[0] === "e") return {kind: "token", l: -1, p: +id.slice(2)};
+  const u = sc.units[id];
+  return {kind: u.kind, l: u.layer, p: u.pos};
+}
+function drawSiphon() {
+  if (!(cur.key in SIPH)) {
+    $("#strip").innerHTML = `<span class="status">Loading the colony…</span>`;
+    const key = cur.key;
+    colonyOf(key).then(c => { SIPH[key] = c; if (view === "siph" && cur.key === key) { draw(); siphSide(); } }).catch(fail);
+    return;
+  }
+  const sc = SIPH[cur.key];
+  if (!sc) { $("#strip").innerHTML = `<p class="meta">No colony traced for this prompt (siphon.py run ${esc(cur.key)}).</p>`; $("#sInfo").textContent = ""; return; }
+  const L = sc.L, P = sc.toks.length, T = sc.zooids[0], stem = new Set(sc.stem);
+  const ck = sc.check, f1 = v => v.toExponential(1);
+  $("#sInfo").textContent = `${sc.zooids.length} zooids · checks: flows ${f1(ck.flows)}, residual ${f1(ck.res)}, slot rule ${f1(ck.slots)}, query sides ${f1(ck.sides)}`;
+  const zs = sc.zooids.map((z, k) => ({...z, k})).filter(z => z.k === 0 || sMode === "all" || stem.has(z.p));
+  const Z = lit !== null ? sc.zooids[lit] : null;
+  const ps = [...Array(P).keys()].filter(p => sPre || sc.roles[p] !== "pre");
+  const col = new Map(ps.map((p, i) => [p, i]));
+  const colW = 112, band = 42, left = 44, top = 62, sx = 62;
+  const X = p => left + col.get(p) * colW + sx, Y = i => top + i * band;
+  const rowY = (l, kind) => Y(l) + (kind === "query" ? 10 : kind === "attn" ? 21 : 32);  // a layer's query neurons, attention, MLP
+  const W = left + ps.length * colW + 12, H = Y(L) + 20;
+  const nodes = new Map();
+  for (const z of zs) for (const [id, v] of z.nodes) {
+    let n = nodes.get(id);
+    if (!n) { n = {id, ...sNode(sc, id), best: 0}; if (!col.has(n.p)) continue; nodes.set(id, n); }
+    n.best = Math.max(n.best, Math.abs(v));
+  }
+  const share = new Map(Z ? Z.nodes : []);
+  const slots = new Map();  // marks of one layer's row at one position side by side, strongest nearest the residual
+  for (const n of [...nodes.values()].sort((a, b) => b.best - a.best)) {
+    if (n.kind === "token") { n.x = X(n.p); n.y = Y(0); continue; }
+    const k = `${n.l}:${n.kind}:${n.p}`, j = slots.get(k) || 0; slots.set(k, j + 1);
+    n.x = X(n.p) + 10 + (j % 5) * 10; n.y = rowY(n.l, n.kind) + (j >= 5 ? 4 : 0);
+  }
+  const at = id => {
+    if (id === "T") return [X(P - 1), Y(L)];
+    if (id[0] === "r") { const m = id.match(/^r(\d+)\.\d+@(\d+)$/); return [X(+m[2]), Y(+m[1])]; }
+    const n = nodes.get(id); return n ? [n.x, n.y] : null;
+  };
+  let g = "";
+  for (let i = 0; i <= L; i++) g += `<text class="ly ${i > 0 && i % 4 === 0 ? "soft" : ""}" x="4" y="${Y(i) + 3}">${i === 0 ? "emb" : "L" + (i - 1)}</text>`;
+  const R = Z || T;  // the residual's relevance drawn: the lit zooid's, else T's (the stem)
+  for (const p of ps) {
+    g += `<text class="tk" x="${X(p)}" y="${top - 34}" text-anchor="middle">${p}</text><text class="tk ${sc.roles[p] === "q" || sc.roles[p] === "last" ? "q" : ""}" x="${X(p)}" y="${top - 21}" text-anchor="middle">${vis(sc.toks[p].slice(0, 11))}</text>`;
+    g += `<line x1="${X(p)}" x2="${X(p)}" y1="${Y(0)}" y2="${Y(L)}" stroke="var(--ink3)" stroke-opacity=".22" stroke-width="1"/>`;
+    for (let c = 0; c < L; c++) {
+      const r = (R.res[c][p] + R.res[c + 1][p]) / 2, a = Math.min(1, Math.abs(r));
+      if (a < 0.01) continue;
+      g += `<line x1="${X(p)}" x2="${X(p)}" y1="${Y(c)}" y2="${Y(c + 1)}" stroke="${r >= 0 ? depthOf(c) : "var(--ink3)"}" stroke-opacity="${((Z ? 0.2 : 0.12) + 0.7 * Math.sqrt(a)).toFixed(2)}" stroke-width="${(1 + 8 * Math.sqrt(a)).toFixed(1)}" ${r < 0 ? 'stroke-dasharray="3 3"' : ""}><title>${esc(sc.toks[p])} ${cutName(c)}: ${(100 * r).toFixed(1)}% of ${Z ? zName(sc, Z) : "T"}</title></line>`;
+    }
+  }
+  const edges = Z ? Z.edges : zs.flatMap(z => z.edges);
+  const topF = Math.max(1e-6, ...(Z ? Z.edges : edges).map(e => Math.abs(e[2])));
+  for (const [a, b, v] of edges) {
+    const p0 = at(a), p1 = at(b);
+    if (!p0 || !p1) continue;
+    const s = Math.sqrt(Math.min(1, Math.abs(v) / topF)), bend = Math.max(12, (p1[1] - p0[1]) / 2);
+    const src = nodes.get(a), colr = v < 0 ? "var(--ink3)" : depthOf(src ? src.l : 0);
+    g += `<path class="lk" d="M${p0[0]},${p0[1]} C${p0[0]},${p0[1] + bend} ${p1[0]},${p1[1] - bend} ${p1[0]},${p1[1]}" stroke="${colr}" stroke-width="${(Z ? 0.7 + 3.3 * s : 0.6 + 1.2 * s).toFixed(2)}" stroke-opacity="${(Z ? 0.3 + 0.6 * s : 0.08 + 0.12 * s).toFixed(2)}" ${v < 0 ? 'stroke-dasharray="3 3"' : ""}/>`;
+  }
+  const topN = Math.max(1e-6, ...(Z ? Z.nodes.map(([, v]) => Math.abs(v)) : [...nodes.values()].map(n => n.best)));
+  for (const n of nodes.values()) {
+    const v = Z ? share.get(n.id) : n.best, here = !Z || v !== undefined;
+    const dot = here ? 5 + 8 * Math.sqrt(Math.abs(v) / topN) : 5;
+    const u = sc.units[n.id] || {}, name = n.kind === "token" ? `${n.p} ${sc.toks[n.p]}` : unitName(n.id);
+    const lab = n.kind === "query" ? `key: ${u.key} · query: ${u.query}` : n.kind === "token" ? "" : (u.fires || "");
+    const tip = `${name}${here && Z ? ` · ${(100 * v).toFixed(1)}% of ${Z.id === "T" ? "T" : Z.tok}` : ""}${lab ? " · " + lab : ""}`;
+    const op = here ? (Z ? 1 : 0.8) : 0.1;
+    g += markSvg(n.kind, n.x, n.y, dot, n.kind === "token" ? "var(--tint)" : depthOf(n.l), `class="nd${selSU === n.id ? " on" : ""}" data-s="${n.id}" opacity="${op}"`) + `<title>${esc(tip)}</title>${markEnd(n.kind)}`;
+  }
+  for (const z of zs) {  // the floats: each zooid's read, on its position's residual at its cut
+    const x = X(z.p), y = Y(z.i), txt = z.id === "T" ? "T" : vis(z.tok.slice(0, 7)), w = 9 + 6.2 * [...txt].length;
+    const cls = `fl${z.id === "T" ? " t" : ""}${lit === z.k ? " on" : ""}${Z && lit !== z.k ? " dim" : ""}${follow && z.tok === follow ? " hit" : ""}`;
+    g += `<g class="${cls}" data-z="${z.k}"><rect x="${x - w - 3}" y="${y - 8}" width="${w}" height="16" rx="8"/><text x="${x - 3 - w / 2}" y="${y + 3.5}" text-anchor="middle">${txt}</text><title>${esc(z.id === "T" ? "T: " + z.tok : z.tok)} at ${z.p} ${esc(sc.toks[z.p])}, ${cutName(z.i)}: read ${z.val}${z.prob !== null ? ", p " + z.prob : ""}</title></g>`;
+  }
+  $("#strip").innerHTML = `<svg class="sf" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  $("#strip").onclick = e => {
+    const fl = e.target.closest(".fl");
+    if (fl) { const k = +fl.dataset.z; lit = lit === k ? null : k; selSU = null; draw(); siphSide(); return; }
+    const nd = e.target.closest(".nd[data-s]");
+    if (nd) { selSU = nd.dataset.s; draw(); siphSide(); }
+  };
+}
+$("#sAll").onclick = () => { sMode = "all"; $("#sAll").setAttribute("aria-pressed", true); $("#sStem").setAttribute("aria-pressed", false); draw(); siphSide(); };
+$("#sStem").onclick = () => { sMode = "stem"; $("#sAll").setAttribute("aria-pressed", false); $("#sStem").setAttribute("aria-pressed", true); draw(); siphSide(); };
+$("#sPre").onclick = () => { sPre = !sPre; $("#sPre").setAttribute("aria-pressed", sPre); draw(); };
+
+function sChip(sc, id, v) {  // a colony's node as a chip: its mark, name, share and label
+  const nd = sNode(sc, id), u = sc.units[id] || {};
+  const name = nd.kind === "token" ? `${nd.p} ${vis(sc.toks[nd.p])}` : `${unitName(id)} <small>at ${nd.p} ${vis(sc.toks[nd.p])}</small>`;
+  const lab = nd.kind === "query" ? `key: ${u.key}` : nd.kind === "token" ? "" : (u.fires || "");
+  return `<span class="unit" data-s="${id}" title="${esc(lab)}">${um(nd.kind, nd.l)}${name}${v !== undefined ? ` <small>${v > 0 ? "+" : ""}${(100 * v).toFixed(1)}%</small>` : ""}${lab ? ` <small>· ${esc(lab.slice(0, 44))}</small>` : ""}</span>`;
+}
+function siphSide() {
+  const sc = SIPH[cur.key];
+  if (!sc) { $("#side").innerHTML = `<p class="meta">${sc === null ? "No colony for this prompt." : "Loading…"}</p>`; return; }
+  let h;
+  if (selSU) h = sUnitCard(sc, selSU);
+  else if (lit !== null) h = zooidCard(sc, sc.zooids[lit]);
+  else {
+    const by = new Map();
+    sc.zooids.forEach((z, k) => { if (k && (sMode === "all" || sc.stem.includes(z.p))) { if (!by.has(z.p)) by.set(z.p, []); by.get(z.p).push([z, k]); } });
+    h = `<div><h2>The colony</h2><p class="meta">${sc.zooids.length - 1} readout changes traced, and T. Click a float, or a read here, to light its zooid.</p></div>
+      <div class="zl"><div class="zp"><span>output</span><span><span class="z" data-z="0">T: ${esc(sc.zooids[0].tok)}</span></span></div>
+      ${[...by.entries()].sort((a, b) => a[0] - b[0]).map(([p, list]) => `<div class="zp"><span>${p} ${vis(sc.toks[p])}${sc.stem.includes(p) ? " ·stem" : ""}</span><span>${
+        list.map(([z, k]) => `<span class="z ${follow === z.tok ? "on" : ""}" data-z="${k}">${vis(z.tok)} <small>L${z.i - 1}</small></span>`).join("")}</span></div>`).join("")}</div>`;
+  }
+  $("#side").innerHTML = h;
+  $("#side").onclick = e => {
+    const z = e.target.closest("[data-z]");
+    if (z) { const k = +z.dataset.z; lit = lit === k && !selSU ? null : k; selSU = null; draw(); siphSide(); return; }
+    const u = e.target.closest("[data-s]");
+    if (u) { selSU = u.dataset.s; draw(); siphSide(); return; }
+    if (e.target.closest("#back")) { e.preventDefault(); selSU = null; lit = null; draw(); siphSide(); }
+  };
+}
+function zooidCard(sc, z) {
+  const T = sc.zooids[0], P = sc.toks.length;
+  let h = `<div><p class="meta"><a href="#" id="back">← the colony</a></p><h2>${z.id === "T" ? `T: ${esc(z.tok)}` : `${vis(z.tok)} at ${z.p} ${vis(sc.toks[z.p])}`}</h2>
+    <p class="meta">${z.id === "T" ? "the answer's logit minus the distractor's, at the output" : `its top R-lens read ${cutName(z.i)}, where it arrives and holds`} ·
+    read ${z.val}${z.prob !== null ? ` (p ${z.prob})` : ""} · ${(100 * z.start).toFixed(0)}% from the template's first tokens${z.id === "T" ? "" : ` · this residual carries ${(100 * T.res[z.i][z.p]).toFixed(1)}% of T`}</p></div>`;
+  h += `<div><h3>Where it comes from: the residual's relevance by layer (top positions)</h3><div class="res">`;
+  const cuts = [...new Set([0, 2, 4, 8, 12, 16, 20, 24, 28, z.i].filter(c => c <= z.i))].sort((a, b) => a - b);
+  for (const c of cuts) {
+    const row = z.res[c], top = [...row.keys()].filter(p => Math.abs(row[p]) >= 0.02).sort((a, b) => Math.abs(row[b]) - Math.abs(row[a])).slice(0, 5);
+    h += `<div><span>${c === 0 ? "emb" : "L" + (c - 1)}</span><span>${top.map(p => `${p} ${vis(sc.toks[p])} <b>${(100 * row[p]).toFixed(0)}%</b>`).join(" · ")}</span></div>`;
+  }
+  h += `</div></div>`;
+  h += `<div><h3>Its most relevant units (share of the read)</h3><div class="units">${z.nodes.map(([id, v]) => sChip(sc, id, v)).join("")}</div></div>`;
+  const into = z.ins[z.id];
+  if (into) h += `<p class="meta">Straight into the read: ${(100 * into[0]).toFixed(0)}% from the units kept, ${(100 * into[1]).toFixed(0)}% from the first tokens, ${(100 * into[2]).toFixed(0)}% from the rest.</p>`;
+  return h;
+}
+function sUnitCard(sc, id) {
+  const nd = sNode(sc, id), u = sc.units[id] || {};
+  let h = `<div><p class="meta"><a href="#" id="back">← the colony</a>${lit !== null ? ` · <span class="z" data-z="${lit}" style="cursor:pointer;text-decoration:underline">back to ${zName(sc, sc.zooids[lit])}</span>` : ""}</p>`;
+  if (nd.kind === "token") h += `<h2>${um("token", 0)}${nd.p} ${vis(sc.toks[nd.p])}</h2><p class="meta">the embedding of the input token</p></div>`;
+  else {
+    h += `<h2>${um(nd.kind, nd.l)}${unitName(id)} at ${nd.p} ${vis(sc.toks[nd.p])}</h2><p class="meta">${{neuron: "an MLP neuron", attn: (u.delta ? "a DeltaNet" : "a softmax") + ` attention neuron, head ${u.head} channel ${u.channel}`, query: `a query neuron: channel ${u.channel} of key head ${u.head}, a slot of its memory written where its key fires and read where its query fires`}[nd.kind]} · activation ${u.act}</p></div>`;
+    if (nd.kind === "query") h += `<div class="card"><div class="lab"><span class="meta">key</span> ${esc(u.key)}</div><div class="lab"><span class="meta">query</span> ${esc(u.query)}</div><div class="lab"><span class="meta">writes</span> ${esc(u.writes)}</div>
+      <div class="kv"><span>key S</span><span>${(u.key_S || []).map(vis).join(", ")}</span><span>query S</span><span>${(u.query_S || []).map(vis).join(", ")}</span></div></div>`;
+    else {
+      h += `<div class="card">${u.fires ? `<div class="lab"><span class="meta">fires on</span> ${esc(u.fires)}</div>` : ""}${u.writes ? `<div class="lab"><span class="meta">writes</span> ${esc(u.writes)}</div>` : ""}${u.head_attends ? `<div class="lab"><span class="meta">its head attends to</span> ${esc(u.head_attends)}</div>` : ""}`;
+      const reads = Object.entries(u).filter(([k, v]) => Array.isArray(v) && /read|value|gate|write_R/.test(k));
+      if (reads.length) h += `<div class="kv">${reads.map(([k, v]) => `<span>${esc(k.replace(/_z$/, ""))}</span><span>${v.slice(0, 6).map(vis).join(", ")}</span>`).join("")}</div>`;
+      h += `</div>`;
+      if (u.wrote) h += `<div><h3>What it wrote here, read by the R-lens</h3>${toks(u.wrote, "", false)}</div>`;
+    }
+  }
+  const inz = sc.zooids.map((z, k) => [z, k, (z.nodes.find(([i]) => i === id) || [])[1]]).filter(x => x[2] !== undefined);
+  h += `<div><h3>In ${inz.length} zooid${inz.length === 1 ? "" : "s"} (share of each read)</h3><div class="zl"><span>${inz.map(([z, k, v]) =>
+    `<span class="z ${lit === k ? "on" : ""}" data-z="${k}">${zName(sc, z)} <small>at ${z.p} ${vis(sc.toks[z.p])} L${z.i - 1} · ${v > 0 ? "+" : ""}${(100 * v).toFixed(1)}%</small></span>`).join("")}</span></div></div>`;
+  if (lit !== null) {
+    const Z = sc.zooids[lit], ins = Z.edges.filter(e => e[1] === id), outs = Z.edges.filter(e => e[0] === id);
+    if (ins.length || outs.length) h += `<div><h3>In ${zName(sc, Z)}: its flows (share of the read)</h3>
+      ${ins.length ? `<p class="meta">from</p><div class="units">${ins.map(([a, , v]) => sChip(sc, a, v)).join("")}</div>` : ""}
+      ${outs.length ? `<p class="meta">into</p><div class="units">${outs.map(([, b, v]) => b[0] === "r" || b === "T" ? `<span class="unit">the read <small>${(100 * v).toFixed(1)}%</small></span>` : sChip(sc, b, v)).join("")}</div>` : ""}
+      ${Z.ins[id] ? `<p class="meta">its inflow: ${(100 * Z.ins[id][0]).toFixed(1)}% from the units kept, ${(100 * Z.ins[id][1]).toFixed(1)}% from the first tokens, ${(100 * Z.ins[id][2]).toFixed(1)}% from the rest</p>` : ""}</div>`;
+  }
+  return h;
 }
 
 function toks(list, cls = "", fol = true) {
@@ -379,14 +633,16 @@ function side(i, p) {
   $("#side").innerHTML = h;
   bindSide();
 }
-function unitName(u) {
-  if (u[0] === "h") { const m = u.match(/^h(\d+)\.(\d+)$/); return `L${m[1]} head ${m[2]}`; }
-  const m = u.match(/^([anq])(\d+)\.(\d+)([+-])$/); return `L${m[2]} ${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
+function unitName(u) {  // neuron-lens.com's ids: L8n344 +, L3a40 −, L7q440 +, L20h17
+  u = u.split("@")[0];
+  if (u[0] === "h") { const m = u.match(/^h(\d+)\.(\d+)$/); return `L${m[1]}h${m[2]}`; }
+  const m = u.match(/^([anq])(\d+)\.(\d+)([+-])$/); return `L${m[2]}${m[1]}${m[3]} ${m[4] === "+" ? "+" : "−"}`;
 }
+const layerOf = u => +u.match(/^[anqh](\d+)/)[1];
 function unitChip(u, p, v) {
   const info = cur.units[u] || {};
   const lab = (info.fires || "").slice(0, 38);
-  return `<span class="unit" data-u="${u}" data-p="${p}" title="${esc(info.fires || "")}">${unitName(u)} <small>${v > 0 ? "+" : ""}${v.toFixed(2)}${lab ? " · " + esc(lab) : ""}</small></span>`;
+  return `<span class="unit" data-u="${u}" data-p="${p}" title="${esc(info.fires || "")}">${um(KIND[u[0]], layerOf(u))}${unitName(u)} <small>${v > 0 ? "+" : ""}${v.toFixed(2)}${lab ? " · " + esc(lab) : ""}</small></span>`;
 }
 function bindSide() {
   $("#side").onclick = e => {
@@ -397,7 +653,7 @@ function bindSide() {
 }
 function srcChips(src) {
   return `<div class="units">${src.map(([s, q, v]) =>
-    s === "emb" ? `<span class="unit">embedding of ${q} ${vis(cur.toks[q])} <small>${v.toFixed(2)}</small></span>` : unitChip(s, q, v)).join("")}</div>`;
+    s === "emb" ? `<span class="unit">${um("token", 0)}${q} ${vis(cur.toks[q])} <small>${v.toFixed(2)}</small></span>` : unitChip(s, q, v)).join("")}</div>`;
 }
 function slotBlock(s, p, full) {
   const k = s.qk.k, q = s.qk.q;

@@ -198,6 +198,11 @@ def _delta_held(self, hidden_states, **kwargs):
     rep = self.num_v_heads // self.num_k_heads
     q, k = q.repeat_interleave(rep, dim=2), k.repeat_interleave(rep, dim=2)
     o, _ = mq.torch_chunk_gated_delta_rule(q, k, v, g=g, beta=beta, use_qk_l2norm_in_kernel=True)
+    if cap is not None and cap.get("slots"):
+        o = _slots(self, cap, l, cq, ck, v, beta, g, o)
+        if o.requires_grad:
+            o.retain_grad()
+        cap["og"][l] = o
     r = torch.rsqrt(o.pow(2).mean(-1, keepdim=True) + w.norm.variance_epsilon).detach()
     y = _half(w.norm.weight * o * r, _silu_id(z)).reshape(B, T, -1)
     if cap is not None:
@@ -211,6 +216,43 @@ def _delta_held(self, hidden_states, **kwargs):
         cap["phi"][l] = torch.sigmoid(cv.detach()[0])  # the value's SiLU ratio, [T, value_dim]
         cap["zv"][l], cap["o"][l], cap["r"][l] = z.detach()[0].reshape(T, -1), o.detach()[0].reshape(T, -1), r[0, :, :, 0]
     return F.linear(y, w.out)
+
+
+def _slots(m, cap: dict, l: int, cq: torch.Tensor, ck: torch.Tensor, v: torch.Tensor, beta: torch.Tensor, g: torch.Tensor,
+           o: torch.Tensor) -> torch.Tensor:
+    """The slot rule (``Tracer.run(..., slots=True)``): a DeltaNet read ``o_t = Σ_c q̂_{t,c} Σ_r Γ_tr k̂_{r,c} u_r`` is a
+    product of three factors, its query, its keys and its pseudo-values ``u = L⁻¹ diag(β) v`` (``L``, ``β`` and the
+    decay ``Γ`` held), and passes a third of each one's change, as integrated gradients from zero splits a product of
+    three; the site's graph gives a DeltaNet attention neuron's read the same thirds. ``q̂`` and ``k̂`` are a key head's
+    query and key channels, its query neurons (neuron-lens §34): each channel's SiLU takes RelP's identity rule and the
+    head's L2 norm holds its scale, as the residual's norms do. The output keeps the model's value; the query and key
+    sides are kept in ``_cap`` (``qh``, ``kh``, ``[1, T, H_k, d_k]``) with their gradients."""
+    B, T = cq.shape[:2]
+    Hk, dk, Hv = m.num_k_heads, m.head_k_dim, m.num_v_heads
+    rep = Hv // Hk
+
+    def unit(c, scale):
+        s = F.silu(c.detach()).view(B, T, Hk, dk)
+        return _silu_id(c).view(B, T, Hk, dk) * torch.rsqrt(s.pow(2).sum(-1, keepdim=True) + 1e-6) * scale
+    qh, kh = unit(cq, dk ** -0.5), unit(ck, 1.0)
+    if qh.requires_grad:
+        qh.retain_grad(), kh.retain_grad()
+    cap["qh"][l], cap["kh"][l] = qh, kh
+    gc = g.float().transpose(1, 2).cumsum(-1)  # [B, Hv, T]
+    ar = torch.arange(T, device=o.device)
+    gam = (gc[..., :, None] - gc[..., None, :]).masked_fill(ar[None, :] > ar[:, None], float("-inf")).exp()  # Γ_tr
+    Q, K = (x.transpose(1, 2).repeat_interleave(rep, 1) for x in (qh, kh))  # [B, Hv, T, dk]
+    Q0, K0 = Q.detach(), K.detach()
+    bt = beta.float().transpose(1, 2)  # [B, Hv, T]
+    eye = torch.eye(T, device=o.device)
+    Lm = eye + bt[..., None] * (K0 @ K0.mT) * gam * (ar[None, :] < ar[:, None])
+    M = torch.linalg.solve_triangular(Lm, eye.expand_as(Lm), upper=False, unitriangular=True) * bt[..., None, :]
+    U = M @ v.transpose(1, 2)  # [B, Hv, T, dv]: the pseudo-values, live in v
+    U0 = U.detach()
+    lin = (((Q @ K0.mT) * gam) @ U0 + ((Q0 @ K.mT) * gam) @ U0 + ((Q0 @ K0.mT) * gam) @ U) / 3
+    lin = lin.transpose(1, 2)  # [B, T, Hv, dv]
+    cap["slot_gap"] = max(cap.get("slot_gap", 0.0), ((lin.detach() - o.detach()).norm() / o.detach().norm()).item())
+    return o.detach() + lin - lin.detach()
 
 
 # --------------------------------------------------------------------------------------------- the model
@@ -265,7 +307,7 @@ class Tracer:
         return self.lm(input_ids=ids[None].to(self.dev)).logits[0, -1].float()
 
     def run(self, ids: torch.Tensor, a: int, d: int, choice: tuple | None = None, retain: bool = False,
-            read: tuple | None = None) -> dict:
+            read: tuple | None = None, slots: bool = False) -> dict:
         """One forward pass under RelP with the mixers held, and the backward pass from ``T``: everything a trace reads
         (activations, attention neurons, patterns, the residual at each norm's input) and their gradients.
 
@@ -278,9 +320,15 @@ class Tracer:
         the residual entering layer ``i`` (``i = L``: the model's output) at ``p``: ``w · (J x) / rms(J x)``, the norm
         held as RelP holds every norm, so it is linear in ``x`` and the relevances sum to it at every cut below layer
         ``i`` (units at layer ``i`` and above get no gradient). With ``w = γ ⊙ (u_t − ū)`` it is token ``t``'s centred
-        logit under the lens: why the residual there reads ``t``."""
+        logit under the lens: why the residual there reads ``t``.
+
+        With ``slots``, a DeltaNet read passes a third of its relevance to its values, a third to its query neurons'
+        queries and a third to their keys (``_slots``), rather than all of it to its values; ``relevances`` adds each
+        query neuron's (``query``). With ``retain``, ``again`` traces further reads off the same forward pass."""
         L = self.L
-        cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "zv", "r", "a", "g", "u", "x1", "x2", "x1g", "x2g")}
+        cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "zv", "r", "a", "g", "u", "x1", "x2", "x1g", "x2g",
+                                       "qh", "kh", "og")}
+        cap["slots"] = slots
         patched = []
         if choice:
             cap["choice"] = choice[0]
@@ -332,13 +380,7 @@ class Tracer:
                 cap["cov_T"] = (dvec * self.gf * r[-1]).detach()  # the readout's covector at the last position
                 T = (self.gf * xf[-1] * r[-1]) @ dvec
                 if read:
-                    i, p, w, J = read
-                    x = cap["x1g"][i][0, p] if i < L else cap["xf"][0, p]
-                    z = J @ x if J is not None else x
-                    rr = torch.rsqrt(z.pow(2).mean() + self.eps).detach()
-                    T = (w @ z) * rr
-                    if i == L and J is None:  # a read of the output: its covector there, for direct relevances
-                        cap["cov_T"] = (w * rr).detach()
+                    T = self._read(cap, read)
                 if choice:
                     M, h, p, pa, pb = choice
                     q, k = cap["q"][0, h, p], cap["k"][0, h, pa] - cap["k"][0, h, pb]
@@ -357,30 +399,62 @@ class Tracer:
         cap.pop("q", None), cap.pop("k", None)
         return cap
 
+    def _read(self, cap: dict, read: tuple) -> torch.Tensor:
+        """A lens read as a target (``run``'s ``read``); keeps its covector on the residual it reads (``cov_read``)."""
+        i, p, w, J = read
+        x = cap["x1g"][i][0, p] if i < self.L else cap["xf"][0, p]
+        z = J @ x if J is not None else x
+        rr = torch.rsqrt(z.pow(2).mean() + self.eps).detach()
+        cap["cov_read"] = ((w @ J if J is not None else w) * rr).detach()
+        if i == self.L and J is None:  # a read of the output: its covector there, for direct relevances
+            cap["cov_T"] = cap["cov_read"]
+        return (w @ z) * rr
+
+    def again(self, cap: dict, read: tuple) -> dict:
+        """Another read traced off ``run``'s forward pass (run with ``retain``): the gradients cleared, then the
+        backward pass from it, the graph kept for the next."""
+        for k in ("y", "a", "x1g", "x2g", "qh", "kh", "og"):
+            for t in cap[k]:
+                if t is not None:
+                    t.grad = None
+        cap["emb"].grad, cap["xf"].grad = None, None
+        cap.pop("cov_T", None)
+        with torch.enable_grad():
+            T = self._read(cap, read)
+            T.backward(retain_graph=True)
+        cap["T"] = T.item()
+        return cap
+
     # ----------------------------------------------------------------------------- relevances
     def relevances(self, cap: dict) -> dict:
         """Every unit's relevance at every position: ``emb`` ``[P]``, ``attn`` ``[L, P, W]`` (attention neurons),
         ``neurons`` ``[L, P, f]``, and ``heads`` ``[L, P, HMAX]`` (a head's channels summed; a softmax layer has
         fewer heads, the rest zero); the activations ``acts`` and ``yacts``; direct relevances at the last position
         (``direct_*``); the residual's relevance by position entering each layer's mixer (``res``, and after the last
-        layer) and MLP (``mid``)."""
+        layer) and MLP (``mid``). A read below the output (``run``'s ``read``) leaves the layers above it out: 0 there."""
         L, P = self.L, cap["emb"].shape[1]
-        emb = (cap["emb"][0] * cap["emb"].grad[0]).sum(-1)
-        attn = torch.stack([y[0].detach() * y.grad[0] for y in cap["y"]])
+
+        def gr(x):  # a gradient, or 0 where the target doesn't reach
+            return x.grad[0] if x.grad is not None else torch.zeros_like(x[0])
+        emb = (cap["emb"][0] * gr(cap["emb"])).sum(-1)
+        attn = torch.stack([y[0].detach() * gr(y) for y in cap["y"]])
         yacts = torch.stack([y[0].detach() for y in cap["y"]])
         acts = torch.stack([a[0].detach() for a in cap["a"]])
-        neurons = torch.stack([a[0].detach() * a.grad[0] for a in cap["a"]])
+        neurons = torch.stack([a[0].detach() * gr(a) for a in cap["a"]])
         heads = torch.zeros(L, P, self.HMAX, device=attn.device)
         for l in range(L):
             heads[l, :, :self.nh[l]] = attn[l].view(P, self.nh[l], self.hd[l]).sum(-1)
-        c = cap["cov_T"]
+        c = cap.get("cov_T", torch.zeros(self.d, device=attn.device))
         d_neurons = torch.stack([(c @ lay.mlp.down_proj.weight) * acts[l, -1] for l, lay in enumerate(self.stack.layers)])
         d_attn = torch.stack([(c @ self.Wout[l]) * yacts[l, -1] for l in range(L)])
         d_emb = c @ cap["emb"][0, -1].detach()
-        res = torch.stack([(x[0] * x.grad[0]).sum(-1) for x in cap["x1g"]] + [(cap["xf"][0] * cap["xf"].grad[0]).sum(-1)])
-        mid = torch.stack([(x[0] * x.grad[0]).sum(-1) for x in cap["x2g"]])
-        return {"res": res.detach(), "mid": mid.detach(), "emb": emb.detach(), "attn": attn, "yacts": yacts, "heads": heads,
-                "neurons": neurons, "acts": acts, "direct_neurons": d_neurons, "direct_attn": d_attn, "direct_emb": d_emb.detach()}
+        res = torch.stack([(x[0] * gr(x)).sum(-1) for x in cap["x1g"]] + [(cap["xf"][0] * gr(cap["xf"])).sum(-1)])
+        mid = torch.stack([(x[0] * gr(x)).sum(-1) for x in cap["x2g"]])
+        out = {"res": res.detach(), "mid": mid.detach(), "emb": emb.detach(), "attn": attn, "yacts": yacts, "heads": heads,
+               "neurons": neurons, "acts": acts, "direct_neurons": d_neurons, "direct_attn": d_attn, "direct_emb": d_emb.detach()}
+        if cap.get("slots"):  # a query neuron read at t: its query's third and its keys' third for that read, equal
+            out["query"] = {l: 2 * (qh[0].detach() * gr(qh)).reshape(P, -1) for l, qh in enumerate(cap["qh"]) if qh is not None}
+        return out
 
     # ----------------------------------------------------------------------------- flows
     def sources(self, cap: dict, cov: torch.Tensor, pos: torch.Tensor, n_attn: int, n_neurons: int) -> dict:
@@ -412,7 +486,8 @@ class Tracer:
         """An attention neuron's read at layer M's input, times ``∂T/∂y`` (``per_act``: alone): the positions ``[K]``
         and covectors ``[K, d]``. Softmax: its key-value head's value row at every position its head attends to, weighted by the
         pattern and its (held) gate. DeltaNet: its value row through the convolution's taps and the mixing ``C`` at
-        every position up to ``t``, and its ``z`` row at ``t``, each with half of the channel (the half rule)."""
+        every position up to ``t``, and its ``z`` row at ``t``, each with half of the channel (the half rule); under the
+        slot rule a third of the value's half (the rest reaches it through its query neurons, ``siphon.py``)."""
         h, c = self.head_of(M, j)
         grad = 1.0 if per_act else cap["y"][M].grad[0, t, j]
         pos = torch.arange(t + 1, device=self.dev)
@@ -434,7 +509,8 @@ class Tracer:
             if shift <= t:
                 alpha[:t + 1 - shift] += taps[k] * Cphi[shift:]
         nw, rr, zt = w.norm.weight[c], cap["r"][M][t, h], cap["zv"][M][t, j]
-        cov = (0.5 * grad * nw * rr * F.silu(zt) * alpha)[:, None] * xn * Wv
+        third = 1 / 3 if cap.get("slots") and not per_act else 1.0  # the slot rule: the values' third of the read
+        cov = (0.5 * third * grad * nw * rr * F.silu(zt) * alpha)[:, None] * xn * Wv
         cov[t] += 0.5 * grad * nw * rr * cap["o"][M][t, j] * torch.sigmoid(zt) * xn[t] * Wz
         return pos, cov
 

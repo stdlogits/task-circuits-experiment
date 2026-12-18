@@ -13,7 +13,8 @@ Built on [neuron-lens](https://github.com/stdlogits/neuron-lens): its RelP rules
 catalog's labels and reads to name the units. Exploratory.
 
 The findings are [docs/findings.md](docs/findings.md), under the section number neuron-lens's findings cite (§26). Read
-them before making a claim.
+them before making a claim. [docs/next.md](docs/next.md) sketches what's next: circuits of the model across
+prompts (cumulative and representation circuits), not yet run.
 
 ## Findings
 

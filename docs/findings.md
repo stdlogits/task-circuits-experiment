@@ -14,7 +14,7 @@ write, and what the lenses do and don't read of it (§26). Exploratory.
 [`scripts/blind_subspace.py`](../scripts/blind_subspace.py); Qwen3.5-9B in fp32).
 - **Model.** 32 layers: Gated DeltaNet in three of every four, gated softmax attention in every fourth (L3, L7, …, L31).
   The units are the MLP neurons (12,288 a layer) and the attention neurons
-  ([§31](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/attention-neurons.md)): each channel of a mixer's
+  ([§31](https://github.com/stdlogits/neuron-lens/blob/main/docs/findings/ov-neurons.md)): each channel of a mixer's
   output projection's input, its gate applied, 4,096 a layer. A head is its channels summed.
 - **Prompts** ([`scripts/task_circuits_prompts.json`](../scripts/task_circuits_prompts.json)): ten kinds of 10-14
   questions each (recall, arithmetic, two-hop recall, logic, theory of mind, self-knowledge, knowing what it knows, IOI,

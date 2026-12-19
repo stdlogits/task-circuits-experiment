@@ -32,7 +32,7 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from neuron_lens import query_neurons as qn
+from neuron_lens import qk_neurons as qn
 from neuron_lens.rules import delta_parts
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -339,7 +339,7 @@ def split_reads(tr: tc.Tracer, cap: dict, chosen: dict, seen: dict) -> tuple[dic
             v, jj = divmod(n, dv)
             hk = v // un.rep
             tp = torch.tensor([p], device=dev)
-            terms = qn.attn_split(un, 0, tp, torch.tensor([n], device=dev))[0]  # [dk]
+            terms = qn.ov_split(un, 0, tp, torch.tensor([n], device=dev))[0]  # [dk]
             worst["slots"] = max(worst["slots"], abs(terms.sum().item() - act) / (abs(act) + 1e-6))
             slots = []
             for c in terms.abs().topk(SLOTS).indices.tolist():

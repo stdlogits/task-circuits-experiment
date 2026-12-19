@@ -38,7 +38,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 import torch
-from neuron_lens import query_neurons as qn
+from neuron_lens import qk_neurons as qn
 from neuron_lens.catalog import neuron_table
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -59,14 +59,14 @@ DEFAULT = ["order_00", "recall_00"]
 
 @functools.cache
 def query_labels(l: int) -> dict:
-    return pq.read_table(tc.cat(neuron_table("labels", l, tc.MODEL, "query")),
+    return pq.read_table(tc.cat(neuron_table("labels", l, tc.MODEL, "qk")),
                          columns=["key", "key_conf", "query", "query_conf", "writes", "writes_conf"]).to_pydict()
 
 
 @functools.cache
 def query_reads(l: int) -> dict:
     cols = ["k_read_S_z_ids", "q_read_S_z_ids"]
-    return pq.read_table(tc.cat(neuron_table("reads", l, tc.MODEL, "query")), columns=cols).to_pydict()
+    return pq.read_table(tc.cat(neuron_table("reads", l, tc.MODEL, "qk")), columns=cols).to_pydict()
 
 
 def query_info(tr: tc.Tracer, l: int, c: int, pole: int) -> dict:
@@ -295,7 +295,7 @@ class Colony:
                 v, jj = divmod(n, dv)
                 h = v // un.rep
                 tp = torch.tensor([t], device=dev)
-                terms = qn.attn_split(un, 0, tp, torch.tensor([n], device=dev))[0]  # [dk]: q̂ S gate
+                terms = qn.ov_split(un, 0, tp, torch.tensor([n], device=dev))[0]  # [dk]: q̂ S gate
                 G = cap["og"][l].grad[0, t, v, jj]
                 f = 2 / 3 * terms / un.gate[0, t, v, jj] * G
                 total += f.sum().item()

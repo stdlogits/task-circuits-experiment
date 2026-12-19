@@ -5,7 +5,7 @@ A prompt (``task_circuits_prompts.json``: ten kinds of question, each with a one
 traced from one number, ``T``: the answer's logit minus the distractor's at the last position. Qwen3.5-9B has 32
 layers: Gated DeltaNet in three of every four, gated softmax attention in every fourth (L3, L7, ..., L31). Every
 mixer's output is gated per channel, so each channel of its output projection's input is a unit with a neuron's
-symmetry, an *attention neuron* (``neuron_lens.attn_neurons``): 4,096 a layer, head ``j // head_dim``. Under RelP's
+symmetry, an *attention neuron* (``neuron_lens.ov_neurons``): 4,096 a layer, head ``j // head_dim``. Under RelP's
 rules (``rules.relp_rules``: norms hold their scale, SiLU its ratio, a gate passes half of each factor's change) and
 with what decides where a mixer reads held at its value, the model is a linear map of each layer's input at the
 prompt, so a backward pass from ``T`` gives each unit an exact share of it:
@@ -73,6 +73,7 @@ ROOT = HERE.resolve().parent
 PROMPTS = HERE / "task_circuits_prompts.json"
 OUT = ROOT / "data" / "task_circuits"
 FREEZE = True  # hold the patterns (softmax and DeltaNet) and the attention gates
+SITE = {"mlp": "mlp", "attn": "ov"}  # a unit kind's site in neuron-lens's catalog
 
 
 # --------------------------------------------------------------------------------------------- prompts
@@ -324,9 +325,9 @@ class Tracer:
         self.g2 = [norm_weight(lay.post_attention_layernorm) for lay in self.stack.layers]
         self.gf = norm_weight(self.stack.norm)
         if labels:
-            self.labels = {s: [pq.read_table(cat(neuron_table("labels", l, MODEL, s)), columns=["fires", "fires_conf", "writes", "writes_conf"])
+            self.labels = {s: [pq.read_table(cat(neuron_table("labels", l, MODEL, SITE[s])), columns=["fires", "fires_conf", "writes", "writes_conf"])
                                .to_pydict() for l in range(self.L)] for s in ("mlp", "attn")}
-            self.act_top = {s: torch.stack([torch.from_numpy(pq.read_table(cat(neuron_table("acts", l, MODEL, s)), columns=["act_top"])
+            self.act_top = {s: torch.stack([torch.from_numpy(pq.read_table(cat(neuron_table("acts", l, MODEL, SITE[s])), columns=["act_top"])
                                                              .column(0).to_numpy().copy()).float() for l in range(self.L)])
                             for s in ("mlp", "attn")}
             self.head_labels = pq.read_table(cat(head_table("labels", MODEL))).to_pydict()
@@ -686,7 +687,7 @@ def cat(path: Path) -> Path:
 @functools.cache
 def _reads_table(site: str, l: int) -> dict:
     cols = [c + "_ids" for c in READS[site]]
-    return pq.read_table(cat(neuron_table("reads", l, MODEL, site)), columns=cols).to_pydict()
+    return pq.read_table(cat(neuron_table("reads", l, MODEL, SITE[site])), columns=cols).to_pydict()
 
 
 def unit_reads(site: str, l: int, n: int, pole: int) -> dict:

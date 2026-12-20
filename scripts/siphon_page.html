@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
 <style>
-/* Ledger: paper, two washes, three inks, one accent (depth: violet at L0, cyan at the last layer). Flat, borderless.
+/* Logprob: paper, two washes, three inks, one accent (depth: violet at L0, cyan at the last layer). Flat, borderless.
    The page is the map: one canvas over the whole window, its bar above, a card over its right edge when something is
    picked. Marks as neuron-lens.com draws them: a neuron a dot, an attention neuron a tile of the dot's area, a query
    neuron that tile turned a quarter, a token a cross. */
@@ -160,7 +160,7 @@ function cubic(x1, y1, x2, y2) {
 }
 const EASE = cubic(.2, 0, 0, 1);
 
-/* ------------------------------------------------------------------ colours: Ledger's, and the depth ramp in OKLCH */
+/* ------------------------------------------------------------------ colours: Logprob's, and the depth ramp in OKLCH */
 const C = {};
 let NL = 31;
 const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, delin = c => c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;

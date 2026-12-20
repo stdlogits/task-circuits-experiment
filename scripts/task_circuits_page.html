@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap">
 <style>
-/* Ledger: paper, two washes, three inks, one accent (depth: violet at layer 0, cyan at the last layer). Flat, borderless.
+/* Logprob: paper, two washes, three inks, one accent (depth: violet at layer 0, cyan at the last layer). Flat, borderless.
    Layout: one reading column; the graph viewer widens to the page, its detail panel beside it (below on phones). */
 :root {
   --paper: #FFFFFF; --wash: #F4F5F7; --wash2: #EBEDF1;
@@ -574,7 +574,7 @@ function cubic(x1, y1, x2, y2) {
 }
 const EASE = cubic(.2, 0, 0, 1);
 
-/* Ledger's colours as the page resolves them, and the depth ramp mixed in OKLCH as color-mix does */
+/* Logprob's colours as the page resolves them, and the depth ramp mixed in OKLCH as color-mix does */
 const C = {};
 const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, delin = c => c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
 function oklab(hex) {

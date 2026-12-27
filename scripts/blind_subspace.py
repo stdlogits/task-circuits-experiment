@@ -32,7 +32,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import task_circuits as tc  # noqa: E402
-from neuron_lens.catalog import neuron_table  # noqa: E402
+from neuron_lens.data.catalog import neuron_table  # noqa: E402
 
 @functools.cache
 def massive(tr) -> tuple[int, ...]:

@@ -45,9 +45,9 @@ from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
 
 import task_circuits as tc
-from neuron_lens import arch, metric
-from neuron_lens.readout import read, transport
-from neuron_lens.weights import tensors
+from neuron_lens.models import arch
+from neuron_lens.models.weights import tensors
+from neuron_lens.units.readout import read, transport
 
 OUT = tc.OUT / "rep"
 SAME, RELATED = 0.4, 0.2

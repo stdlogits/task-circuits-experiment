@@ -38,8 +38,8 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 import torch
-from neuron_lens import qk_neurons as qn
-from neuron_lens.catalog import neuron_table
+from neuron_lens.data.catalog import neuron_table
+from neuron_lens.units import qk as qn
 
 sys.path.insert(0, str(Path(__file__).parent))
 import spine  # noqa: E402

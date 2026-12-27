@@ -32,8 +32,8 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from neuron_lens import qk_neurons as qn
-from neuron_lens.rules import delta_parts
+from neuron_lens.units import qk as qn
+from relp.rules import delta_parts
 
 sys.path.insert(0, str(Path(__file__).parent))
 import task_circuits as tc  # noqa: E402

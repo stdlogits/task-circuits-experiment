@@ -52,27 +52,27 @@ the graphs, their representations and the lens reads). Outputs go to ``data/task
 import argparse
 import functools
 import json
-import types
 from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
+import relp
 import torch
 import torch.nn.functional as F
+from neuron_lens.data.catalog import catalog_dir, head_table, neuron_table
+from neuron_lens.models import arch
+from relp.adapters import decoder_stack
+from relp.conservative import _apply_qk_norm_ln, _gauss_legendre_01, begin_trace
+from relp.ops import _apply_rope, _resolve_rope, relp_norm
+from relp.rules import delta_parts, norm_weight
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from transformers.models.qwen3_5 import modeling_qwen3_5 as mq
-
-from neuron_lens import arch
-from neuron_lens.catalog import catalog_dir, head_table, neuron_table
-from neuron_lens.rules import _half, _norm, _silu_id, delta_parts, norm_weight, relp_rules
-from neuron_lens.transport import decoder_stack
 
 MODEL = "Qwen/Qwen3.5-9B"
 HERE = Path(__file__).parent
 ROOT = HERE.resolve().parent
 PROMPTS = HERE / "task_circuits_prompts.json"
 OUT = ROOT / "data" / "task_circuits"
-FREEZE = True  # hold the patterns (softmax and DeltaNet) and the attention gates
+LOOK_NODES = 48  # Gauss-Legendre nodes for the look rule's integral over the scores' scale
 SITE = {"mlp": "mlp", "attn": "ov"}  # a unit kind's site in neuron-lens's catalog
 
 
@@ -144,174 +144,64 @@ def first_token(tok, s: str) -> int:
     return tok(s, add_special_tokens=False)["input_ids"][0]
 
 
-# --------------------------------------------------------------------------------------------- the mixers, held
-
-def _attn_held(self, hidden_states, position_embeddings=None, attention_mask=None, **kwargs):
-    """Gated softmax attention with its pattern and output gate held (under ``FREEZE``): the output stays the model's,
-    the derivative passes through the values only. Keeps the pattern, the gate and the attention neurons in ``_cap``;
-    a layer whose choice is traced (``_cap["choice"]``) keeps its queries and keys too. Under the slot rule the pattern
-    takes its share (``_looks``)."""
-    cap, l = self._cap, self._l
-    shape, hd = hidden_states.shape[:-1], self.head_dim
-    q, gate = torch.chunk(self.q_proj(hidden_states).view(*shape, -1, hd * 2), 2, dim=-1)
-    q = self.q_norm(q).transpose(1, 2)
-    k = self.k_norm(self.k_proj(hidden_states).view(*shape, -1, hd)).transpose(1, 2)
-    v = self.v_proj(hidden_states).view(*shape, -1, hd).transpose(1, 2)
-    cos, sin = position_embeddings
-    q, k = mq.apply_rotary_pos_emb(q, k, cos, sin)
-    k, v = mq.repeat_kv(k, self.num_key_value_groups), mq.repeat_kv(v, self.num_key_value_groups)
-    P = q.shape[2]
-    w = (q @ k.transpose(2, 3)) * self.scaling
-    w = w.masked_fill(torch.ones(P, P, dtype=torch.bool, device=w.device).triu(1), float("-inf"))
-    A = torch.softmax(w, -1)
-    o = (A.detach() if FREEZE else A) @ v
-    if cap is not None and cap.get("slots"):
-        o = _looks(self, cap, l, w, q, k, v, o)
-    o = o.transpose(1, 2).reshape(*shape, -1)
-    sg = torch.sigmoid(gate.reshape(*shape, -1))
-    y = o * (sg.detach() if FREEZE else sg)
-    if cap is not None:
-        if y.requires_grad:
-            y.retain_grad()
-        cap["y"][l], cap["A"][l], cap["sg"][l], cap["o"][l] = y, A.detach()[0], sg.detach()[0], o.detach()[0]
-        cap["pe"] = (cos.detach(), sin.detach())
-        if cap.get("choice") == l:
-            cap["q"], cap["k"] = q, k
-    return self.o_proj(y), None
+# --------------------------------------------------------------------------------------------- conservative trace helpers
 
 
-LOOK_NODES = 48  # Gauss-Legendre nodes for the look rule's integral over the scores' scale
-_GL = np.polynomial.legendre.leggauss(LOOK_NODES)
+class _OGradProxy:
+    """Lazy exact ``∂T/∂o`` view for a DeltaNet layer under RelP's half + LN rules."""
 
+    def __init__(
+        self,
+        y: torch.Tensor,
+        x1: torch.Tensor,
+        g1: torch.Tensor,
+        eps: float,
+        w_z: torch.Tensor,
+        o_w: torch.Tensor,
+        r: torch.Tensor,
+        nh: int,
+        hd: int,
+    ) -> None:
+        self._y = y
+        self._x1 = x1
+        self._g1 = g1
+        self._eps = eps
+        self._w_z = w_z
+        self._o_w = o_w
+        self._r = r
+        self._nh = nh
+        self._hd = hd
 
-def _gl(dev) -> list[tuple[float, float]]:
-    """The look rule's quadrature on [0, 1]: nodes ``α`` and weights."""
-    return [(float(x + 1) / 2, float(w) / 2) for x, w in zip(*_GL)]
-
-
-def _looks(m, cap: dict, l: int, S: torch.Tensor, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
-           o: torch.Tensor) -> torch.Tensor:
-    """The look rule, the slot rule's softmax half (``Tracer.run(..., slots=True)``): a softmax read
-    ``o_t = Σ_s softmax_s(q_t · k_s / √d) v_s`` is integrated from zero along ``(αq, αk, αv)``, as the slot rule
-    integrates a DeltaNet read's three factors. Its values take ``Ā v``, ``Ā = ∫₀¹ softmax(α² S) dα`` (the pattern
-    softened toward uniform); the pattern takes the rest, ``o_t − Ā v`` = ``Σ_s 2 S_ts D_ts`` with
-    ``D_ts = ∫₀¹ α² A_ts(α) (v_s − v̄_t(α)) dα``, half through the query and half through the keys (``S`` is
-    bilinear in them, and they scale together). The q/k norms hold their scale (``run`` patches them), as the residual's
-    do, so the query and keys are linear in the residual. The output keeps the model's value; ``_cap`` keeps the scores
-    (``S``), values (``v``), ``Ā`` (``Abar``) and the rotated queries and keys (``lq``, ``lk``) of each softmax layer."""
-    s = m.scaling
-    q0, k0, v0, S0 = q.detach(), k.detach(), v.detach(), S.detach()
-    Slin = s * (q @ k0.mT + q0 @ k.mT)  # [1, H, P, P]: twice the scores' value, live in the query and the keys
-    Abar, pat = 0.0, 0.0
-    for a, wn in _gl(o.device):
-        A = torch.softmax(a * a * S0, -1)
-        AS = A * Slin
-        pat = pat + (wn * a * a) * (AS @ v0 - AS.sum(-1, keepdim=True) * (A @ v0))
-        Abar = Abar + wn * A
-    lin = Abar @ v + pat
-    cap["look_gap"] = max(cap.get("look_gap", 0.0), ((lin.detach() - o.detach()).norm() / o.detach().norm()).item())
-    cap["S"][l], cap["v"][l], cap["Abar"][l] = S0[0], v0[0], Abar[0]
-    cap["lq"][l], cap["lk"][l] = q0[0], k0[0]
-    return o.detach() + lin - lin.detach()
-
-
-def _delta_held(self, hidden_states, **kwargs):
-    """Gated DeltaNet with its mixing held (queries, keys, β, decay): its output is linear in its values, ``o = C v``
-    per head; ``C`` is computed by running the delta rule on unit values. The value's SiLU and the output gate
-    ``silu(z)`` take RelP's identity rule, the output norm the LN rule and the gate the half rule (``rules._delta``).
-    Keeps ``C``, the parts a channel's read needs and the attention neurons in ``_cap``."""
-    cap, l = self._cap, self._l
-    B, T, _ = hidden_states.shape
-    w = delta_parts(self)
-    K = self.conv_kernel_size
-    conv = F.conv1d(F.pad(F.linear(hidden_states, w.qkv).transpose(1, 2), (K - 1, 0)), self.conv1d.weight,
-                    groups=self.conv_dim).transpose(1, 2)
-    cq, ck, cv = torch.split(conv, [self.key_dim, self.key_dim, self.value_dim], dim=-1)
-    hold = (lambda x: x.detach()) if FREEZE else (lambda x: x)  # noqa: E731
-    q = hold(F.silu(cq)).reshape(B, T, -1, self.head_k_dim)
-    k = hold(F.silu(ck)).reshape(B, T, -1, self.head_k_dim)
-    v = _silu_id(cv).reshape(B, T, -1, self.head_v_dim)
-    z = F.linear(hidden_states, w.z).reshape(B, T, -1, self.head_v_dim)
-    beta = hold(F.linear(hidden_states, w.b).sigmoid())
-    g = hold(-self.A_log.float().exp() * F.softplus(F.linear(hidden_states, w.a).float() + self.dt_bias))
-    rep = self.num_v_heads // self.num_k_heads
-    q, k = q.repeat_interleave(rep, dim=2), k.repeat_interleave(rep, dim=2)
-    o, _ = mq.torch_chunk_gated_delta_rule(q, k, v, g=g, beta=beta, use_qk_l2norm_in_kernel=True)
-    if cap is not None and cap.get("slots"):
-        o = _slots(self, cap, l, cq, ck, v, beta, g, o)
-        if o.requires_grad:
-            o.retain_grad()
-        cap["og"][l] = o
-    r = torch.rsqrt(o.pow(2).mean(-1, keepdim=True) + w.norm.variance_epsilon).detach()
-    y = _half(w.norm.weight * o * r, _silu_id(z)).reshape(B, T, -1)
-    if cap is not None:
+    @property
+    def grad(self) -> torch.Tensor | None:
+        if self._y.grad is None:
+            return None
         with torch.no_grad():
-            eye = torch.eye(T, device=v.device).view(1, T, 1, T).expand(B, T, self.num_v_heads, T).contiguous()
-            C, _ = mq.torch_chunk_gated_delta_rule(q.detach(), k.detach(), eye, g=g.detach(), beta=beta.detach(),
-                                                   use_qk_l2norm_in_kernel=True)
-        if y.requires_grad:
-            y.retain_grad()
-        cap["y"][l], cap["A"][l] = y, C[0].permute(1, 0, 2).contiguous()  # [H, t, s]
-        cap["phi"][l] = torch.sigmoid(cv.detach()[0])  # the value's SiLU ratio, [T, value_dim]
-        cap["zv"][l], cap["o"][l], cap["r"][l] = z.detach()[0].reshape(T, -1), o.detach()[0].reshape(T, -1), r[0, :, :, 0]
-    return F.linear(y, w.out)
-
-
-def _slots(m, cap: dict, l: int, cq: torch.Tensor, ck: torch.Tensor, v: torch.Tensor, beta: torch.Tensor, g: torch.Tensor,
-           o: torch.Tensor) -> torch.Tensor:
-    """The slot rule (``Tracer.run(..., slots=True)``): a DeltaNet read ``o_t = Σ_c q̂_{t,c} Σ_r Γ_tr k̂_{r,c} u_r`` is a
-    product of three factors, its query, its keys and its pseudo-values ``u = L⁻¹ diag(β) v`` (``L``, ``β`` and the
-    decay ``Γ`` held), and passes a third of each one's change, as integrated gradients from zero splits a product of
-    three; the site's graph gives a DeltaNet attention neuron's read the same thirds. ``q̂`` and ``k̂`` are a key head's
-    query and key channels, its query neurons (neuron-lens §34): each channel's SiLU takes RelP's identity rule and the
-    head's L2 norm holds its scale, as the residual's norms do. The output keeps the model's value; the query and key
-    sides are kept in ``_cap`` (``qh``, ``kh``, ``[1, T, H_k, d_k]``) with their gradients."""
-    B, T = cq.shape[:2]
-    Hk, dk, Hv = m.num_k_heads, m.head_k_dim, m.num_v_heads
-    rep = Hv // Hk
-
-    def unit(c, scale):
-        s = F.silu(c.detach()).view(B, T, Hk, dk)
-        return _silu_id(c).view(B, T, Hk, dk) * torch.rsqrt(s.pow(2).sum(-1, keepdim=True) + 1e-6) * scale
-    qh, kh = unit(cq, dk ** -0.5), unit(ck, 1.0)
-    if qh.requires_grad:
-        qh.retain_grad(), kh.retain_grad()
-    cap["qh"][l], cap["kh"][l] = qh, kh
-    gc = g.float().transpose(1, 2).cumsum(-1)  # [B, Hv, T]
-    ar = torch.arange(T, device=o.device)
-    gam = (gc[..., :, None] - gc[..., None, :]).masked_fill(ar[None, :] > ar[:, None], float("-inf")).exp()  # Γ_tr
-    Q, K = (x.transpose(1, 2).repeat_interleave(rep, 1) for x in (qh, kh))  # [B, Hv, T, dk]
-    Q0, K0 = Q.detach(), K.detach()
-    bt = beta.float().transpose(1, 2)  # [B, Hv, T]
-    eye = torch.eye(T, device=o.device)
-    Lm = eye + bt[..., None] * (K0 @ K0.mT) * gam * (ar[None, :] < ar[:, None])
-    M = torch.linalg.solve_triangular(Lm, eye.expand_as(Lm), upper=False, unitriangular=True) * bt[..., None, :]
-    U = M @ v.transpose(1, 2)  # [B, Hv, T, dv]: the pseudo-values, live in v
-    U0 = U.detach()
-    lin = (((Q @ K0.mT) * gam) @ U0 + ((Q0 @ K.mT) * gam) @ U0 + ((Q0 @ K0.mT) * gam) @ U) / 3
-    lin = lin.transpose(1, 2)  # [B, T, Hv, dv]
-    cap["slot_gap"] = max(cap.get("slot_gap", 0.0), ((lin.detach() - o.detach()).norm() / o.detach().norm()).item())
-    return o.detach() + lin - lin.detach()
+            P = self._x1.shape[0]
+            xn = self._x1 * torch.rsqrt(self._x1.pow(2).mean(-1, keepdim=True) + self._eps) * self._g1
+            z = F.linear(xn, self._w_z).view(P, self._nh, self._hd)
+            scale = 0.5 * F.silu(z) * self._o_w * self._r.unsqueeze(-1)
+            return self._y.grad.view(1, P, self._nh, self._hd) * scale.unsqueeze(0)
 
 
 # --------------------------------------------------------------------------------------------- the model
 
 class Tracer:
-    """Qwen3.5-9B in fp32 with what a trace needs: each layer's weights and the catalog's labels and ``act_top`` for
-    its neurons and attention neurons."""
+    """Qwen3.5-9B in fp32 with what a trace needs: each layer's weights, its ``relp.StackSpec``, and the catalog's
+    labels and ``act_top`` for its neurons and attention neurons."""
 
     def __init__(self, dev: str, labels: bool = True):
         self.tok = AutoTokenizer.from_pretrained(MODEL)
         lm = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32, attn_implementation="eager")
         self.lm = lm.to(dev).eval().requires_grad_(False)
         self.stack, self.dev = decoder_stack(lm), dev
+        self.spec = relp.from_module(self.lm)
         cfg = lm.config.get_text_config()
         self.L, self.f, self.d = cfg.num_hidden_layers, cfg.intermediate_size, cfg.hidden_size
         self.eps = cfg.rms_norm_eps
         self.mix, self.delta, self.nh, self.hd, self.Wout = [], [], [], [], []
         for l, lay in enumerate(self.stack.layers):
             m = lay.linear_attn if hasattr(lay, "linear_attn") else lay.self_attn
-            m._cap, m._l = None, l
             self.mix.append(m)
             self.delta.append(hasattr(lay, "linear_attn"))
             self.nh.append(m.num_v_heads if self.delta[-1] else cfg.num_attention_heads)
@@ -347,8 +237,8 @@ class Tracer:
 
     def run(self, ids: torch.Tensor, a: int, d: int, choice: tuple | None = None, retain: bool = False,
             read: tuple | None = None, slots: bool = False) -> dict:
-        """One forward pass under RelP with the mixers held, and the backward pass from ``T``: everything a trace reads
-        (activations, attention neurons, patterns, the residual at each norm's input) and their gradients.
+        """One forward pass via ``relp.conservative.begin_trace`` and the backward pass from ``T``: everything a trace
+        reads (activations, attention neurons, patterns, the residual at each norm's input) and their gradients.
 
         With ``choice`` (a softmax layer M, head h, query position p, positions a and b), the target is instead that
         head's score margin ``s(p, a) − s(p, b)``: why it looks at a rather than b. Its query and keys read the residual
@@ -361,89 +251,150 @@ class Tracer:
         ``i`` (units at layer ``i`` and above get no gradient). With ``w = γ ⊙ (u_t − ū)`` it is token ``t``'s centred
         logit under the lens: why the residual there reads ``t``.
 
-        With ``slots``, a DeltaNet read passes a third of its relevance to its values, a third to its query neurons'
-        queries and a third to their keys (``_slots``), rather than all of it to its values; ``relevances`` adds each
-        query neuron's (``query``); a softmax read passes its pattern's share through its query and keys (``_looks``),
-        and ``relevances`` adds each head's look at each position (``look``). With ``retain``, ``again`` traces further
-        reads off the same forward pass."""
+        With ``slots``, ``mode="slots"`` passes a third of a DeltaNet read's relevance to its values, a third to its
+        query neurons' queries and a third to their keys (``relevances`` adds ``query``), and integrates softmax
+        attention along ``(αq, αk, αv)`` via Gauss-Legendre quadrature (``relevances`` adds ``look``). With ``retain``,
+        ``again`` traces further reads off the same forward pass."""
         L = self.L
-        cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "zv", "r", "a", "g", "u", "x1", "x2", "x1g", "x2g",
+        mode = "slots" if slots else "freeze_routing"
+        ids_b = ids[None].to(self.dev)
+        P = ids_b.shape[1]
+
+        cap = {k: [None] * L for k in ("y", "A", "sg", "o", "phi", "r", "a", "x1", "x2", "x1g",
                                        "qh", "kh", "og", "S", "v", "Abar", "lq", "lk")}
         cap["slots"] = slots
-        patched = []
-        if slots:  # the look rule: every softmax layer's q/k norms hold their scale, as the residual's do
-            for M in self.gated:
-                for norm in (self.mix[M].q_norm, self.mix[M].k_norm):
-                    norm._rules_orig_forward = norm.forward
-                    norm.forward = _norm.__get__(norm)
-                    patched.append(norm)
-        if choice:
-            cap["choice"] = choice[0]
-            at = self.mix[choice[0]]
-            for norm in (at.q_norm, at.k_norm) if not slots else ():  # the chosen layer's q/k norms hold their scale, as the residual's do
-                norm._rules_orig_forward = norm.forward
-                norm.forward = _norm.__get__(norm)
-                patched.append(norm)
-        hooks = []
 
-        def emb(mod, inp, out):
-            out = out.detach().requires_grad_(True)
-            cap["emb"] = out
-            return out
-        hooks.append(self.stack.embed_tokens.register_forward_hook(emb))
-        for l, lay in enumerate(self.stack.layers):
-            self.mix[l]._cap = cap
+        if choice is not None:
+            M, h, p, pa, pb = choice
+            if M > 0:
+                session = begin_trace(
+                    self.spec,
+                    ids_b,
+                    target_layer=M - 1,
+                    mode=mode,
+                    look_nodes=LOOK_NODES,
+                    apply_final_norm=False,
+                    capture_internals=True,
+                )
+                n_run = M
+                h_M = session.h_pre_final
+            else:
+                session = None
+                n_run = 0
+                h_M = F.embedding(ids_b, self.spec.embed_weight).detach().to(torch.float32).requires_grad_(True)
+        else:
+            session = begin_trace(
+                self.spec,
+                ids_b,
+                mode=mode,
+                look_nodes=LOOK_NODES,
+                apply_final_norm=True,
+                capture_internals=True,
+            )
+            n_run = L
 
-            def resid(key, l):
-                def hook(m, x):
-                    if not x[0].requires_grad:
-                        return
-                    x[0].retain_grad()
-                    cap[key + "g"][l] = x[0]
-                    cap[key][l] = x[0].detach()[0]
-                return hook
-            hooks.append(lay.input_layernorm.register_forward_pre_hook(resid("x1", l)))
-            hooks.append(lay.post_attention_layernorm.register_forward_pre_hook(resid("x2", l)))
+        cap["session"] = session
+        cap["emb"] = h_M if session is None else session.emb
+        cap["xf"] = None if choice is not None else session.h_pre_final
 
-            def down(m, x, l=l):
-                x[0].retain_grad()
-                cap["a"][l] = x[0]
-            hooks.append(lay.mlp.down_proj.register_forward_pre_hook(down))
-            hooks.append(lay.mlp.gate_proj.register_forward_hook(lambda m, x, o, l=l: cap["g"].__setitem__(l, o.detach()[0])))
-            hooks.append(lay.mlp.up_proj.register_forward_hook(lambda m, x, o, l=l: cap["u"].__setitem__(l, o.detach()[0])))
+        if session is not None:
+            raw_caps = session._captures
+            for l in range(n_run):
+                x1g = session.resid_cuts[l][0]
+                cap["x1g"][l] = x1g
+                cap["x1"][l] = x1g.detach()[0]
+                cap["y"][l] = session.ov_caps[l]
+                cap["a"][l] = session.mlp_caps[l]
+                with torch.no_grad():
+                    cap["x2"][l] = cap["x1"][l] + cap["y"][l][0].detach() @ self.Wout[l].T
+                if l in raw_caps["A"]:
+                    cap["A"][l] = raw_caps["A"][l][0]
+                if l in raw_caps["sg"]:
+                    cap["sg"][l] = raw_caps["sg"][l][0]
+                if l in raw_caps["o"]:
+                    cap["o"][l] = raw_caps["o"][l][0]
+                if l in raw_caps["phi"]:
+                    cap["phi"][l] = raw_caps["phi"][l][0]
+                if l in raw_caps["r"]:
+                    cap["r"][l] = raw_caps["r"][l][0]
 
-        def final(m, x):
-            x[0].retain_grad()
-            cap["xf"] = x[0]
-        hooks.append(self.stack.norm.register_forward_pre_hook(final))
-        try:
-            with relp_rules(self.stack), torch.enable_grad():
-                for m, dl in zip(self.mix, self.delta):
-                    m.forward = types.MethodType(_delta_held if dl else _attn_held, m)
-                self.stack(input_ids=ids[None].to(self.dev))
+                if slots:
+                    if self.delta[l]:
+                        cap["qh"][l] = session.qh_caps[l]
+                        cap["kh"][l] = session.kh_caps[l]
+                        spec_d = session.spec.blocks[l].mixer
+                        o_w = spec_d.out_norm.weight
+                        cap["og"][l] = _OGradProxy(
+                            cap["y"][l],
+                            cap["x1"][l],
+                            self.g1[l],
+                            self.eps,
+                            spec_d.w_z,
+                            o_w,
+                            cap["r"][l],
+                            self.nh[l],
+                            self.hd[l],
+                        )
+                    else:
+                        spec_a = session.spec.blocks[l].mixer
+                        with torch.no_grad():
+                            lq = session.qh_caps[l].detach()[0].transpose(0, 1)  # [Hq, P, hd]
+                            lk = session.kh_caps[l].detach()[0].transpose(0, 1)  # [Hk, P, hd]
+                            if spec_a.group_size > 1:
+                                lk = lk.repeat_interleave(spec_a.group_size, dim=0)
+                            S = (lq @ lk.mT) * spec_a.scaling
+                            S = S.masked_fill(torch.ones(P, P, dtype=torch.bool, device=S.device).triu(1), float("-inf"))
+                            nodes, weights = _gauss_legendre_01(LOOK_NODES)
+                            Abar = sum(wn * torch.softmax((al * al) * S, dim=-1) for al, wn in zip(nodes, weights))
+                            xn = cap["x1"][l] * self._xn(cap, l, torch.arange(P, device=self.dev))
+                            v_h = F.linear(xn, spec_a.wv, spec_a.bv).view(P, spec_a.n_kv_heads, spec_a.head_dim).transpose(0, 1)
+                            if spec_a.group_size > 1:
+                                v_h = v_h.repeat_interleave(spec_a.group_size, dim=0)
+                            cap["S"][l], cap["v"][l], cap["Abar"][l] = S, v_h, Abar
+                            cap["lq"][l], cap["lk"][l] = lq, lk
+
+        with torch.enable_grad():
+            if choice is not None:
+                M, h, p, pa, pb = choice
+                cap["x1g"][M] = h_M
+                cap["x1"][M] = h_M.detach()[0]
+                blk_M = self.spec.blocks[M]
+                spec_M = blk_M.mixer
+                x1_M = relp_norm(h_M, blk_M.n1, rules="relp")
+                Hq, Hk, hd = spec_M.n_heads, spec_M.n_kv_heads, spec_M.head_dim
+                if spec_M.gate_in_q:
+                    q_raw = F.linear(x1_M, spec_M.wq.detach(), None if spec_M.bq is None else spec_M.bq.detach()).view(1, P, Hq, 2 * hd)[..., :hd]
+                else:
+                    q_raw = F.linear(x1_M, spec_M.wq.detach(), None if spec_M.bq is None else spec_M.bq.detach()).view(1, P, Hq, hd)
+                k_raw = F.linear(x1_M, spec_M.wk.detach(), None if spec_M.bk is None else spec_M.bk.detach()).view(1, P, Hk, hd)
+                q_n = _apply_qk_norm_ln(q_raw, spec_M.q_norm)
+                k_n = _apply_qk_norm_ln(k_raw, spec_M.k_norm)
+                cos, sin = _resolve_rope(spec_M, x1_M, P, None, None, x1_M.dtype)
+                q_rot = _apply_rope(q_n, cos, sin).transpose(1, 2)  # [1, Hq, P, hd]
+                k_rot = _apply_rope(k_n, cos, sin).transpose(1, 2)  # [1, Hk, P, hd]
+                if spec_M.group_size > 1:
+                    k_rot = k_rot.repeat_interleave(spec_M.group_size, dim=1)
+                with torch.no_grad():
+                    sc = (q_rot.detach() @ k_rot.detach().transpose(-1, -2)) * spec_M.scaling
+                    sc = sc.masked_fill(torch.ones(P, P, dtype=torch.bool, device=sc.device).triu(1), float("-inf"))
+                    cap["A"][M] = torch.softmax(sc, dim=-1)[0]
+                q_vec = q_rot[0, h, p]
+                k_vec = k_rot[0, h, pa] - k_rot[0, h, pb]
+                scale = spec_M.scaling
+                T = (q_vec @ k_vec).detach() * scale + 0.5 * scale * (
+                    (q_vec - q_vec.detach()) @ k_vec.detach() + q_vec.detach() @ (k_vec - k_vec.detach())
+                )
+            elif read is not None:
+                T = self._read(cap, read)
+            else:
                 xf = cap["xf"][0]
                 r = torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + self.eps).detach()
                 dvec = self.lm.lm_head.weight[a] - self.lm.lm_head.weight[d]
-                cap["cov_T"] = (dvec * self.gf * r[-1]).detach()  # the readout's covector at the last position
-                T = (self.gf * xf[-1] * r[-1]) @ dvec
-                if read:
-                    T = self._read(cap, read)
-                if choice:
-                    M, h, p, pa, pb = choice
-                    q, k = cap["q"][0, h, p], cap["k"][0, h, pa] - cap["k"][0, h, pb]
-                    scale = self.mix[M].scaling
-                    T = (q @ k).detach() * scale + 0.5 * scale * ((q - q.detach()) @ k.detach() + q.detach() @ (k - k.detach()))
-                T.backward(retain_graph=retain)
-        finally:
-            for norm in patched:
-                del norm.forward
-                del norm._rules_orig_forward
-            for h in hooks:
-                h.remove()
-            for m in self.mix:
-                m._cap = None
+                cap["cov_T"] = (dvec * self.gf * r[-1]).detach()
+                T = session.hf[0, -1] @ dvec
+            T.backward(retain_graph=retain)
+
         cap["T"] = T.item()
-        cap.pop("q", None), cap.pop("k", None)
         return cap
 
     def _read(self, cap: dict, read: tuple) -> torch.Tensor:
@@ -460,11 +411,10 @@ class Tracer:
     def again(self, cap: dict, read: tuple) -> dict:
         """Another read traced off ``run``'s forward pass (run with ``retain``): the gradients cleared, then the
         backward pass from it, the graph kept for the next."""
-        for k in ("y", "a", "x1g", "x2g", "qh", "kh", "og"):
-            for t in cap[k]:
-                if t is not None:
-                    t.grad = None
-        cap["emb"].grad, cap["xf"].grad = None, None
+        if cap.get("session") is not None:
+            cap["session"]._zero_grads()
+        else:
+            cap["emb"].grad = None
         cap.pop("cov_T", None)
         with torch.enable_grad():
             T = self._read(cap, read)
@@ -480,14 +430,28 @@ class Tracer:
         (``direct_*``); the residual's relevance by position entering each layer's mixer (``res``, and after the last
         layer) and MLP (``mid``). A read below the output (``run``'s ``read``) leaves the layers above it out: 0 there."""
         L, P = self.L, cap["emb"].shape[1]
+        dev = cap["emb"].device
 
         def gr(x):  # a gradient, or 0 where the target doesn't reach
             return x.grad[0] if x.grad is not None else torch.zeros_like(x[0])
+
         emb = (cap["emb"][0] * gr(cap["emb"])).sum(-1)
-        attn = torch.stack([y[0].detach() * gr(y) for y in cap["y"]])
-        yacts = torch.stack([y[0].detach() for y in cap["y"]])
-        acts = torch.stack([a[0].detach() for a in cap["a"]])
-        neurons = torch.stack([a[0].detach() * gr(a) for a in cap["a"]])
+        attn = torch.stack([
+            y[0].detach() * gr(y) if y is not None else torch.zeros(P, self.W, device=dev)
+            for y in cap["y"]
+        ])
+        yacts = torch.stack([
+            y[0].detach() if y is not None else torch.zeros(P, self.W, device=dev)
+            for y in cap["y"]
+        ])
+        acts = torch.stack([
+            a[0].detach() if a is not None else torch.zeros(P, self.f, device=dev)
+            for a in cap["a"]
+        ])
+        neurons = torch.stack([
+            a[0].detach() * gr(a) if a is not None else torch.zeros(P, self.f, device=dev)
+            for a in cap["a"]
+        ])
         heads = torch.zeros(L, P, self.HMAX, device=attn.device)
         for l in range(L):
             heads[l, :, :self.nh[l]] = attn[l].view(P, self.nh[l], self.hd[l]).sum(-1)
@@ -495,8 +459,15 @@ class Tracer:
         d_neurons = torch.stack([(c @ lay.mlp.down_proj.weight) * acts[l, -1] for l, lay in enumerate(self.stack.layers)])
         d_attn = torch.stack([(c @ self.Wout[l]) * yacts[l, -1] for l in range(L)])
         d_emb = c @ cap["emb"][0, -1].detach()
-        res = torch.stack([(x[0] * gr(x)).sum(-1) for x in cap["x1g"]] + [(cap["xf"][0] * gr(cap["xf"])).sum(-1)])
-        mid = torch.stack([(x[0] * gr(x)).sum(-1) for x in cap["x2g"]])
+        res_rows = [
+            (x[0] * gr(x)).sum(-1) if x is not None else torch.zeros(P, device=dev)
+            for x in cap["x1g"]
+        ]
+        xf = cap["xf"]
+        res_rows.append((xf[0] * gr(xf)).sum(-1) if xf is not None else torch.zeros(P, device=dev))
+        res = torch.stack(res_rows)
+        # Position-wise degree-1 MLPs preserve per-position residual relevance, so mid[l] == res[l + 1].
+        mid = res[1:]
         out = {"res": res.detach(), "mid": mid.detach(), "emb": emb.detach(), "attn": attn, "yacts": yacts, "heads": heads,
                "neurons": neurons, "acts": acts, "direct_neurons": d_neurons, "direct_attn": d_attn, "direct_emb": d_emb.detach()}
         if cap.get("slots"):  # a query neuron read at t: its query's third and its keys' third for that read, equal
@@ -518,7 +489,7 @@ class Tracer:
         c = go @ cap["v"][l].mT  # [H, t, s]
         S = cap["S"][l]
         w = torch.zeros_like(c)
-        for a, wn in _gl(c.device):
+        for a, wn in zip(*_gauss_legendre_01(LOOK_NODES)):
             A = torch.softmax(a * a * S, -1)
             w += (wn * a * a) * A * (c - (A * c).sum(-1, keepdim=True))
         Sf = torch.nan_to_num(S, neginf=0.0)
@@ -545,10 +516,13 @@ class Tracer:
         """A neuron's read at its MLP input, under the LN and half rules, times ``∂T/∂a`` (``per_act``: alone, so that
         it reads the activation itself off the residual): ``[1, d]``."""
         mlp = self.stack.layers[M].mlp
-        g, u = cap["g"][M][p, n], cap["u"][M][p, n]
+        xn = self._xn(cap, M, torch.tensor([p], device=self.dev), "x2")
+        x2n = xn[0] * cap["x2"][M][p]
+        g = x2n @ mlp.gate_proj.weight[n]
+        u = x2n @ mlp.up_proj.weight[n]
         read = 0.5 * (torch.sigmoid(g) * u * mlp.gate_proj.weight[n] + F.silu(g) * mlp.up_proj.weight[n])
         grad = 1.0 if per_act else cap["a"][M].grad[0, p, n]
-        return grad * self._xn(cap, M, torch.tensor([p], device=self.dev), "x2") * read[None]
+        return grad * xn * read[None]
 
     def attn_cov(self, cap: dict, M: int, j: int, t: int, per_act: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
         """An attention neuron's read at layer M's input, times ``∂T/∂y`` (``per_act``: alone): the positions ``[K]``
@@ -578,7 +552,8 @@ class Tracer:
             shift = K - 1 - k  # s = s' + shift
             if shift <= t:
                 alpha[:t + 1 - shift] += taps[k] * Cphi[shift:]
-        nw, rr, zt = w.norm.weight[c], cap["r"][M][t, h], cap["zv"][M][t, j]
+        nw, rr = w.norm.weight[c], cap["r"][M][t, h]
+        zt = (xn[t] * cap["x1"][M][t]) @ Wz
         third = 1 / 3 if cap.get("slots") and not per_act else 1.0  # the slot rule: the values' third of the read
         cov = (0.5 * third * grad * nw * rr * F.silu(zt) * alpha)[:, None] * xn * Wv
         cov[t] += 0.5 * grad * nw * rr * cap["o"][M][t, j] * torch.sigmoid(zt) * xn[t] * Wz
@@ -588,6 +563,7 @@ class Tracer:
         """Softmax head ``h``'s query or key (``which``) at ``pos`` from the residual ``x`` entering layer ``M`` there,
         with its norms' scales held at their values (the input norm's and the q/k norm's), rotated for ``pos``."""
         at = self.mix[M]
+        spec_m = self.spec.blocks[M].mixer
         xn = self.g1[M] * x * torch.rsqrt(x.detach().pow(2).mean() + self.eps)
         hd = self.hd[M]
         if which == "q":
@@ -595,9 +571,9 @@ class Tracer:
         else:
             raw, norm = at.k_proj.weight.view(-1, hd, self.d)[h // at.num_key_value_groups] @ xn, at.k_norm
         v = norm_weight(norm) * raw * torch.rsqrt(raw.detach().pow(2).mean() + norm.eps)
-        cos, sin = cap["pe"]
-        q, _ = mq.apply_rotary_pos_emb(v[None, None, None], v[None, None, None], cos[:, pos:pos + 1], sin[:, pos:pos + 1])
-        return q[0, 0, 0]
+        cos, sin = _resolve_rope(spec_m, x[None, None], pos + 1, None, None, v.dtype)
+        rot = _apply_rope(v.view(1, 1, 1, hd), cos[:, pos:pos + 1], sin[:, pos:pos + 1])
+        return rot[0, 0, 0]
 
     def look_cov(self, cap: dict, M: int, h: int, t: int, side: str, s: int | None = None,
                  w: torch.Tensor | None = None) -> torch.Tensor:
@@ -665,7 +641,7 @@ N_READ = 8
 
 @functools.cache
 def vocab() -> list[str]:
-    from neuron_lens.catalog import vocab as v
+    from neuron_lens.data.catalog import vocab as v
     return v(MODEL)
 
 
@@ -1331,11 +1307,11 @@ def print_sectors(g: dict) -> None:
 @functools.cache
 def lens_parts(dev: str) -> dict:
     """The penultimate R-lens (``J_out``, each layer's output to the penultimate layer's), the S-lens (``K_out``, the
-    embeddings to each layer's output) and its polar factors (``metric.polar``), the kept tokens' unembedding rows, the
+    embeddings to each layer's output) and its polar factors (``rslens.metric.polar``), the kept tokens' unembedding rows, the
     final norm's scale and the kept tokens' centred embeddings: what reading a residual vector needs (findings §28)."""
-    from neuron_lens import metric
-    from neuron_lens.catalog import kept
-    from neuron_lens.weights import tensors
+    from neuron_lens.data.catalog import kept
+    from neuron_lens.models.weights import tensors
+    from rslens import metric
     keep = kept(MODEL)
     nm = arch.names(MODEL)
     w = tensors(MODEL, sorted({nm["embed"], nm["unembed"]}))
@@ -1358,7 +1334,7 @@ def read_residual(tr: Tracer, x: torch.Tensor, l: int, k: int = 5) -> dict:
     read by the readout itself) through the R-lens (what it would make the model say: the top ``k`` tokens and their
     probabilities) and against the S-lens's footprints (which input tokens it looks as if were there: top ``k`` by
     cosine with the footprints, through the polar factor)."""
-    from neuron_lens.readout import read
+    from neuron_lens.units.readout import read
     lp = lens_parts(tr.dev)
     out = {}
     J = lp["J"][l].to(tr.dev) if 0 <= l < len(lp["J"]) else None
@@ -1431,7 +1407,7 @@ def writers(args) -> None:
     graph unit's write (its activation times its output column) read by the readout directly (the final norm's scale,
     no lens), as z over the vocabulary; a unit writes a token at ``z ≥ WRITE_Z`` and suppresses it at ``z ≤ −WRITE_Z``.
     Summed relevance of each group, and the largest of each. Weights only; reads the graphs."""
-    from neuron_lens.weights import tensors
+    from neuron_lens.models.weights import tensors
     nm = arch.names(MODEL)
     w = tensors(MODEL, [nm["unembed"], nm["norm"]])
     U = w[nm["unembed"]].float() * (1 + w[nm["norm"]].float())

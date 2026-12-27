@@ -45,7 +45,8 @@ from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
 
 import task_circuits as tc
-from neuron_lens.models import arch
+from neuron_lens.estimator import lenses
+from neuron_lens.models import projections
 from neuron_lens.models.weights import tensors
 from neuron_lens.units.readout import read, transport
 
@@ -73,7 +74,7 @@ def parts() -> dict:
         grams = {"R": gram(U), "S": gram(lp["emb"])}
         torch.save(grams, path)
         del U
-    K = arch.lens(tc.MODEL, "S_out", "home")
+    K = lenses.conditioned_lens(tc.MODEL, "S_out", "home", device=DEV)
     L = len(K)
     return {**lp, "GR": grams["R"].to(DEV), "GS": grams["S"].to(DEV), "K_pen": K[L - 2].to(DEV).float(), "L": L}
 
@@ -96,10 +97,10 @@ def write_column(kind: str, l: int, n: int) -> torch.Tensor:
 
 @functools.cache
 def embeddings() -> torch.Tensor:
-    nm = arch.names(tc.MODEL)
+    nm = projections.names(tc.MODEL)
     E = tensors(tc.MODEL, [nm["embed"]])[nm["embed"]]
     keep = parts()["keep"]
-    return arch.embed_rows(tc.MODEL, E), arch.embed_rows(tc.MODEL, E[keep]).float().mean(0)
+    return projections.embed_rows(tc.MODEL, E), projections.embed_rows(tc.MODEL, E[keep]).float().mean(0)
 
 
 def frames(g: dict) -> tuple[list[str], torch.Tensor, torch.Tensor]:

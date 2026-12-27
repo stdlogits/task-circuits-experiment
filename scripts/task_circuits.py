@@ -60,7 +60,7 @@ import relp
 import torch
 import torch.nn.functional as F
 from neuron_lens.data.catalog import catalog_dir, head_table, neuron_table
-from neuron_lens.models import arch
+from neuron_lens.models import plans, projections, registry
 from relp.adapters import decoder_stack
 from relp.conservative import _apply_qk_norm_ln, _gauss_legendre_01, begin_trace
 from relp.ops import _apply_rope, _resolve_rope, relp_norm
@@ -657,7 +657,7 @@ def cat(path: Path) -> Path:
         return Path(path)
     from huggingface_hub import hf_hub_download
     rel = Path(path).relative_to(catalog_dir(MODEL).parent)
-    return Path(hf_hub_download(arch.homes(MODEL)[1], rel.as_posix(), repo_type="dataset"))
+    return Path(hf_hub_download(registry.homes(MODEL)[1], rel.as_posix(), repo_type="dataset"))
 
 
 @functools.cache
@@ -681,7 +681,7 @@ def token_reads() -> dict:
     the model say, here and later (``write_R``, its embedding row through the S-lens's map to the penultimate layer
     and read by the readout, z per output token), and which input tokens make the model say it (``read_S``)."""
     from huggingface_hub import hf_hub_download
-    path = hf_hub_download(arch.homes(MODEL)[1], f"{arch.stem(MODEL)}/tokens/reads.parquet", repo_type="dataset")
+    path = hf_hub_download(registry.homes(MODEL)[1], f"{registry.stem(MODEL)}/tokens/reads.parquet", repo_type="dataset")
     t = pq.read_table(path, columns=["token", "write_R_z_ids", "read_S_z_ids"]).to_pydict()
     return {tok: {"write_R_z": _strs(w), "read_S_z": _strs(r)} for tok, w, r in zip(t["token"], t["write_R_z_ids"], t["read_S_z_ids"])}
 
@@ -808,7 +808,7 @@ def trace(args) -> None:
             torch.mps.empty_cache()
 
 
-BANDS = [(name, lo, hi + 1) for name, (lo, hi) in arch.depth_bands(MODEL).items()]  # Qwen3.5-9B: L0-2, L3-18, L19-31
+BANDS = [(name, lo, hi + 1) for name, (lo, hi) in plans.depth_bands(MODEL).items()]  # Qwen3.5-9B: L0-2, L3-18, L19-31
 ROLES = ("pre", "q", "instr", "post", "prefill", "last")
 PARTS = ("start", "content", "instr", "template", "last")  # the residual flow's parts
 
@@ -1306,27 +1306,30 @@ def print_sectors(g: dict) -> None:
 
 @functools.cache
 def lens_parts(dev: str) -> dict:
-    """The penultimate R-lens (``J_out``, each layer's output to the penultimate layer's), the S-lens (``K_out``, the
-    embeddings to each layer's output) and its polar factors (``rslens.metric.polar``), the kept tokens' unembedding rows, the
-    final norm's scale and the kept tokens' centred embeddings: what reading a residual vector needs (findings §28)."""
+    """The canonical rslens 1.1.0 penultimate R-lens (two-sided ``trace_floor`` conditioned ``J_out``),
+    the raw S-lens ``K_out`` with its zero-tuning Hessian-floored embedding-Gram polar factors
+    (``neuron_lens.estimator.metric.polar``), the kept tokens' unembedding rows, the final norm's
+    scale and the kept tokens' centred embeddings."""
     from neuron_lens.data.catalog import kept
+    from neuron_lens.estimator import lenses, metric
     from neuron_lens.models.weights import tensors
-    from rslens import metric
     keep = kept(MODEL)
-    nm = arch.names(MODEL)
+    nm = projections.names(MODEL)
     w = tensors(MODEL, sorted({nm["embed"], nm["unembed"]}))
-    J = arch.lens(MODEL, "R_out", "home")
-    K = arch.lens(MODEL, "S_out", "home")
-    cache = OUT / "lens" / "polar_K_out.pt"
+    J = lenses.conditioned_lens(MODEL, "R_out", "home", device=dev)
+    K = lenses.raw_lens(MODEL, "S_out", "home")
+    cache = OUT / "lens" / "polar_K_out_hess.pt"
     if cache.exists():
-        PK = torch.load(cache)
+        PK = torch.load(cache, weights_only=True)
     else:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        PK = torch.stack([(metric.polar(K[l].to(dev)) @ K[l].to(dev)).cpu() for l in range(len(K))])
+        hs_out, _ = lenses.hess_pair(MODEL, "S_out", "home", hess_side="out")
+        assert hs_out is not None
+        PK = torch.stack([(metric.polar(MODEL, K[l].to(dev), hs_out[l].to(dev)) @ K[l].to(dev)).cpu() for l in range(len(K))])
         torch.save(PK, cache)
-    emb = arch.embed_rows(MODEL, w[nm["embed"]][keep])
+    emb = projections.embed_rows(MODEL, w[nm["embed"]][keep])
     return {"keep": keep, "J": J, "PK": PK, "unembed": w[nm["unembed"]][keep].to(dev, torch.float16),
-            "gamma": arch.final_scale(MODEL, dev), "emb": (emb - emb.mean(0)).to(dev, torch.float16)}
+            "gamma": projections.final_scale(MODEL, dev), "emb": (emb - emb.mean(0)).to(dev, torch.float16)}
 
 
 def read_residual(tr: Tracer, x: torch.Tensor, l: int, k: int = 5) -> dict:
@@ -1408,7 +1411,7 @@ def writers(args) -> None:
     no lens), as z over the vocabulary; a unit writes a token at ``z ≥ WRITE_Z`` and suppresses it at ``z ≤ −WRITE_Z``.
     Summed relevance of each group, and the largest of each. Weights only; reads the graphs."""
     from neuron_lens.models.weights import tensors
-    nm = arch.names(MODEL)
+    nm = projections.names(MODEL)
     w = tensors(MODEL, [nm["unembed"], nm["norm"]])
     U = w[nm["unembed"]].float() * (1 + w[nm["norm"]].float())
     cols = {}
